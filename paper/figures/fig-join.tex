@@ -1,0 +1,28 @@
+% Authenticated join M1-M4 as a sequence diagram (nodes chained vertically so labels cannot overlap)
+\begin{tikzpicture}[font=\scriptsize, >={Latex[length=1.8mm]},
+  party/.style={draw, rounded corners=2pt, minimum width=2.7cm, align=center, font=\footnotesize},
+  msg/.style={align=center, font=\scriptsize, inner sep=1.5pt, anchor=north},
+  noteL/.style={align=left, anchor=north west, font=\scriptsize, text width=7.0cm, inner sep=1.5pt},
+  noteR/.style={align=left, anchor=north east, font=\scriptsize, text width=7.4cm, inner sep=1.5pt}]
+  \def\L{0} \def\R{10.6}
+  \node[party, fill=green!8] (s) at (\L,0) {\textbf{Sensor $S$}\\ML-DSA-44 identity $sk_S$, certificate $\mathit{cert}_S$};
+  \node[party, fill=blue!6] (g) at (\R,0) {\textbf{Gateway $G$}\\ML-DSA-65 identity $sk_G$, certificate $\mathit{cert}_G$};
+  \node[noteL] (n0) at ([yshift=-2mm]\L+0.15,0 |- s.south) {$(dk_S, ek_S)\leftarrow$ ML-KEM-512.KeyGen;\; $r_S\leftarrow\{0,1\}^{256}$};
+  \node[msg] (m1) at ([yshift=-2mm]\R/2,0 |- n0.south) {\textbf{M1} JoinRequest $=\langle \mathit{cert}_S,\, ek_S,\, r_S,\, \mathit{suite}\rangle$ \quad (\num{5475} B)};
+  \draw[->, thick] (\L,0 |- m1.south) -- (\R,0 |- m1.south);
+  \node[noteR] (n1) at ([yshift=-2mm]\R-0.15,0 |- m1.south) {verify $\mathit{cert}_S$: PA signature, role, epoch window, revocation list; reject $\mathit{suite}\ne$ 0x01\\$(ct, ss)\leftarrow$ Encaps$(ek_S)$;\quad $T\leftarrow \Hash(\text{M1}\,\|\,ct\,\|\,\mathit{cert}_G\,\|\,\mathit{params})$\\$K_{\uparrow},K_{\downarrow}\leftarrow \mathrm{KDF}(ss,T,\text{label},\langle S,G,\mathit{cluster}\rangle)$};
+  \node[msg] (m2) at ([yshift=-2mm]\R/2,0 |- n1.south) {\textbf{M2} JoinResponse $=\langle ct,\, \mathit{cert}_G,\, \mathit{params},\, \mathrm{Sig}_{sk_G}(T)\rangle$ \quad (\num{9374} B)};
+  \draw[<-, thick] (\L,0 |- m2.south) -- (\R,0 |- m2.south);
+  \node[noteL] (n2) at ([yshift=-2mm]\L+0.15,0 |- m2.south) {verify $\mathit{cert}_G$ and $\mathrm{Sig}_{sk_G}(T)$; downgrade check $\mathit{params.suite}=\mathit{suite}$\\$ss\leftarrow$ Decaps$(dk_S, ct)$;\quad derive $K_{\uparrow},K_{\downarrow}$ from $(ss,T)$};
+  \node[msg] (m3) at ([yshift=-2mm]\R/2,0 |- n2.south) {\textbf{M3} JoinConfirmation $=\langle \mathrm{Sig}_{sk_S}(\text{``confirm''}\,\|\,T),\; \AEAD_{K_\uparrow}(N_{0}, T, \text{``finished''})\rangle$ \quad (\num{2459} B)};
+  \draw[->, thick] (\L,0 |- m3.south) -- (\R,0 |- m3.south);
+  \node[noteR] (n3) at ([yshift=-2mm]\R-0.15,0 |- m3.south) {verify the sensor signature over $T$; open \emph{finished} under $K_\uparrow$ with AAD $=T$;\\fail closed on any mismatch; record join evidence (sizes, transcript)};
+  \node[msg] (m4) at ([yshift=-2mm]\R/2,0 |- n3.south) {\textbf{M4} RosterAck $=\AEAD_{K_\downarrow}(N_{0}', T, \text{``roster-confirmed''})$ \quad (\num{43} B)};
+  \draw[<-, thick] (\L,0 |- m4.south) -- (\R,0 |- m4.south);
+  \node[noteL] (n4) at ([yshift=-2mm]\L+0.15,0 |- m4.south) {open under $K_\downarrow$ with AAD $=T$; keys become \emph{active}, or \emph{pending} during a make-before-break rekey\\(the previous generation stays usable until an explicit commit)};
+  \node[draw, dashed, fill=yellow!10, rounded corners=2pt, align=left, font=\scriptsize, anchor=north, text width=9.8cm] (box) at ([yshift=-3mm]\R/2,0 |- n4.south) {Transcript $T$ binds both certificates with their PA signatures, $ek_S$, $r_S$, the requested suite, $ct$ and the full 13-byte parameter block. The sensor signs a labelled confirmation over $T$; the gateway signs $T$ itself. Key confirmation in both directions uses direction-separated keys and reserved nonces $N_0$, $N_0'$.};
+  \begin{scope}[on background layer]
+    \draw[thick, black!45] (s.south) -- (\L,0 |- box.south);
+    \draw[thick, black!45] (g.south) -- (\R,0 |- box.south);
+  \end{scope}
+\end{tikzpicture}

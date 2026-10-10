@@ -1,0 +1,81 @@
+\section{System Model, Threat Model and Evidence Classes}\label{sec:model}
+
+\subsection{Roles and parameters}
+A deployment consists of a provisioning authority (PA), a cluster of $n$ sensor nodes, an aggregator (AGN), an accumulator (ACC) and a gateway (GW). The PA holds an ML-DSA-65 signing key and issues each device a certificate binding its identifier, role, ML-DSA verifying key and an epoch validity window. Sensors hold ML-DSA-44 identities at NIST security level 2; the PA and gateway hold ML-DSA-65 identities at level 3, a deliberate asymmetry that spends the larger signature on the parties with mains power and keeps the sensor's signing cost at the lower level. In the reference topology the gateway co-locates the AGN and ACC roles; the protocol interfaces keep them separable. \Cref{fig:arch} shows the protocol plane and the evidence plane that runs alongside it.
+
+Time is divided into epochs of $\tau$ seconds. In each epoch every sensor contributes one $d$-dimensional vector of quantised readings in $\Zmod$, and the gateway releases their sum. The normative profile is $n=32$, $t=22$, $d=4$, $\tau=\SI{300}{\second}$, a rekey interval of \num{1024} epochs and a quantisation ceiling of $2^{16}-1$ per coordinate. Configuration validation, applied both locally and to every parameter block received on the wire, enforces $16\le n\le 64$, $2t>n$, $1\le d\le 8$, $30\le\tau\le 900$, a rekey interval in $[1,65535]$, and the overflow condition $n\cdot q_{\max}<2^{32}$ so that a quantised aggregate cannot wrap the modulus. The embedded core fixes the same bounds as compile-time constants (64 members, 8 dimensions, 32 fragments of 64 bytes, 128-byte radio frames) and checks them in a \code{const} assertion, so a port with an inconsistent profile fails to compile rather than to run.
+
+\begin{figure}[htbp]
+\centering
+\resizebox{\textwidth}{!}{\input{figures/fig-architecture}}
+\caption{System architecture. The protocol plane (left) runs the EPIC-PQ-WSN-2026-DD01 design from provisioning to the operations console; the evidence plane (right) consumes the same code and emits evidence-classed artefacts. Dashed boxes mark artefacts whose gates currently fail for want of a proof-tool run or physical hardware.}
+\label{fig:arch}
+\end{figure}
+
+\subsection{Assets and adversaries}
+\Cref{tab:assets} lists the assets and \cref{tab:adversaries} the adversaries from the threat model shipped with the implementation. The adversary classes are cumulative in the sense that a compromised sensor (ADV-2) also has every capability of the eavesdropper (ADV-1). The archive adversary (ADV-5) is the reason for the post-quantum suite: ciphertexts recorded today must not become readable when a cryptographically relevant quantum computer exists. The physical adversary (ADV-4) is the reason for the persistence layer: a correctly implemented protocol must not be made to execute on a stale, rolled-back or partially written state.
+
+\begin{table}[htbp]
+\centering
+\caption{Assets protected by the design, with their sensitivity and lifetime.}
+\label{tab:assets}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}lXll@{}}
+\toprule
+ID & Asset & Sensitivity & Lifetime \\
+\midrule
+A1 & Per-node plaintext reading before masking & Secret & One epoch \\
+A2 & Aggregate released by the gateway & Internal & After attestation \\
+A3, A4 & Pairwise and self mask seeds & Secret & One rekey interval \\
+A5 & Long-term ML-DSA identity signing key & Secret & Certificate lifetime \\
+A6 & Provisioning-authority signing key & Critical & Deployment lifetime \\
+A7 & Uplink and downlink Ascon session keys & Secret & One rekey interval \\
+A8 & Journal and state-slot authentication key & Critical & Device lifetime \\
+A9 & Epoch accumulator chain & Integrity & Append-only \\
+A10 & Device certificates & Public & Validity window \\
+A11, A12 & Cluster configuration and firmware image & Integrity & Per deployment, per update \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Adversary classes, the assets they target, and the mechanism that answers each.}
+\label{tab:adversaries}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}lXlX@{}}
+\toprule
+ID & Adversary and resources & Assets at risk & Mechanism \\
+\midrule
+ADV-1 & Radio eavesdropper; passive capture of every frame & A1, A3, A4, A7 & ML-KEM-512 key establishment; Ascon-AEAD128 on every frame; masks hide readings even from a key holder \\
+ADV-2 & Compromised sensors; fewer than $t$ deviate arbitrarily & A1 (peers), A8, A9 & Threshold masking; commitment check on every submission; signed roster; fail closed below $t$ \\
+ADV-3 & Compromised aggregator or gateway & A1, A2, A9 & Attestation verifiable under the PA-issued gateway certificate; chained accumulator with membership witnesses; complete-edge rule \\
+ADV-4 & Physical attacker; interruption, rollback, re-imaging, probing & A5--A8, A11, A12 & Authenticated journal and A/B slots; monotonic floors; boot-recovery proof; verified key erasure; signed update manifest \\
+ADV-5 & Archive adversary with a future quantum computer & A5, A6, A7 & ML-KEM-512 and ML-DSA-44/65; no classical fallback \\
+ADV-6 & Network denial of service; jamming, flooding, selective drop & A2 (availability) & Threshold progress with up to $n-t$ dropouts; epoch timeout fails the epoch rather than waiting \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Six non-goals are stated explicitly and are not revisited as limitations later: the protocol does not guarantee that a sensor reports ground truth (range attestation bounds but does not prove honesty); it does not provide availability under persistent jamming; it cannot restore secrecy of an epoch whose key was exposed during compromise (the ratchet protects future epochs only); it does not hide sensor identities, which appear in certificates; it does not resist traffic analysis; and the symbolic model abstracts the Rust implementation rather than refining it.
+
+\subsection{Evidence classes}\label{sec:model:classes}
+Every quantity in this article carries one of the five classes in \cref{tab:classes}. The classes are not ordered by quality and are not interchangeable. A gate that names \pendinghw{} evidence is not satisfied by a host measurement however careful, and a gate that names \symbolicmodel{} evidence is not satisfied by passing tests. The benchmark binary enforces the discipline mechanically: the physical-evidence fields of its report are typed as optional and are emitted as \code{null} with a status string naming the missing instrumentation, and the report records its own limitations as data. A reader can therefore check that no host number has drifted into a hardware column.
+
+\begin{table}[htbp]
+\centering
+\caption{The five evidence classes. Exact membership, not rank, decides whether a class satisfies a gate.}
+\label{tab:classes}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}lX@{}}
+\toprule
+Class & Meaning \\
+\midrule
+\hostverified{} & A property exercised by a deterministic test or negative case that executes the real code path, including the lattice and Ascon primitives, on the host reference \\
+\hostmeasured{} & A timing, size or count measured on the host reference; it bounds protocol behaviour but is not a microcontroller, radio or energy figure \\
+\hostmodelled{} & An analytic model evaluated by the benchmark, such as the packet-loss delivery probability or the energy proxy; never a measurement \\
+\symbolicmodel{} & A property stated as a lemma over the executable Tamarin theory; it becomes evidence only when the pinned prover output is archived and reviewed \\
+\pendinghw{} & A quantity that only a named board, radio or instrument can produce; its field stays \code{null} until captured from that hardware \\
+\bottomrule
+\end{tabularx}
+\end{table}

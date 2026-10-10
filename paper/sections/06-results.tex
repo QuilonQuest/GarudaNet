@@ -1,0 +1,197 @@
+\section{Results and Discussion}\label{sec:results}
+
+All quantities below are produced by the test suite, the benchmark report or the probe output archived with the article; none is transcribed from a design document. Each is reported against the gate it feeds and with its evidence class, and a failing gate is reported as a finding. Two reading rules apply. First, a \hostmeasured{} timing bounds the protocol's algorithmic cost; it is not a microcontroller figure and is never combined with one. Second, no artefact in this work carries \pendinghw{} evidence, so every gate that requires a board, a radio or an instrument fails by construction.
+
+\subsection{Claim ledger}
+Twenty gates are registered (\cref{tab:ledger}). Fifteen pass; five fail with named blockers. Two of the failures are tooling (the prover was not run; no fuzz campaign was executed), two require physical hardware, and one is an organisational step (independent audit and known-answer tests against the pinned ACVP corpora) that no amount of host execution can replace. The passing gates are all closed by \hostverified{}, \hostmeasured{} or \hostmodelled{} evidence, which is the strongest class a workstation can produce and the weakest class a deployment should accept.
+
+\begin{table}[htbp]
+\centering
+\caption{Claim ledger. A gate marked \emph{needs hardware} permits only \pendinghw{} evidence and cannot be closed on the host; a gate marked \emph{mock hardware} was exercised against a software secure element and is closed for the protocol logic only.}
+\label{tab:ledger}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}lX>{\raggedright\arraybackslash}p{2.65cm}>{\raggedright\arraybackslash}p{2.75cm}@{}}
+\toprule
+Gate & Sub-claim & Status & Evidence class \\
+\midrule
+G1 & Mutual authenticated join M1--M4 with transcript binding & Pass & \hostverified \\
+G2 & Downgrade, revocation, role and validity-window rejection & Pass & \hostverified \\
+G3 & AEAD failure implies no replay commit; header tamper rejected & Pass & \hostverified \\
+G4 & Exact aggregate with and without dropouts & Pass & \hostverified \\
+G5 & Fail closed below $t$; complete-edge rule; commitment check & Pass & \hostverified \\
+G6 & Membership and adjacency witness soundness & Pass & \hostverified \\
+G7 & Gateway epoch, roster, dimension and chain policy & Pass & \hostverified \\
+G8 & Five-phase crash recovery and successor validation & Pass & \hostverified \\
+G9 & Rollback floors, journal chain and boot-recovery proof & Pass (mock hardware) & \hostverified \\
+G10 & Post-compromise ratchet and revocation & Pass & \hostverified \\
+G11 & Scale matrix correctness and timing, $n\in\{5,16,32,64\}$ & Pass & \hostmeasured \\
+G12 & Exact object sizes and join cost & Pass & \hostmeasured \\
+G13 & Canonical CBOR/CoAP reduction against JSON & Pass & \hostmeasured \\
+G14 & Adaptive policy never crosses a security floor & Pass & \hostverified, \hostmodelled \\
+G15 & Packet-loss liveness at 0--30\,\% with budget 4 & Pass (model) & \hostmodelled \\
+G16 & Five Tamarin lemmas machine-checked & Fail: prover not run & \symbolicmodel \\
+G17 & Fuzz campaign over the five targets & Fail: not executed & -- \\
+G18 & Cortex-M4/M33 cycles, stack and flash via pqm4 & Fail: needs hardware & \pendinghw \\
+G19 & Energy per join and epoch; TVLA baseline & Fail: needs hardware & \pendinghw \\
+G20 & Independent audit and ACVP known-answer tests & Fail: not performed & -- \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{End-to-end transaction and object sizes}
+The two-node transaction releases the aggregate $[45,115]$ for readings $[21,55]$ and $[24,60]$ after three authenticated joins (two sensors and one rekey), two 768-byte ML-KEM ciphertexts, two 69-byte Ascon frames, one rejected tampered frame, one rejected replay and two verified witnesses. The five-witness transaction, which the benchmark times at \SI{15}{\milli\second} end to end, releases $[114,272]$ with six joins and a survivor bitmap of $0b11111$. Both are integration tests, so a regression in any layer fails the build.
+
+\Cref{tab:sizes} gives the exact size of every protocol object. The data plane is cheap: a four-dimensional reading costs \num{77} bytes on the wire including the 12-byte header and 16-byte tag, which fits one radio frame, and the protected CBOR object for the same payload costs \num{52} bytes. The join is not. The four messages total \num{17351} bytes, of which \num{15611} bytes, or \SI{90}{\percent}, are ML-DSA verifying keys and signatures (\cref{fig:wire}b): the sensor certificate carries a 1312-byte ML-DSA-44 key and a 3309-byte ML-DSA-65 PA signature, the gateway certificate a 1952-byte key and a 3309-byte signature, and the gateway's transcript signature is another 3309 bytes. The ML-KEM material, 800 bytes of encapsulation key and 768 bytes of ciphertext, is a tenth of the total. At 64-byte fragments a join is \num{272} fragments, and at the 250\,kbit/s physical rate of IEEE 802.15.4 with 127-byte frames its airtime is on the order of a second. The design absorbs this by amortisation: at the normative rekey interval of \num{1024} epochs a join costs \num{17} bytes per epoch against \num{77} bytes of data, so credentials are \SI{18}{\percent} of steady-state uplink. The operational-limits document bounds concurrent joins at four for the same reason. The level asymmetry is visible in the numbers: moving the sensor to ML-DSA-65 would add \num{640} bytes of key and \num{889} bytes of signature to M1 and M3 and roughly \SI{4.7}{\times} to its signing time.
+
+\begin{table}[htbp]
+\centering
+\caption{Exact wire sizes of protocol objects on the reference implementation (\hostmeasured{}).}
+\label{tab:sizes}
+\footnotesize
+\begin{tabular}{@{}lrlr@{}}
+\toprule
+Object & Bytes & Object & Bytes \\
+\midrule
+ML-KEM-512 encapsulation key & 800 & Frame header & 12 \\
+ML-KEM-512 ciphertext & 768 & Ascon-AEAD128 tag & 16 \\
+ML-DSA-44 verifying key & \num{1312} & Data frame, $d=2$ & 69 \\
+ML-DSA-44 signature & \num{2420} & Data frame, $d=4$ & 77 \\
+ML-DSA-65 verifying key & \num{1952} & Fragment (max) & 64 \\
+ML-DSA-65 signature & \num{3309} & Radio frame (max) & 128 \\
+Sensor certificate & \num{4636} & Canonical CBOR envelope, $d=4$ & 30 \\
+Gateway certificate & \num{5276} & CoAP datagram with envelope & 39 \\
+M1 JoinRequest & \num{5475} & Protected object, $d=4$ & 52 \\
+M2 JoinResponse & \num{9374} & JSON envelope, $d=4$ & 111 \\
+M3 JoinConfirmation & \num{2459} & Shamir share ($x$, 32-byte value) & 33 \\
+M4 RosterAck & 43 & Attestation signature (ML-DSA-65) & \num{3309} \\
+Join total & \num{17351} & Management: revocation list, $k$ entries & $12+2k$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Host timings of primitives and the join}
+\Cref{tab:timings} reports the host cost of each primitive and of a complete join. The numbers are consistent with the algorithmic structure: ML-KEM-512 operations are an order of magnitude cheaper than ML-DSA-44 signing, which is itself nearly five times cheaper than ML-DSA-65 signing because of the larger matrix and rejection sampling. A complete join costs \SI{1.95}{\milli\second} median, about \num{4.4} ML-DSA-65 signing operations: it contains two such signatures (the gateway's transcript signature and its key-possession self-check), two ML-DSA-65 certificate verifications, two ML-DSA-44 signatures and verifications on the sensor side (key possession and confirmation), the KEM round trip, and the serialisation of \num{17351} bytes. These figures are \hostmeasured{} on a desktop core with an unaudited pure-Rust implementation; the operational-limits document estimates two to three orders of magnitude more on a Cortex-M4 at \SI{80}{\mega\hertz}, and that estimate is \pendinghw{} until the pinned pqm4 harness produces it. Ascon sealing of a protected object is \SI{0.21}{\micro\second}, which places the entire steady-state data plane below the cost of a single lattice operation.
+
+\begin{table}[htbp]
+\centering
+\caption{Host timings of the post-quantum primitives and of a complete join, 200 repetitions, release profile (\hostmeasured{}; not microcontroller evidence).}
+\label{tab:timings}
+\footnotesize
+\begin{tabular}{@{}lS[table-format=4.2]S[table-format=4.2]S[table-format=4.2]@{}}
+\toprule
+Operation & {Median ($\mu$s)} & {p95 ($\mu$s)} & {Worst ($\mu$s)} \\
+\midrule
+ML-KEM-512 key generation & 12.67 & 13.54 & 79.67 \\
+ML-KEM-512 encapsulation & 12.04 & 12.38 & 16.08 \\
+ML-KEM-512 decapsulation & 12.38 & 12.50 & 17.17 \\
+ML-DSA-44 sign (128-byte message) & 93.29 & 99.13 & 209.96 \\
+ML-DSA-44 verify & 17.21 & 18.21 & 27.88 \\
+ML-DSA-65 sign & 438.50 & 486.46 & 663.46 \\
+ML-DSA-65 verify & 24.25 & 24.63 & 28.50 \\
+Complete join M1--M4, both parties & 1948.42 & 2474.58 & 2652.50 \\
+Ascon protected-object seal, 30-byte envelope & 0.21 & 0.29 & 0.67 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Negative security cases}
+The benchmark's ten security cases (\cref{tab:cases}) pass on every run, and each is a specific rejection rather than an absence of failure: a valid range attestation is accepted while an out-of-range reading cannot even be attested and a corrupted attestation does not verify; unauthenticated telemetry cannot select a policy; a ratchet proposal with a non-normative suite is a downgrade error; a committed ratchet changes every node key; a revoked node cannot derive a key; every crash phase recovers the stable or the candidate state except the ambiguous one, which fails closed; a manifest binds every fragment to the full vector; and coordinate trimming removes an extreme shard without touching an individual reading. Together with the 57 tests, these cases cover every mechanism in \cref{sec:design}. We note the cases that are deliberately \emph{not} claimed: a sensor whose attestor is compromised can sign a false bound, and a physical sensor can report a fabricated reading that is within bounds; both are non-goals NG-1 and are stated as open.
+
+\begin{table}[htbp]
+\centering
+\caption{Negative security cases executed by the benchmark (\hostverified{}). All ten pass on the archived run.}
+\label{tab:cases}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}lXl@{}}
+\toprule
+Case & What is exercised & Expected and observed \\
+\midrule
+attested\_range & Range attestation over a private reading within public bounds & Accepted \\
+out\_of\_range & Reading 101 against bound 100 & Attestation refused \\
+corrupt\_attestation & One flipped signature byte & Verification fails \\
+telemetry\_auth & Policy selection from unauthenticated telemetry & Rejected \\
+downgrade & Ratchet proposal with suite 0x0000 & Downgrade error \\
+post\_compromise & Commit with fresh 32-byte secret & Every node key changes \\
+revocation & Key derivation for revoked node & Authentication error \\
+crash\_consistency & Five crash phases of a rekey transition & Old/new recovered; counter-advanced phase fails closed \\
+vector\_consistency & Manifest over four-word reading in 8-byte fragments & Full vector recovered; flipped fragment rejected \\
+byzantine\_shard & Trimmed mean over five shards with one extreme & $[10,11]$ recovered \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Scale}
+\Cref{tab:scale} and \cref{fig:scale}a report the masking round at $d=4$ for 5, 16, 32 and 64 members. The aggregate is exact at every size. The cost grows as the complete pairwise graph, $n(n-1)/2$ edges, each requiring one XOF expansion per epoch per endpoint: the median rises from \SI{11}{\micro\second} at $n=5$ to \SI{1.13}{\milli\second} at $n=64$, a factor of \num{102} for a factor of \num{202} in edges, and the dashed $0.28\,n^2$ reference in the figure matches the two largest points within \SI{10}{\percent}, the smaller sizes being dominated by fixed per-round cost. The p95 is within \SI{10}{\percent} of the median at $n\ge 16$. Pairwise seed storage is 32 bytes per edge: \num{15872} bytes at the normative $n=32$ and \num{64512} bytes at $n=64$, which on a 64-kilobyte sensor is the entire memory. This is the clearest scaling limit of the design and the scalability analysis shipped with the implementation names its remedies: a sparse seed graph in the manner of Bell et al.~\cite{bell2020} (496 to 160 seeds at $n=32$ with degree five), PRF-derived masks from a per-sensor key and the topology digest (zero stored seeds), or hierarchical sub-clusters of eight (496 to 112). The default keeps the complete graph for $n\le 64$ because it needs no protocol change and the 64-bit survivor bitmap already caps the cluster.
+
+\begin{table}[htbp]
+\centering
+\caption{Masking round at $d=4$, twenty repetitions per size (\hostmeasured{}). The aggregate is exact at every size.}
+\label{tab:scale}
+\footnotesize
+\begin{tabular}{@{}rrS[table-format=4.1]S[table-format=4.1]S[table-format=4.1]rc@{}}
+\toprule
+$n$ & Edges & {Median ($\mu$s)} & {p95 ($\mu$s)} & {Worst ($\mu$s)} & Seed bytes & Exact \\
+\midrule
+5 & 10 & 11.0 & 19.8 & 36.3 & 320 & yes \\
+16 & 120 & 89.6 & 97.7 & 97.9 & \num{3840} & yes \\
+32 & 496 & 310.3 & 338.6 & 348.3 & \num{15872} & yes \\
+64 & \num{2016} & 1129.1 & 1180.6 & 1223.0 & \num{64512} & yes \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\Cref{fig:scale}b reports the complete transaction, in which every sensor performs its own post-quantum join, seals a frame, the gateway opens and replay-checks each frame, freezes and signs the roster, reconstructs every self seed from Shamir shares, unmasks, builds the accumulator, verifies one witness per sensor, and one sensor performs a make-before-break rekey. The median is linear in $n$ at about \SI{1.75}{\milli\second} per sensor, the join dominating, and reaches \SI{116}{\milli\second} at $n=63$, the largest cluster the 64-bit bitmap admits with a gateway identifier. The aggregate and witness count are correct at every size.
+
+\begin{figure}[htbp]
+\centering
+\input{figures/fig-scale}
+\caption{Scaling on the host reference (\hostmeasured{}). (a) One masking round, mask and unmask, at $d=4$ over a complete pairwise graph; log--log axes with a quadratic reference. (b) The complete post-quantum transaction, including one authenticated join per sensor, with a linear reference.}
+\label{fig:scale}
+\end{figure}
+
+\subsection{Wire profile and adaptive policy}
+The canonical CBOR envelope of a four-dimensional reading is \num{30} bytes against \num{111} bytes of JSON for the same structure, a reduction of \SI{72.97}{\percent}; the CoAP datagram adds nine bytes and the protected object, which carries the 16-byte tag and six bytes of key identifier and partial IV, is \num{52} bytes (\cref{fig:wire}a). The comparison is against the gateway's own JSON control plane, not against a competing constrained encoding, and its purpose is to show that the authenticated object semantics survive the move to a sensor-sized encoding: the canonical form round-trips, re-encodes to identical bytes, and a protected object opened under the wrong epoch fails.
+
+The adaptive-policy case feeds authenticated telemetry of \SI{22}{\percent} battery, \SI{20}{\percent} loss, \SI{50}{\percent} compromise risk and \SI{40}{\percent} congestion through the default floor (\cref{tab:policy}). High risk wins the rekey decision (four epochs, the floor's ceiling being 64); loss raises redundancy to three, lowers fragments to 48 bytes and raises the retransmission budget to four; the constrained battery raises the batch size to eight; and the threshold under \cref{eq:threshold} is $17$ of $32$. The modelled energy proxy is \num{360} units against the benchmark's fixed-policy reference of \num{420}, a reduction of \SI{14}{\percent} that is a property of the model and not of any measured device. The property test confirms that across sixteen combinations of battery and loss every emitted policy keeps the suite, stays at or below the rekey ceiling, at or above the redundancy floor and above half the membership.
+
+\begin{table}[htbp]
+\centering
+\caption{Authenticated adaptive policy selected under the benchmark telemetry, against the security floor it must respect and the benchmark's fixed-policy energy reference (\hostverified{} for the floor properties; \hostmodelled{} for the energy proxy).}
+\label{tab:policy}
+\footnotesize
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Parameter & Security floor or fixed reference & Adaptive policy \\
+\midrule
+Suite & must equal 0x01 & 0x01 \\
+Rekey interval (epochs) & at most 64 & 4 \\
+Batch size & -- & 8 \\
+Fragment bytes & at most 64 & 48 \\
+Redundancy & at least 1 & 3 \\
+Retransmission budget & -- & 4 \\
+Threshold $t$ of $n=32$ & at least $\lceil 0.5001\,n\rceil=17$ & 17 \\
+Energy proxy (model units) & 420 (fixed-policy reference) & 360 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The packet-loss model evaluates the delivery probability $1-p^{b+1}$ for loss $p$ and retransmission budget $b=4$: \num{1.0000} at \SI{0}{\percent} and \SI{5}{\percent}, \num{0.9999} at \SI{15}{\percent} and \num{0.9976} at \SI{30}{\percent}, all above the liveness criterion. This is a deterministic model of independent losses; it is \hostmodelled{} and says nothing about correlated fading, interference or the energy of retransmission, which only the radio gate can answer.
+
+\begin{figure}[htbp]
+\centering
+\input{figures/fig-wire}
+\caption{Wire costs (\hostmeasured{}). (a) One four-dimensional envelope under the JSON control plane, canonical CBOR, CoAP with CBOR payload, and the Ascon-protected object. (b) Composition of the four join messages: ML-DSA keys and signatures account for \num{15611} of \num{17351} bytes.}
+\label{fig:wire}
+\end{figure}
+
+\subsection{Recovery communication budget at the normative profile}
+The share accounting at $n=32$, $t=22$ is fixed by the construction and is checked by a test. With the maximum ten dropouts, the 22 survivors release $22\cdot 22=484$ self-seed shares and $22\cdot 10\cdot 22=\num{4840}$ pairwise shares; at 33 bytes per share that is \num{175692} bytes of share traffic for the epoch and \num{7986} bytes of uplink per survivor, before fragmentation and frame overhead. At 250\,kbit/s the payload alone occupies about \SI{5.6}{\second} of a 300-second epoch, or \SI{1.9}{\percent}, against a regulatory duty-cycle envelope of one to five percent in the 2.4\,GHz band; the design document's tighter estimate of \SI{4.2}{\second} assumes batched edge tuples. The point of the accounting is that the worst case is bounded and known in advance, which is what allows the early-abort rule in the scalability analysis: if the projected recovery airtime exceeds the remaining epoch fraction the epoch fails immediately rather than spending the energy and failing later. The complete-edge rule makes this a correctness property rather than a performance one, since an epoch that cannot afford all its edges cannot be finalised at all.
+
+\subsection{Synthesis}
+\emph{The data plane is free and the control plane is not.} A protected reading costs \num{77} bytes and \SI{0.2}{\micro\second}; a join costs \num{17351} bytes and \SI{1.95}{\milli\second} on the host. The design is viable because joins are rare and amortised, and the operational limits, the rekey interval and the concurrent-join cap are all consequences of that single ratio. The asymmetry of security levels, ML-DSA-44 at the sensor and ML-DSA-65 at the authority and gateway, is the correct lever: it keeps the sensor's signing time low while the certificates it must verify carry the larger key.
+
+\emph{Fail-closed rules convert performance questions into correctness ones.} The non-mutating precheck, the signed roster, the complete-edge rule, the ambiguous crash phase and the monotonic floors each remove a case in which a less careful design would produce a wrong answer quietly. Every one of them is a test that passes by asserting an error.
+
+\emph{The pairwise graph is the scaling limit.} At $n=64$ the seeds alone fill a small sensor's memory and the masking round is a millisecond on a desktop; the sparse-graph and PRF-mask remedies are known and compatible with the round structure, and they are the natural next step once a physical topology is fixed.
+
+\emph{What the ledger does not close is the contribution's boundary.} Five gates fail. The symbolic model and fuzz targets are executable and were not run; the cycle, energy and side-channel gates cannot be closed without a board; and the audit gate cannot be closed by the authors. Reporting them as failures with blockers, rather than omitting them, is what makes the fifteen passes meaningful.

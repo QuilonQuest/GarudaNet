@@ -1,0 +1,37 @@
+% System architecture: protocol plane (left) and evidence plane (right)
+\begin{tikzpicture}[
+  font=\footnotesize,
+  box/.style={draw=black!70, fill=blue!6, rounded corners=2pt, align=center, inner sep=4pt, minimum width=3.1cm},
+  core/.style={draw=black!70, fill=green!8, rounded corners=2pt, align=center, inner sep=4pt, minimum width=3.1cm},
+  ev/.style={draw=black!70, fill=orange!12, rounded corners=2pt, align=center, inner sep=4pt, minimum width=3.3cm},
+  pend/.style={draw=black!70, fill=red!8, rounded corners=2pt, align=center, inner sep=4pt, minimum width=3.3cm, dashed},
+  lbl/.style={font=\scriptsize\itshape, text=black!70},
+  arr/.style={-{Latex[length=2mm]}, thick, black!70},
+  node distance=5mm and 9mm
+]
+% ---- Protocol plane ----
+\node[box, fill=yellow!14] (pa) {\textbf{Provisioning authority}\\ML-DSA-65 root; issues role, epoch-\\bounded device certificates};
+\node[core, below=9mm of pa] (sensor) {\textbf{Sensor node} (\code{garudanet-core})\\\code{no\_std}, fixed capacity: 64 members,\\8 dims, 32$\times$64 B fragments\\opaque key handles, health-tested TRNG};
+\node[box, below=16mm of sensor] (gw) {\textbf{Gateway} (AGN/ACC co-located)\\join FSM $\cdot$ replay window $\cdot$ epoch\\aggregator $\cdot$ Merkle accumulator\\gateway policy $\cdot$ authenticated journal\\and A/B slots $\cdot$ rekey state};
+\node[box, below=9mm of gw] (api) {\textbf{Axum/Tokio control plane}\\JSON \code{/api/v1}: overview, topology,\\security, config, runs, demo, benchmark};
+\node[box, below=5mm of api, fill=blue!3] (ui) {\textbf{React operations console}\\all runtime data from the API};
+% arrows protocol plane
+\draw[arr] (pa) -- node[lbl, right, xshift=1mm] {certificates (offline)} (sensor);
+\draw[arr] (pa.west) -- ++(-5mm,0) |- node[lbl, pos=0.25, left, align=right] {gateway\\certificate} (gw.west);
+\draw[arr, <->] (sensor) -- node[lbl, right, xshift=1.5mm, align=left, text width=3.3cm] {IEEE 802.15.4 radio: M1--M4 join, Ascon frames, fragments, management} (gw);
+\draw[arr] (gw) -- node[lbl, right, xshift=1mm] {attestations, witnesses} (api);
+\draw[arr, <->] (api) -- (ui);
+% ---- Evidence plane ----
+\node[ev, right=36mm of sensor.north east, anchor=north west, yshift=2mm] (tests) {\textbf{57 workspace tests}\\unit, wire round-trip, negative,\\integration (two- and five-witness)};
+\node[ev, below=of tests] (fuzz) {\textbf{5 structure-aware fuzz targets}\\frame open, join decode, fragment\\reassembly, journal recover, policy};
+\node[ev, below=of fuzz] (bench) {\textbf{Executable benchmark}\\10 security cases, $n\in\{5,16,32,64\}$,\\loss model, CBOR/CoAP wire, policy};
+\node[pend, below=of bench] (tam) {\textbf{Tamarin model} (5 lemmas)\\\symbolicmodel{}; proof run pending};
+\node[pend, below=of tam] (hw) {\textbf{pqm4 / Joulescope / TVLA scripts}\\\pendinghw{}; fields stay null};
+\node[ev, below=of hw, fill=orange!25] (ledger) {\textbf{Claim ledger}\\every quantity carries an evidence\\class; gates fail with named blockers};
+\draw[arr] (tests) -- (fuzz); \draw[arr] (fuzz) -- (bench); \draw[arr] (bench) -- (tam); \draw[arr] (tam) -- (hw); \draw[arr] (hw) -- (ledger);
+% backgrounds
+\begin{scope}[on background layer]
+  \node[fill=blue!3, draw=black!30, rounded corners=3pt, fit=(pa)(sensor)(gw)(api)(ui), inner sep=6pt, label={[font=\scriptsize\bfseries]above:Protocol plane (EPIC-PQ-WSN-2026-DD01)}] {};
+  \node[fill=orange!4, draw=black!30, rounded corners=3pt, fit=(tests)(fuzz)(bench)(tam)(hw)(ledger), inner sep=6pt, label={[font=\scriptsize\bfseries]above:Evidence plane}] {};
+\end{scope}
+\end{tikzpicture}

@@ -1,0 +1,101 @@
+% GarudaNet research article -- single-column journal manuscript.
+% Build: latexmk -pdf main.tex   (biber is used for the bibliography)
+\documentclass[11pt,a4paper]{article}
+
+% ---------- Page geometry and fonts (Springer Nature style single column) ----------
+\usepackage[a4paper,textwidth=6.1in,textheight=9.0in,top=1.1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{mathtools}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{multirow}
+\usepackage{threeparttable}
+\usepackage{siunitx}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage[section]{placeins}
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\bottomfraction}{0.7}
+\renewcommand{\textfraction}{0.07}
+\renewcommand{\floatpagefraction}{0.75}
+\setcounter{topnumber}{3}
+\setcounter{totalnumber}{5}
+\usepackage[font=small,labelfont=bf,labelsep=space,justification=justified]{caption}
+\usepackage{subcaption}
+\usepackage{enumitem}
+\usepackage{authblk}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,shapes.misc,calc,fit,backgrounds,decorations.pathreplacing}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage[style=numeric-comp,sorting=none,maxbibnames=9,minbibnames=6,giveninits=true,doi=true,url=false,isbn=false,backend=bibtex,defernumbers=false]{biblatex}
+\addbibresource{references.bib}
+\usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=blue!60!black,urlcolor=blue!60!black]{hyperref}
+\usepackage[capitalise,noabbrev]{cleveref}
+\crefname{figure}{Fig.}{Figs.}
+\Crefname{figure}{Fig.}{Figs.}
+
+\sisetup{detect-all,group-separator={\,},group-minimum-digits=4,range-phrase={--}}
+\renewcommand{\figurename}{Fig.}
+\setlist{nosep,leftmargin=*}
+\setlength{\parskip}{0pt}
+\renewcommand{\arraystretch}{1.12}
+
+% ---------- Theorem-like environments ----------
+\newtheorem{definition}{Definition}
+\newtheorem{proposition}{Proposition}
+
+% ---------- Macros ----------
+\newcommand{\gn}{GarudaNet}
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\hostverified}{\textsf{host-verified}}
+\newcommand{\hostmeasured}{\textsf{host-measured}}
+\newcommand{\hostmodelled}{\textsf{host-modelled}}
+\newcommand{\symbolicmodel}{\textsf{symbolic-model}}
+\newcommand{\wiredcontract}{\textsf{wired-contract}}
+\newcommand{\pendinghw}{\textsf{pending-hardware}}
+\newcommand{\Zmod}{\mathbb{Z}_{2^{32}}}
+\newcommand{\mask}{\mathsf{M}}
+\newcommand{\Hash}{\mathsf{H}}
+\newcommand{\XOF}{\mathsf{XOF}}
+\newcommand{\AEAD}{\mathsf{AEAD}}
+\DeclareMathOperator{\Enc}{Enc}
+\DeclareMathOperator{\Dec}{Dec}
+
+% ---------- Title block ----------
+\title{\textbf{GarudaNet: Post-Quantum Authenticated Secure Aggregation for Wireless Sensor Networks with Crash-Consistent Recovery and Evidence-Bounded Verification}}
+
+\author[1,*]{Gokul Alex}
+\affil[1]{Department of Computer Science, University of Kerala, Palayam, Thiruvananthapuram, 695034, Kerala, India}
+\affil[*]{Corresponding author. E-mail: \href{mailto:gokulalex@gmail.com}{gokulalex@gmail.com}}
+\renewcommand\Authands{ and }
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent
+Wireless sensor networks that report aggregate measurements face two threats that existing secure-aggregation designs do not address together: a harvest-now-decrypt-later adversary who records radio traffic until a cryptographically relevant quantum computer exists, and a physical adversary who interrupts, rolls back or re-images a node between epochs. This article presents \gn{}, a reference implementation of the EPIC-PQ-WSN-2026-DD01 design that binds a certificate-authenticated ML-KEM-512/ML-DSA join, Ascon-AEAD128 frames with header-bound associated data and a non-mutating replay window, pairwise-masked secure aggregation over $\mathbb{Z}_{2^{32}}$ with Shamir recovery and a signed survivor roster, a domain-separated Merkle accumulator with chained epoch digests, and a hardware-authenticated journal with alternating atomic state slots, monotonic floors and a keyed boot-recovery proof. An allocation-free \code{no\_std} core exposes the same wire formats behind opaque key handles for Cortex-M targets. We adopt an evidence discipline in which every quantity reported carries one of five classes, and a claim is closed only by the classes its definition names. On a host reference, the full workspace passes \num{57} tests and five structure-aware fuzz targets are defined against the protocol boundary; an executable benchmark passes ten negative security cases, recovers the exact aggregate at 5, 16, 32 and 64 members, completes a five-witness post-quantum transaction in \SI{15}{\milli\second}, and reduces the authenticated object from \num{111} JSON bytes to \num{30} canonical CBOR bytes. An authenticated M1--M4 join costs \num{17351} wire bytes, of which \SI{90}{\percent} is ML-DSA key and signature material, and a protected four-dimensional reading costs \num{77} bytes. The symbolic Tamarin model, the Cortex-M cycle, energy and side-channel gates remain open and are reported as findings with named blockers rather than as caveats. No host number is relabelled as hardware evidence.
+\end{abstract}
+
+\noindent\textbf{Keywords:} Post-quantum cryptography, Secure aggregation, Wireless sensor networks, ML-KEM, ML-DSA, Ascon, Crash consistency, Evidence-classed verification
+
+\input{sections/01-introduction}
+\input{sections/02-related-work}
+\input{sections/03-system-and-threat-model}
+\input{sections/04-protocol-design}
+\input{sections/05-implementation}
+\input{sections/06-results}
+\input{sections/07-limitations}
+\input{sections/08-conclusion}
+\input{sections/09-declarations}
+
+\printbibliography
+\end{document}

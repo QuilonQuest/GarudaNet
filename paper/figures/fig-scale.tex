@@ -1,0 +1,48 @@
+% (a) mask+unmask round time vs members; (b) full PQ transaction time vs sensors
+\begin{subfigure}[t]{0.49\textwidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=0.96\linewidth, height=5.6cm,
+  xmode=log, ymode=log, log basis x=2,
+  xlabel={Members $n$ (complete pairwise graph)},
+  ylabel={Mask + unmask per epoch ($\mu$s)},
+  xtick={5,16,32,64}, xticklabels={5,16,32,64},
+  grid=major, grid style={black!12},
+  legend style={font=\scriptsize, at={(0.03,0.97)}, anchor=north west, draw=none, fill=none},
+  tick label style={font=\scriptsize}, label style={font=\scriptsize},
+  every axis plot/.append style={thick}
+]
+\addplot[color=blue!70!black, mark=*] coordinates {(5,11.042) (16,89.625) (32,310.291) (64,1129.084)};
+\addlegendentry{median}
+\addplot[color=orange!80!black, mark=square*] coordinates {(5,19.834) (16,97.666) (32,338.583) (64,1180.583)};
+\addlegendentry{p95}
+\addplot[color=black!50, dashed, mark=none, domain=5:64, samples=20] {0.28*x^2};
+\addlegendentry{$0.28\,n^{2}$ reference}
+\end{axis}
+\end{tikzpicture}
+\caption{Masking round, $d=4$, 20 repetitions.}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.49\textwidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=0.96\linewidth, height=5.6cm,
+  xlabel={Sensors $n$ (each with its own ML-KEM/ML-DSA join)},
+  ylabel={Full transaction (ms)},
+  xtick={2,8,16,32,48,63},
+  grid=major, grid style={black!12},
+  legend style={font=\scriptsize, at={(0.03,0.97)}, anchor=north west, draw=none, fill=none},
+  tick label style={font=\scriptsize}, label style={font=\scriptsize},
+  every axis plot/.append style={thick}, ymin=0
+]
+\addplot[color=blue!70!black, mark=*] coordinates {(2,4.56) (5,9.78) (8,12.73) (16,25.31) (32,51.93) (48,76.47) (63,116.33)};
+\addlegendentry{median}
+\addplot[color=orange!80!black, mark=square*] coordinates {(2,5.81) (5,12.60) (8,13.28) (16,33.41) (32,53.81) (48,84.61) (63,122.01)};
+\addlegendentry{p95}
+\addplot[color=black!50, dashed, mark=none, domain=2:63, samples=2] {1.75*x+1};
+\addlegendentry{$1.75\,n+1$ reference}
+\end{axis}
+\end{tikzpicture}
+\caption{Join, frame, unmask, witnesses, rekey.}
+\end{subfigure}

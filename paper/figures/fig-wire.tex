@@ -1,0 +1,41 @@
+% (a) object encodings; (b) join message composition
+\begin{subfigure}[t]{0.47\textwidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=\linewidth, height=5.4cm, ybar, bar width=14pt,
+  symbolic x coords={JSON, CBOR, CoAP+CBOR, Protected},
+  xtick=data, ymin=0, ymax=130,
+  ylabel={Bytes on the wire},
+  nodes near coords, nodes near coords style={font=\scriptsize},
+  tick label style={font=\scriptsize}, label style={font=\scriptsize},
+  grid=major, grid style={black!12},
+  x tick label style={rotate=20, anchor=east}
+]
+\addplot[fill=blue!35, draw=blue!60!black] coordinates {(JSON,111) (CBOR,30) (CoAP+CBOR,39) (Protected,52)};
+\end{axis}
+\end{tikzpicture}
+\caption{Encodings of one four-dimensional envelope.}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.51\textwidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=\linewidth, height=5.4cm, xbar stacked, bar width=11pt,
+  symbolic y coords={M4, M3, M2, M1},
+  ytick=data, xmin=0, xmax=10200,
+  xlabel={Bytes},
+  tick label style={font=\scriptsize}, label style={font=\scriptsize},
+  legend style={font=\scriptsize, at={(0.98,0.08)}, anchor=south east, draw=none, fill=white, fill opacity=0.8, text opacity=1},
+  legend columns=1, grid=major, grid style={black!12},
+  enlarge y limits=0.25
+]
+% ML-DSA material (verifying keys + signatures), KEM material, other fields
+\addplot[fill=blue!40, draw=blue!60!black] coordinates {(4621,M1) (8570,M2) (2420,M3) (0,M4)};
+\addplot[fill=green!45, draw=green!50!black] coordinates {(800,M1) (768,M2) (0,M3) (0,M4)};
+\addplot[fill=orange!50, draw=orange!70!black] coordinates {(54,M1) (36,M2) (39,M3) (43,M4)};
+\legend{ML-DSA keys and signatures, ML-KEM key or ciphertext, headers, tags and other fields}
+\end{axis}
+\end{tikzpicture}
+\caption{Composition of the four join messages.}
+\end{subfigure}

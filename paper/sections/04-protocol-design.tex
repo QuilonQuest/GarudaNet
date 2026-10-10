@@ -1,0 +1,116 @@
+\section{Protocol Design}\label{sec:design}
+
+\subsection{Cryptographic suite and key schedule}\label{sec:design:suite}
+The single normative suite, identifier 0x01, is ML-KEM-512 for key encapsulation, ML-DSA-44 (sensor) and ML-DSA-65 (PA, gateway) for signatures, and Ascon-AEAD128, Ascon-Hash256 and Ascon-XOF128 for authenticated encryption, hashing and key derivation. A second identifier is reserved in the parameter validator but is rejected by the wire state machine, so a negotiated downgrade has nowhere to go. All domain separation is explicit: every hash input begins with an ASCII label such as \texttt{EPICWSN-v1/join-transcript}, and every derived key is labelled by its use.
+
+Key derivation is extract-then-expand over the XOF,
+\begin{equation}\label{eq:kdf}
+\begin{aligned}
+  \mathit{prk} &= \XOF\big(ss \,\|\, \text{``EPICWSN-v1/extract''} \,\|\, T\big),\\
+  K &= \XOF\big(\mathit{prk} \,\|\, \text{``EPICWSN-v1/expand''} \,\|\, \ell \,\|\, \mathit{ctx}\big),
+\end{aligned}
+\end{equation}
+where $ss$ is the 32-byte ML-KEM shared secret, $T$ the transcript hash, $\ell$ a label and $\mathit{ctx}$ a context string. Session keys use $\ell\in\{\text{link/up},\text{link/down}\}$ with $\mathit{ctx}=\langle \mathrm{id}_S,\mathrm{id}_G,\mathit{cluster}\rangle$, so uplink and downlink keys differ and a frame can never be reflected. Pairwise mask seeds use $\ell=\text{mask-seed}$ with $\mathit{ctx}$ the ordered pair of node identifiers, so both ends derive the same seed from a shared secret regardless of who initiated. The pseudorandom key is zeroised immediately after expansion, and every structure that holds key material implements zeroise-on-drop.
+
+\subsection{Authenticated join}\label{sec:design:join}
+The join (\cref{fig:join}) establishes direction-separated session keys between a sensor and the gateway in four messages. Its design decisions, each enforced by code, are as follows.
+
+\emph{Certificates are verified before any key material is admitted.} A device certificate carries identifier, role, verifying key, epoch validity window and a PA signature over a labelled encoding of those fields. Verification checks the expected role, the current epoch against the window, the epoch-scoped revocation list and the PA signature, in that order, and any failure returns the same authentication error. A gateway that receives M1 verifies the sensor's certificate before it performs any lattice operation, so a forged or revoked certificate costs the gateway one ML-DSA-65 verification and nothing else.
+
+\emph{The transcript binds everything.} The transcript hash $T$ covers the labelled signing bytes and PA signature of both certificates, the ephemeral ML-KEM encapsulation key, the sensor nonce, the requested suite, the KEM ciphertext and the complete 13-byte parameter block (cluster identifier, $n$, $t$, $d$, $\tau$, rekey interval, quantisation ceiling, suite). The gateway signs $T$ in M2; the sensor signs a labelled confirmation over $T$ in M3; the session keys are derived from $(ss,T)$. A change to any field, including a single threshold value, produces a different transcript, different keys and a signature that does not verify.
+
+\emph{Key confirmation is mutual and uses the derived keys.} M3 carries the fixed string \emph{finished} sealed under $K_\uparrow$ with the transcript as associated data and a reserved nonce (epoch 0, sequence 0, uplink direction); M4 carries \emph{roster-confirmed} sealed under $K_\downarrow$ with the corresponding downlink nonce. A gateway that derived different keys, for instance because its view of the ciphertext was corrupted, cannot open M3; a sensor that was answered by a party without the gateway's signing key cannot open M4.
+
+\emph{Downgrade is rejected before encapsulation.} If the suite in the request differs from the gateway's parameters, or if the suite in the response differs from the one requested, the state machine returns a distinct downgrade error. The test suite exercises both directions, and the Tamarin lemma \emph{accepted\_suite\_is\_normative} states the property symbolically.
+
+\emph{Key possession is checked locally.} Before a party uses an identity to answer a join it signs a fixed challenge and verifies the signature under the key in its own certificate, so a misconfigured deployment that pairs an identity with the wrong certificate fails at the first message rather than after the handshake.
+
+\begin{figure}[htbp]
+\centering
+\resizebox{\textwidth}{!}{\input{figures/fig-join}}
+\caption{The authenticated join. Message sizes are exact wire sizes measured on the reference implementation with ML-DSA-65 PA and gateway credentials and an ML-DSA-44 sensor credential. $N_0$ and $N_0'$ are the reserved confirmation nonces in the uplink and downlink directions.}
+\label{fig:join}
+\end{figure}
+
+\subsection{Data plane: frames, nonces and replay}\label{sec:design:data}
+A frame is a 12-byte header followed by an Ascon-AEAD128 ciphertext with a 16-byte tag. The header carries a version nibble and message-type nibble, the cluster identifier, the 16-bit source identifier, the 32-bit epoch and the 32-bit sequence number. The nonce is structured, not random:
+\begin{equation}\label{eq:nonce}
+  N = \langle \mathit{cluster}\,(1) \,\|\, \mathit{src}\,(2) \,\|\, \mathit{dir}\,(1) \,\|\, E\,(4) \,\|\, \mathit{seq}\,(4) \,\|\, 0^{4}\rangle,
+\end{equation}
+and the entire header is the associated data. Nonce uniqueness is therefore a property of the tuple (cluster, source, direction, epoch, sequence), which the sender controls, and a receiver that accepts a frame has verified a tag that binds the header fields it used to construct the nonce. Tampering with any header byte after sealing is rejected by the tag, which the two-node and five-witness transactions check explicitly.
+
+Replay protection is a 64-frame sliding bitmap per epoch, retained for the current and the previous epoch so that frames delayed across an epoch boundary are still ordered. The window exposes two operations. \code{precheck} is a pure function of the unauthenticated header: it rejects an epoch outside the two-epoch window, a sequence more than 63 behind the highest seen, or a sequence whose bit is already set, and it mutates nothing. \code{commit} is called only after the AEAD tag has verified and advances the window. The receive path is therefore \emph{precheck, open, commit}. The property this buys is that an attacker who forges a header with a very high sequence number cannot shift the window and cause honest frames to be dropped, because the forged frame fails authentication before any commit. The property \emph{AEAD failure implies no replay commit} is a unit test, and the same precheck/commit split is implemented in the embedded core with fixed-capacity state.
+
+Objects larger than one radio frame, in practice only join messages and management payloads, are carried in 64-byte fragments with an object identifier, offset and total length. The reassembler accepts fragments in any order, rejects a fragment whose offset is not a multiple of the fragment size or that overruns the declared total, rejects a duplicate offset whose bytes differ from those already held, and validates the complete object against an Ascon-Hash256 digest computed over the whole object before it is handed to the join parser. Fragment reassembly, frame opening, join decoding, journal recovery and gateway policy are the five surfaces that consume attacker-controlled bytes, and each has a structure-aware fuzz target.
+
+\subsection{Pairwise-masked aggregation}\label{sec:design:agg}
+Let $\mathcal{N}$ be the member set, $\mathbf{x}_i\in\Zmod^{d}$ the quantised reading of node $i$ and $s_{ij}=s_{ji}$ the pairwise seed derived under \cref{eq:kdf} for the unordered pair $\{i,j\}$, with $s_{ii}$ the node's self seed. For epoch $E$ the mask streams are $\mask_{ij}(E)=\XOF(s_{ij}\,\|\,\text{``pm''}\,\|\,E)$ truncated to $d$ words. Node $i$ submits
+\begin{equation}\label{eq:mask}
+  \mathbf{y}_i \;=\; \mathbf{x}_i \;+\; \sum_{j<i}\mask_{ij}(E) \;-\; \sum_{j>i}\mask_{ij}(E) \;+\; \mask_{ii}(E) \pmod{2^{32}},
+\end{equation}
+together with the commitment $c_i=\Hash(\text{``commit''}\,\|\,E\,\|\,i\,\|\,\mathbf{y}_i)$. The sign convention is fixed by identifier order, so for a complete survivor set every pairwise term cancels and only the self masks remain. Let $\mathcal{S}$ be the survivors and $\mathcal{D}=\mathcal{N}\setminus\mathcal{S}$ the dropouts. The gateway computes
+\begin{equation}\label{eq:unmask}
+  \mathbf{a} \;=\; \sum_{i\in\mathcal{S}}\mathbf{y}_i \;-\; \sum_{i\in\mathcal{S}}\mask_{ii}(E)
+  \;-\; \sum_{\substack{i\in\mathcal{S},\, j\in\mathcal{D}\\ j<i}}\mask_{ij}(E) \;+\; \sum_{\substack{i\in\mathcal{S},\, j\in\mathcal{D}\\ j>i}}\mask_{ij}(E) \pmod{2^{32}},
+\end{equation}
+which equals $\sum_{i\in\mathcal{S}}\mathbf{x}_i$ exactly, with no rounding, because arithmetic is modular. The quantisation bound $n\cdot q_{\max}<2^{32}$ guarantees that the true sum does not wrap.
+
+The seeds needed in \cref{eq:unmask} are reconstructed from Shamir shares over $\mathrm{GF}(2^8)$~\cite{shamir1979}: every node shares its self seed and each of its pairwise seeds with threshold $t$ among the $n$ members, and after the roster is frozen the survivors return the self-seed shares of survivors and the pairwise shares of survivor--dropout edges only. Field multiplication and exponentiation are implemented without data-dependent branches or table lookups. Three rules make the round fail closed.
+
+\begin{enumerate}
+  \item \emph{Threshold.} If fewer than $t$ submissions arrive the aggregator transitions to \emph{Failed}, journals the failure and emits no attestation. With $2t>n$ an adversary controlling fewer than $t$ nodes cannot reconstruct any honest node's seed, and two disjoint survivor sets cannot both reach the threshold, so the gateway cannot obtain two different partial sums of the same epoch.
+  \item \emph{Signed roster.} The survivor and dropout sets are signed by the aggregator before any share is requested. A dishonest aggregator cannot declare a reporting node as dropped in order to obtain its pairwise seeds while also holding its masked vector, because the roster it signed names that node as a survivor whose self-seed shares are the only shares survivors will release.
+  \item \emph{Complete-edge rule.} Finalisation requires exactly $|\mathcal{S}|\cdot|\mathcal{D}|$ reconstructed pairwise seeds, one for every survivor--dropout pair, and the survivor self-seed set must equal the roster's survivor set. A missing edge is a roster mismatch, not a silently wrong aggregate.
+\end{enumerate}
+
+Every submission is also checked against its commitment before it enters the sum, so a tampered masked vector is rejected with an integrity error rather than corrupting the aggregate, and a submission from a non-member or with the wrong dimension is rejected at the state machine. \Cref{fig:epoch} shows the aggregator state machine and the data flow.
+
+\begin{figure}[htbp]
+\centering
+\resizebox{\textwidth}{!}{\input{figures/fig-epoch}}
+\caption{Top: the aggregator state machine; every transition out of the happy path leads to \emph{Failed}, which is journaled and from which the next epoch may be advertised. Bottom: the masked-aggregation data flow for one epoch, from the sensor's masked vector and commitment through threshold share recovery to the unmasked aggregate and the accumulator leaf.}
+\label{fig:epoch}
+\end{figure}
+
+\subsection{Accumulator, attestation and gateway policy}\label{sec:design:acc}
+The commitments of the counted submissions are the leaves of a Merkle tree~\cite{merkle1988} with domain-separated leaf and node hashes, $\Hash(\text{``leaf''}\|E\|i\|c_i)$ and $\Hash(\text{``node''}\|L\|R)$, built over the leaves sorted by node identifier with duplicates rejected. An odd node at any level is promoted unchanged, and the witness verifier recomputes the expected shape from the leaf index and leaf count rather than trusting the path length, so a witness with extra or missing steps is rejected. The epoch digest chains~\cite{haber1991}:
+\begin{equation}\label{eq:chain}
+  \chi_E = \Hash\big(\text{``chain''}\,\|\,\chi_{E-1}\,\|\,E\,\|\,\rho_E\,\|\,b_E\big),
+\end{equation}
+where $\rho_E$ is the root and $b_E$ the 64-bit survivor bitmap. The attestation signed by the gateway identity covers the epoch, the aggregate, $\chi_E$, $\rho_E$ and $b_E$. Non-membership of a node is proved by adjacency: witnesses for the two leaves between which the queried identifier would sort, with the verifier checking that they are consecutive leaf indices of the same tree, or that one of them is the first or last leaf.
+
+The gateway policy is stateful. It rejects an attestation whose epoch does not exceed the last accepted epoch, whose aggregate has the wrong dimension, whose survivor bitmap names a non-member or fewer than $t$ members, whose signature does not verify under the gateway certificate, or whose chain digest is not the hash of the previously accepted chain. On the audit path the gateway additionally demands one membership witness per set bit of the survivor bitmap, verifies each against the root, and rejects a duplicate or missing node, so the released aggregate is bound to exactly the set of contributions in the tree.
+
+\subsection{Rekeying, ratchet and revocation}\label{sec:design:rekey}
+Session keys are rekeyed by a complete fresh join, with make-before-break semantics: the candidate keys are held as \emph{pending} alongside the \emph{active} generation, the active keys remain usable, and only an explicit commit promotes the candidate and increments the generation; a second rekey cannot begin while one is pending. The group ratchet used for epoch keys derives each node's key from a root, the epoch and the node identifier, and recovers from compromise only through a proposal that carries a fresh ML-KEM secret of at least 32 bytes, a transcript, a strictly later epoch, the normative suite and at least a threshold of approvals:
+\begin{equation}\label{eq:ratchet}
+  r' = \XOF\big(r \,\|\, ss_{\text{fresh}} \,\|\, \text{``GarudaNet/post-compromise-recovery/v1''} \,\|\, T \,\|\, E'\big).
+\end{equation}
+A proposal with any other suite is a downgrade error; a revoked node cannot derive a key from the committed root. The Tamarin lemmas \emph{fresh\_rekey\_differs} and \emph{post\_compromise\_recovery} state that the committed key differs from the old one and that an adversary who learns the old session key after the commit cannot learn the fresh one. Revocation lists, rekey announcements and offline-sensor policy are carried in a management message type with a bounded list size, an epoch and a validity epoch, so a stale revocation list cannot be replayed into a later epoch.
+
+\subsection{Persistence, crash consistency and updates}\label{sec:design:persist}
+Every durable record is authenticated by a keyed hash computed by a hardware-held key behind a handle; the host never sees the key. The journal is a hash chain: each record carries the tag of its predecessor inside its authenticated body, so deleting, reordering or rewriting records changes the expected tag of every later record and recovery fails with an integrity error, while a torn tail from a power loss during append is recognised by its truncated length and discarded. Durable state alternates between two authenticated slots selected by generation parity, written to a temporary file, synchronised, renamed over the destination and followed by a directory synchronisation, so the newest valid generation is always one of the two slots. A commit is refused if its epoch, firmware version or configuration version is below the hardware's monotonic floor, and the floors are advanced only after the slot is durable.
+
+Boot recovery selects the newest valid slot, checks that its recorded journal head equals the tag of the last recovered journal record, checks the floors, advances them, erases the volatile epoch keys, verifies that erasure took effect, and emits a boot-recovery proof over generation, epoch, versions, journal head, secure-boot measurement and the erasure flag, authenticated under the hardware key. A proof whose erasure flag is false does not verify. Firmware and configuration updates are gated by a signed manifest in the style of RFC 9019~\cite{rfc9019}: component identifier, image digest, firmware and configuration versions and the required boot measurement are signed by the provisioning verifier, and the gate rejects an unauthorised image, a digest mismatch, a measurement mismatch and any version that does not strictly exceed the firmware floor. The manifest is an authorisation boundary; staged installation remains the bootloader's responsibility.
+
+The unified cryptographic state ties these together. It records the epoch, active and pending key generations, the replay snapshot, roster and commitment digests, versions, the journal head and the generation through which old keys have been erased. Its successor validator (\cref{fig:recovery}) requires monotone epoch, generation, versions and erased-through generation, a replay snapshot belonging to the new epoch, a pending generation distinct from the active one and erased-through at least one less than active. A transition passes through five phases. If a crash occurs before the counter advances the stable state is recovered; if it occurs after the keys are erased the candidate is recovered; if it occurs exactly between the counter advance and the key erasure neither state is consistent with the hardware counter and recovery fails closed. That middle case is the one a less careful design silently resolves in one direction.
+
+\begin{figure}[htbp]
+\centering
+\input{figures/fig-recovery}
+\caption{Crash phases of an epoch or key transition and the recovery outcome at each. The ambiguous phase, after the monotonic counter has advanced but before the old keys are provably erased, fails closed rather than guessing.}
+\label{fig:recovery}
+\end{figure}
+
+\subsection{Constrained wire profile}\label{sec:design:wire}
+The gateway's JSON control plane is not the sensor's wire format. Sensors carry a canonical CBOR~\cite{rfc8949} envelope with six fixed integer keys in ascending order and shortest-form integers, so that one envelope has exactly one encoding and a receiver can reject any non-canonical variant; the envelope is carried as the payload of a confirmable CoAP~\cite{rfc7252} POST datagram with a four-byte token. For protection the encoded envelope is sealed as an object in the style of OSCORE~\cite{rfc8613}: the key identifier and partial initialisation vector are the associated data, the nonce is the structured nonce of \cref{eq:nonce} with the sequence as the partial IV, and the epoch is supplied by the receiver's context rather than carried, so an object replayed into a different epoch does not open.
+
+\subsection{Authenticated adaptive policy with security floors}\label{sec:design:policy}
+A node that lowers its rekey rate or its retransmission budget to save energy must not be able to do so on the strength of forged telemetry. The adaptive policy therefore consumes only authenticated telemetry (battery, packet loss, compromise risk, congestion, each in basis points) and a security floor (required suite, maximum rekey interval, minimum redundancy, minimum threshold fraction, maximum fragment size). Unauthenticated telemetry, an out-of-range value or a floor with the wrong suite is rejected. The threshold is
+\begin{equation}\label{eq:threshold}
+  t = \max\Big(\Big\lceil \tfrac{n\cdot \theta_{\min}}{10^4}\Big\rceil,\ \lfloor n/2\rfloor + 1\Big),
+\end{equation}
+so it can never fall to or below half the membership. High compromise risk forces a four-epoch rekey; a constrained battery or congested channel allows the floor's maximum; a lossy channel raises redundancy to three, lowers fragments to 48 bytes and raises the retransmission budget to four. The energy proxy $1000/\mathit{batch} + 25\cdot\mathit{redundancy} + 640/\mathit{rekey}$ is a model, labelled as such, whose only role is to show that the policy moves in the intended direction without crossing a floor; a property test sweeps battery and loss and asserts that every emitted policy respects the suite, rekey ceiling, redundancy floor and $2t>n$.
+
+\subsection{Attested bounds, vector manifests and robust shards}\label{sec:design:research}
+Three further mechanisms address integrity against a malicious minority. An \emph{attested range proof} is a signature by the sensor's isolated attestor over node, epoch, dimension count, public bounds, a commitment to the private reading and the commitment to the masked vector; the gateway verifies it against the masked commitment it received. It hides the reading on the wire but trusts the attestor's isolation boundary, and it is explicitly not a zero-knowledge range proof of the Bulletproofs kind~\cite{bunz2018bulletproofs}. A \emph{vector manifest} binds a reading's dimension count, total bytes, object digest and every fragment digest, so a contribution whose fragments are individually valid but jointly inconsistent is rejected. Finally, \emph{coordinate-wise trimmed mean}~\cite{yin2018byzantine} is applied only across already-private shard aggregates, never across individual readings, so robustness does not come at the price of the privacy that the masking provides.

@@ -1,0 +1,51 @@
+    Updating crates.io index
+     Locking 108 packages to latest Rust 1.97.1 compatible versions
+      Adding matchit v0.8.4 (available: v0.8.6)
+ Downloading crates ...
+  Downloaded zeroize v1.9.1
+  Downloaded futures-sink v0.3.34
+  Downloaded lazy_static v1.5.1
+  Downloaded cpufeatures v0.3.1
+  Downloaded futures-core v0.3.34
+  Downloaded ctutils v0.4.3
+  Downloaded cfg-if v1.0.5
+  Downloaded hybrid-array v0.4.15
+  Downloaded futures-task v0.3.34
+  Downloaded http-body-util v0.1.5
+  Downloaded thiserror-impl v2.0.21
+  Downloaded smallvec v1.16.3
+  Downloaded bitflags v2.13.2
+  Downloaded quote v1.0.47
+  Downloaded unicode-ident v1.0.26
+  Downloaded thiserror v2.0.21
+  Downloaded keccak v0.2.2
+  Downloaded unicase v2.10.0
+  Downloaded proc-macro2 v1.0.107
+  Downloaded log v0.4.34
+  Downloaded hyper-util v0.1.21
+  Downloaded hyper v1.12.0
+  Downloaded mio v1.2.4
+  Downloaded futures-util v0.3.34
+  Downloaded tokio-util v0.7.20
+  Downloaded tower-http v0.7.1
+  Downloaded syn v3.0.7
+  Downloaded libc v0.2.190
+  Downloaded tokio v1.53.2
+JOIN m1=5475 m2=9374 m3=2459 m4=43 total=17351 sensor_cert=4636 gateway_cert=5276 kem_ct=768
+TIMING ml_kem_512_keygen_ns med/p95/max = (12667, 13541, 79667)
+TIMING ml_kem_512_encaps_ns med/p95/max = (12042, 12375, 16083)
+TIMING ml_kem_512_decaps_ns med/p95/max = (12375, 12500, 17167)
+TIMING ml_dsa_44_sign_ns med/p95/max = (93292, 99125, 209959)
+TIMING ml_dsa_44_verify_ns med/p95/max = (17209, 18209, 27875)  sig_bytes=2420
+TIMING ml_dsa_65_sign_ns med/p95/max = (438500, 486458, 663458)
+TIMING ml_dsa_65_verify_ns med/p95/max = (24250, 24625, 28500)  sig_bytes=3309
+TIMING full_join_m1_m4_ns med/p95/max = (1948416, 2474584, 2652500)
+TIMING ascon_protected_object_seal_ns med/p95/max = (208, 292, 666)
+WIRE cbor=30 coap=39 json=107
+TXN n=2 med_ms=4.56 p95_ms=5.81 max_ms=6.61 frame_bytes=69 correct=true
+TXN n=5 med_ms=9.78 p95_ms=12.60 max_ms=12.67 frame_bytes=69 correct=true
+TXN n=8 med_ms=12.73 p95_ms=13.28 max_ms=14.23 frame_bytes=69 correct=true
+TXN n=16 med_ms=25.31 p95_ms=33.41 max_ms=39.90 frame_bytes=69 correct=true
+TXN n=32 med_ms=51.93 p95_ms=53.81 max_ms=56.82 frame_bytes=69 correct=true
+TXN n=48 med_ms=76.47 p95_ms=84.61 max_ms=116.61 frame_bytes=69 correct=true
+TXN n=63 med_ms=116.33 p95_ms=122.01 max_ms=135.39 frame_bytes=69 correct=true
