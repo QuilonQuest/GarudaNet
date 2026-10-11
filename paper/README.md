@@ -5,8 +5,9 @@ LaTeX source of the manuscript
 > **GarudaNet: Post-Quantum Authenticated Secure Aggregation for Wireless Sensor
 > Networks with Crash-Consistent Recovery and Evidence-Bounded Verification**
 
-written from an end-to-end study of the GarudaNet reference implementation
-(EPIC-PQ-WSN-2026-DD01, repository commit `1ca507f`). The compiled article is
+by Gokul Alex and Vishnu Vasudev, written from an end-to-end study of the
+GarudaNet reference implementation (EPIC-PQ-WSN-2026-DD01, repository commit
+`1ca507f`). The compiled article is
 `GarudaNet-PQ-WSN-SecAgg.pdf` in this directory.
 
 ## Layout
