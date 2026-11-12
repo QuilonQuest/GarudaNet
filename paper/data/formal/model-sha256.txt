@@ -1,0 +1,1 @@
+48ccdce1c3a6aba5092b8cc4e94c9abac39917dafb74590a39dbbb4be0196be4  security/model/garudanet.spthy

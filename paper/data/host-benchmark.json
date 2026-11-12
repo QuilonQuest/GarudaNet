@@ -1,8 +1,8 @@
 {
   "profile": "GARUDA-PQ-CRASH-SECAGG-1",
-  "generated_at_ms": 1791631481640,
+  "generated_at_ms": 1794461080422,
   "host_reference": true,
-  "crypto_transaction_ms": 15,
+  "crypto_transaction_ms": 20,
   "crypto_witnesses": 5,
   "security_cases": [
     {
@@ -60,36 +60,36 @@
     {
       "members": 5,
       "pairwise_edges": 10,
-      "median_ns": 11042,
-      "p95_ns": 19834,
-      "worst_ns": 36250,
+      "median_ns": 10833,
+      "p95_ns": 11541,
+      "worst_ns": 12667,
       "aggregate_correct": true,
       "estimated_pairwise_seed_bytes": 320
     },
     {
       "members": 16,
       "pairwise_edges": 120,
-      "median_ns": 89625,
-      "p95_ns": 97666,
-      "worst_ns": 97875,
+      "median_ns": 81084,
+      "p95_ns": 96042,
+      "worst_ns": 107750,
       "aggregate_correct": true,
       "estimated_pairwise_seed_bytes": 3840
     },
     {
       "members": 32,
       "pairwise_edges": 496,
-      "median_ns": 310291,
-      "p95_ns": 338583,
-      "worst_ns": 348333,
+      "median_ns": 297083,
+      "p95_ns": 332583,
+      "worst_ns": 337375,
       "aggregate_correct": true,
       "estimated_pairwise_seed_bytes": 15872
     },
     {
       "members": 64,
       "pairwise_edges": 2016,
-      "median_ns": 1129084,
-      "p95_ns": 1180583,
-      "worst_ns": 1222958,
+      "median_ns": 1196000,
+      "p95_ns": 1462125,
+      "worst_ns": 1543542,
       "aggregate_correct": true,
       "estimated_pairwise_seed_bytes": 64512
     }

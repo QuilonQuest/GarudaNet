@@ -1,0 +1,300 @@
+{
+  "tla": [
+    {
+      "id": "baseline:GarudaNetLifecycle_3",
+      "profile": "GarudaNetLifecycle_3",
+      "description": "unmodified model",
+      "clean": true,
+      "violated_invariant": null,
+      "temporal_violation": false,
+      "violated_liveness": [],
+      "states_generated": 47134,
+      "distinct_states": 14474,
+      "seconds": 3.3
+    },
+    {
+      "id": "baseline:GarudaNetReplay_3",
+      "profile": "GarudaNetReplay_3",
+      "description": "unmodified model",
+      "clean": true,
+      "violated_invariant": null,
+      "temporal_violation": false,
+      "violated_liveness": [],
+      "states_generated": 4308085,
+      "distinct_states": 704392,
+      "seconds": 8.7
+    },
+    {
+      "id": "L1",
+      "profile": "GarudaNetReplay_3",
+      "description": "Replay commit without prior authentication",
+      "clean": false,
+      "violated_invariant": "AuthenticatedBeforeReplayCommit",
+      "temporal_violation": false,
+      "violated_liveness": [],
+      "states_generated": 875,
+      "distinct_states": 458,
+      "seconds": 0.7
+    },
+    {
+      "id": "L2",
+      "profile": "GarudaNetReplay_3",
+      "description": "Replay commit without the once-only guards",
+      "clean": false,
+      "violated_invariant": "NoReplayAcceptance",
+      "temporal_violation": false,
+      "violated_liveness": [],
+      "states_generated": 70064,
+      "distinct_states": 19038,
+      "seconds": 1.5
+    },
+    {
+      "id": "L3",
+      "profile": "GarudaNetReplay_3",
+      "description": "Replay ceiling not advanced on commit",
+      "clean": false,
+      "violated_invariant": "ReplayWindowConsistent",
+      "temporal_violation": false,
+      "violated_liveness": [],
+      "states_generated": 32612,
+      "distinct_states": 8467,
+      "seconds": 1.4
+    },
+    {
+      "id": "L4",
+      "profile": "GarudaNetLifecycle_3",
+      "description": "Rekey slot written below the response threshold",
+      "clean": false,
+      "violated_invariant": "NoAggregateBelowThreshold",
+      "temporal_violation": false,
+      "violated_liveness": [],
+      "states_generated": 2495,
+      "distinct_states": 1199,
+      "seconds": 0.9
+    },
+    {
+      "id": "L5",
+      "profile": "GarudaNetLifecycle_3",
+      "description": "Rekey commit without erasing the old generation",
+      "clean": false,
+      "violated_invariant": "CommittedGenerationHasErasedPredecessor",
+      "temporal_violation": false,
+      "violated_liveness": [],
+      "states_generated": 4015,
+      "distinct_states": 1632,
+      "seconds": 1.1
+    },
+    {
+      "id": "L6",
+      "profile": "GarudaNetLifecycle_3",
+      "description": "Pending generation equal to the active generation",
+      "clean": false,
+      "violated_invariant": "AtMostOneActiveGeneration",
+      "temporal_violation": false,
+      "violated_liveness": [],
+      "states_generated": 211,
+      "distinct_states": 102,
+      "seconds": 0.7
+    },
+    {
+      "id": "L7",
+      "profile": "GarudaNetLifecycle_3",
+      "description": "Revocation does not clear the pending roster",
+      "clean": false,
+      "violated_invariant": "RevokedNodeNeverEntersNewRoster",
+      "temporal_violation": false,
+      "violated_liveness": [],
+      "states_generated": 342,
+      "distinct_states": 176,
+      "seconds": 0.8
+    },
+    {
+      "id": "L8",
+      "profile": "GarudaNetLifecycle_3",
+      "description": "Rekey commit does not advance the journal head",
+      "clean": false,
+      "violated_invariant": "RecoveredStateMatchesJournalHead",
+      "temporal_violation": false,
+      "violated_liveness": [],
+      "states_generated": 8422,
+      "distinct_states": 3023,
+      "seconds": 1.2
+    },
+    {
+      "id": "L9",
+      "profile": "GarudaNetLifecycle_3",
+      "description": "Update slot written from an incomplete image",
+      "clean": false,
+      "violated_invariant": "AuthorizedCompleteUpdateOnly",
+      "temporal_violation": false,
+      "violated_liveness": [],
+      "states_generated": 640,
+      "distinct_states": 309,
+      "seconds": 0.8
+    },
+    {
+      "id": "L10",
+      "profile": "GarudaNetLifecycle_3",
+      "description": "Old image overwritten when the update slot is written",
+      "clean": false,
+      "violated_invariant": "DisruptionSafeUpdate",
+      "temporal_violation": false,
+      "violated_liveness": [],
+      "states_generated": 1081,
+      "distinct_states": 507,
+      "seconds": 0.8
+    },
+    {
+      "id": "L11",
+      "profile": "GarudaNetLifecycle_3",
+      "description": "Version floors raised while the old image keeps running",
+      "clean": false,
+      "violated_invariant": "NoBootBelowFirmwareFloor",
+      "temporal_violation": false,
+      "violated_liveness": [],
+      "states_generated": 2182,
+      "distinct_states": 978,
+      "seconds": 1.0
+    },
+    {
+      "id": "L12",
+      "profile": "GarudaNetLifecycle_3",
+      "description": "Firmware downgrade may be staged",
+      "clean": false,
+      "violated_invariant": "FirmwareFloorNeverDecreases",
+      "temporal_violation": false,
+      "violated_liveness": [],
+      "states_generated": 16948,
+      "distinct_states": 5690,
+      "seconds": 1.3
+    },
+    {
+      "id": "L13",
+      "profile": "GarudaNetLifecycle_3",
+      "description": "Boot from the old slot below the hardware epoch counter",
+      "clean": true,
+      "violated_invariant": null,
+      "temporal_violation": false,
+      "violated_liveness": [],
+      "states_generated": 47264,
+      "distinct_states": 14474,
+      "seconds": 3.0
+    },
+    {
+      "id": "L14",
+      "profile": "GarudaNetLifecycle_3",
+      "description": "No strong fairness on recovery steps",
+      "clean": false,
+      "violated_invariant": null,
+      "temporal_violation": true,
+      "violated_liveness": [
+        "EpochEventuallySettles",
+        "ValidRekeyEventuallyCommits",
+        "RecoveryEventuallyCompletes",
+        "AuthorizedUpdateEventuallyInstalls"
+      ],
+      "states_generated": 47134,
+      "distinct_states": 14474,
+      "seconds": 7.5
+    },
+    {
+      "id": "L15",
+      "profile": "GarudaNetLifecycle_3",
+      "description": "Crash after counter advance fails closed (no roll-forward)",
+      "clean": false,
+      "violated_invariant": null,
+      "temporal_violation": true,
+      "violated_liveness": [
+        "EpochEventuallySettles",
+        "ValidRekeyEventuallyCommits",
+        "RecoveryEventuallyCompletes"
+      ],
+      "states_generated": 43961,
+      "distinct_states": 13604,
+      "seconds": 8.0
+    },
+    {
+      "id": "S0",
+      "profile": "GarudaNetLifecycle_3",
+      "description": "strengthened model (boot epoch observable), unmodified guards",
+      "clean": true,
+      "violated_invariant": null,
+      "temporal_violation": false,
+      "violated_liveness": [],
+      "states_generated": 52336,
+      "distinct_states": 16800,
+      "seconds": 3.5
+    },
+    {
+      "id": "S13",
+      "profile": "GarudaNetLifecycle_3",
+      "description": "strengthened model with mutant L13",
+      "clean": false,
+      "violated_invariant": "NoBootBelowEpochCounter",
+      "temporal_violation": false,
+      "violated_liveness": [],
+      "states_generated": 6260,
+      "distinct_states": 2352,
+      "seconds": 1.0
+    }
+  ],
+  "tamarin": [
+    {
+      "id": "T1",
+      "theory": "garudanet.spthy",
+      "description": "Sensor does not verify the gateway transcript signature",
+      "lemmas": {
+        "sensor_authenticates_gateway": "falsified - found trace (14 steps)",
+        "sensor_session_keys_are_secret": "falsified - found trace (16 steps)"
+      },
+      "seconds": 3.3
+    },
+    {
+      "id": "T2",
+      "theory": "garudanet.spthy",
+      "description": "Gateway does not verify the sensor confirmation signature",
+      "lemmas": {
+        "gateway_authenticates_sensor": "falsified - found trace (15 steps)",
+        "gateway_session_keys_are_secret": "falsified - found trace (16 steps)"
+      },
+      "seconds": 2.7
+    },
+    {
+      "id": "T3",
+      "theory": "garudanet.spthy",
+      "description": "Gateway accepts any proposed suite",
+      "lemmas": {
+        "accepted_suite_is_normative": "falsified - found trace (6 steps)"
+      },
+      "seconds": 1.3
+    },
+    {
+      "id": "T4",
+      "theory": "garudanet.spthy",
+      "description": "Erasure is not modelled as final (restriction removed)",
+      "lemmas": {
+        "no_ephemeral_key_reveal_during_m3_m4": "falsified - found trace (15 steps)"
+      },
+      "seconds": 2.2
+    },
+    {
+      "id": "T5",
+      "theory": "garudanet_adversarial.spthy",
+      "description": "Revocation does not consume the sensor admission",
+      "lemmas": {
+        "revoked_sensor_cannot_be_accepted_after_revocation": "falsified - found trace (16 steps)"
+      },
+      "seconds": 2.3
+    },
+    {
+      "id": "T6",
+      "theory": "garudanet_rekey.spthy",
+      "description": "Sensor does not verify the gateway rekey signature",
+      "lemmas": {
+        "sensor_authenticates_rekeyed_gateway": "falsified - found trace (14 steps)",
+        "sensor_post_compromise_rekey_keys_are_secret": "falsified - found trace (16 steps)"
+      },
+      "seconds": 2.4
+    }
+  ]
+}

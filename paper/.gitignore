@@ -10,3 +10,7 @@
 *.synctex.gz
 *.toc
 main.pdf
+
+# evidence logs are part of the article
+!data/**/*.log
+main-blx.bib

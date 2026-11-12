@@ -8,12 +8,12 @@ Time is divided into epochs of $\tau$ seconds. In each epoch every sensor contri
 \begin{figure}[htbp]
 \centering
 \resizebox{\textwidth}{!}{\input{figures/fig-architecture}}
-\caption{System architecture. The protocol plane (left) runs the EPIC-PQ-WSN-2026-DD01 design from provisioning to the operations console; the evidence plane (right) consumes the same code and emits evidence-classed artefacts. Dashed boxes mark artefacts whose gates currently fail for want of a proof-tool run or physical hardware.}
+\caption{System architecture. The protocol plane (left) runs the EPIC-PQ-WSN-2026-DD01 design from provisioning to the operations console; the evidence plane (right) consumes the same code and models and emits evidence-classed artefacts. Dashed boxes mark artefacts whose gates currently fail for want of a campaign run or physical hardware.}
 \label{fig:arch}
 \end{figure}
 
 \subsection{Assets and adversaries}
-\Cref{tab:assets} lists the assets and \cref{tab:adversaries} the adversaries from the threat model shipped with the implementation. The adversary classes are cumulative in the sense that a compromised sensor (ADV-2) also has every capability of the eavesdropper (ADV-1). The archive adversary (ADV-5) is the reason for the post-quantum suite: ciphertexts recorded today must not become readable when a cryptographically relevant quantum computer exists. The physical adversary (ADV-4) is the reason for the persistence layer: a correctly implemented protocol must not be made to execute on a stale, rolled-back or partially written state.
+\Cref{tab:assets} lists the assets and \cref{tab:adversaries} the adversaries from the threat model shipped with the implementation. The adversary classes are cumulative in the sense that a compromised sensor (ADV-2) also has every capability of the radio adversary (ADV-1), who is active: the symbolic analysis of \cref{sec:formal} gives it full Dolev--Yao control of every wire message. The archive adversary (ADV-5) is the reason for the post-quantum suite: ciphertexts recorded today must not become readable when a cryptographically relevant quantum computer exists. The physical adversary (ADV-4) is the reason for the persistence layer: a correctly implemented protocol must not be made to execute on a stale, rolled-back or partially written state.
 
 \begin{table}[htbp]
 \centering
@@ -47,24 +47,24 @@ A11, A12 & Cluster configuration and firmware image & Integrity & Per deployment
 \toprule
 ID & Adversary and resources & Assets at risk & Mechanism \\
 \midrule
-ADV-1 & Radio eavesdropper; passive capture of every frame & A1, A3, A4, A7 & ML-KEM-512 key establishment; Ascon-AEAD128 on every frame; masks hide readings even from a key holder \\
+ADV-1 & Radio adversary; captures, modifies, replays and injects frames & A1, A3, A4, A7 & ML-KEM-512 key establishment; transcript signatures; Ascon-AEAD128 on every frame; masks hide readings even from a key holder \\
 ADV-2 & Compromised sensors; fewer than $t$ deviate arbitrarily & A1 (peers), A8, A9 & Threshold masking; commitment check on every submission; signed roster; fail closed below $t$ \\
 ADV-3 & Compromised aggregator or gateway & A1, A2, A9 & Attestation verifiable under the PA-issued gateway certificate; chained accumulator with membership witnesses; complete-edge rule \\
-ADV-4 & Physical attacker; interruption, rollback, re-imaging, probing & A5--A8, A11, A12 & Authenticated journal and A/B slots; monotonic floors; boot-recovery proof; verified key erasure; signed update manifest \\
+ADV-4 & Physical attacker; interruption, rollback, re-imaging, probing & A5--A8, A11, A12 & Authenticated journal and A/B slots; monotonic floors; boot-recovery proof; single-use ephemeral key and verified key erasure; signed update manifest \\
 ADV-5 & Archive adversary with a future quantum computer & A5, A6, A7 & ML-KEM-512 and ML-DSA-44/65; no classical fallback \\
 ADV-6 & Network denial of service; jamming, flooding, selective drop & A2 (availability) & Threshold progress with up to $n-t$ dropouts; epoch timeout fails the epoch rather than waiting \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-Six non-goals are stated explicitly and are not revisited as limitations later: the protocol does not guarantee that a sensor reports ground truth (range attestation bounds but does not prove honesty); it does not provide availability under persistent jamming; it cannot restore secrecy of an epoch whose key was exposed during compromise (the ratchet protects future epochs only); it does not hide sensor identities, which appear in certificates; it does not resist traffic analysis; and the symbolic model abstracts the Rust implementation rather than refining it.
+Six non-goals are stated explicitly and are not revisited as limitations later: the protocol does not guarantee that a sensor reports ground truth (range attestation bounds but does not prove honesty); it does not provide availability under persistent jamming; it cannot restore secrecy of an epoch whose key was exposed during compromise (the ratchet protects future epochs only); it does not hide sensor identities, which appear in certificates; it does not resist traffic analysis; and the formal models abstract the Rust implementation rather than refining it.
 
 \subsection{Evidence classes}\label{sec:model:classes}
-Every quantity in this article carries one of the five classes in \cref{tab:classes}. The classes are not ordered by quality and are not interchangeable. A gate that names \pendinghw{} evidence is not satisfied by a host measurement however careful, and a gate that names \symbolicmodel{} evidence is not satisfied by passing tests. The benchmark binary enforces the discipline mechanically: the physical-evidence fields of its report are typed as optional and are emitted as \code{null} with a status string naming the missing instrumentation, and the report records its own limitations as data. A reader can therefore check that no host number has drifted into a hardware column.
+Every quantity in this article carries one of the six classes in \cref{tab:classes}. The classes are not ordered by quality and are not interchangeable. A gate that names \pendinghw{} evidence is not satisfied by a host measurement however careful; a gate that names \symbolicproof{} evidence is not satisfied by passing tests; and a \modelchecked{} result for three nodes is not a statement about thirty-two. The tooling enforces the discipline mechanically at three points. The benchmark binary types its physical-evidence fields as optional, emits them as \code{null} with a status string naming the missing instrumentation, and records its own limitations as data. The proof runner accepts a theory only if every lemma in an expected-lemma manifest is reported verified, runs the prover with warnings as errors, and binds each proof log to a SHA-256 digest of the model that produced it. The script that generates this article's numbers asserts every exact quantity quoted in the text against the archived evidence and fails otherwise. A reader can therefore check that no host number has drifted into a hardware column and that no proof has outlived its model.
 
 \begin{table}[htbp]
 \centering
-\caption{The five evidence classes. Exact membership, not rank, decides whether a class satisfies a gate.}
+\caption{The six evidence classes. Exact membership, not rank, decides whether a class satisfies a gate.}
 \label{tab:classes}
 \footnotesize
 \begin{tabularx}{\textwidth}{@{}lX@{}}
@@ -74,7 +74,8 @@ Class & Meaning \\
 \hostverified{} & A property exercised by a deterministic test or negative case that executes the real code path, including the lattice and Ascon primitives, on the host reference \\
 \hostmeasured{} & A timing, size or count measured on the host reference; it bounds protocol behaviour but is not a microcontroller, radio or energy figure \\
 \hostmodelled{} & An analytic model evaluated by the benchmark, such as the packet-loss delivery probability or the energy proxy; never a measurement \\
-\symbolicmodel{} & A property stated as a lemma over the executable Tamarin theory; it becomes evidence only when the pinned prover output is archived and reviewed \\
+\symbolicproof{} & A lemma machine-checked by the Tamarin prover over a symbolic theory in which the primitives are perfect; it holds for the model's rules and adversary and says nothing about the arithmetic of ML-KEM, ML-DSA or Ascon, nor about the Rust code \\
+\modelchecked{} & An invariant or temporal property checked over a TLA\textsuperscript{+} specification, exhaustively by TLC for a stated finite instance or symbolically by Apalache up to a stated execution length; it holds for that instance and bound only \\
 \pendinghw{} & A quantity that only a named board, radio or instrument can produce; its field stays \code{null} until captured from that hardware \\
 \bottomrule
 \end{tabularx}

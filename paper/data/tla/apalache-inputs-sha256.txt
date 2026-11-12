@@ -1,0 +1,2 @@
+5483bc7b76f12bee687723dc071ae14ce29e66fa0c8e2b6c87f82aaf9a43a75f  security/tla/GarudaNetLifecycle.tla
+b27fbd949f94ff6fc484cb60038972805e3b826cda4db7491199a0e4d2653e69  security/tla/GarudaNetLifecycle_Apalache.cfg

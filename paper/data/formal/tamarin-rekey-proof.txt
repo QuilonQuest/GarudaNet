@@ -1,0 +1,1512 @@
+theory GarudaNet_Rekey
+
+begin
+
+// Function signature and definition of the equational theory E
+
+functions: adec/2, aenc/2, fst/1, h/1, kdf/3, pair/2, pk/1, sdec/2,
+           senc/2, sign/2, snd/1, true/0, verify/3
+equations:
+    adec(aenc(x.1, pk(x.2)), x.2) = x.1,
+    fst(<x.1, x.2>) = x.1,
+    sdec(senc(x.1, x.2), x.2) = x.1,
+    snd(<x.1, x.2>) = x.2,
+    verify(sign(x.1, x.2), x.1, pk(x.2)) = true
+
+restriction Equality:
+  "∀ x y #i. (Eq( x, y ) @ #i) ⇒ (x = y)"
+  // safety formula
+
+  /*
+  expanded formula:
+  "∀ x y #i. (Eq( x, y ) @ #i) ⇒ (x = y)"
+  */
+
+restriction UniqueSetup:
+  "∀ #i #j. ((Setup( ) @ #i) ∧ (Setup( ) @ #j)) ⇒ (#i = #j)"
+  // safety formula
+
+  /*
+  expanded formula:
+  "∀ #i #j. ((Setup( ) @ #i) ∧ (Setup( ) @ #j)) ⇒ (#i = #j)"
+  */
+
+restriction UniqueRekeyEphemeralReveal:
+  "∀ rekey_nonce #i #j.
+    ((RekeyEphemeralReveal( rekey_nonce ) @ #i) ∧
+     (RekeyEphemeralReveal( rekey_nonce ) @ #j)) ⇒
+    (#i = #j)"
+  // safety formula
+
+  /*
+  expanded formula:
+  "∀ rekey_nonce #i #j.
+    ((RekeyEphemeralReveal( rekey_nonce ) @ #i) ∧
+     (RekeyEphemeralReveal( rekey_nonce ) @ #j)) ⇒
+    (#i = #j)"
+  */
+
+restriction NoRekeyRevealAfterErasure:
+  "∀ rekey_nonce #erased #revealed.
+    ((RekeyEphemeralErased( rekey_nonce ) @ #erased) ∧
+     (RekeyEphemeralReveal( rekey_nonce ) @ #revealed)) ⇒
+    (#revealed < #erased)"
+  // safety formula
+
+  /*
+  expanded formula:
+  "∀ rekey_nonce #erased #revealed.
+    ((RekeyEphemeralErased( rekey_nonce ) @ #erased) ∧
+     (RekeyEphemeralReveal( rekey_nonce ) @ #revealed)) ⇒
+    (#revealed < #erased)"
+  */
+
+rule (modulo E) Setup:
+   [
+   Fr( ~sensor_sk ), Fr( ~gateway_sk ), Fr( ~base_nonce ),
+   Fr( ~old_transcript ), Fr( ~old_uplink ), Fr( ~old_downlink )
+   ]
+  --[
+  Setup( ),
+  OldSessionEstablished( ~base_nonce, ~old_transcript, ~old_uplink,
+                         ~old_downlink
+  )
+  ]->
+   [
+   !SensorSigningKey( ~sensor_sk ), !GatewaySigningKey( ~gateway_sk ),
+   !OldSensorSession( ~base_nonce, ~old_transcript, ~old_uplink,
+                      ~old_downlink
+   ),
+   !OldGatewaySession( ~base_nonce, ~old_transcript, ~old_uplink,
+                       ~old_downlink
+   ),
+   RekeyStartPermit( ), GatewayRekeyPermit( ), Out( pk(~sensor_sk) ),
+   Out( pk(~gateway_sk) )
+   ]
+
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) RevealOldSessionKeys:
+   [
+   !OldSensorSession( base_nonce, old_transcript, old_uplink, old_downlink )
+   ]
+  --[
+  OldSessionKeysRevealed( base_nonce, old_transcript, old_uplink,
+                          old_downlink
+  )
+  ]->
+   [ Out( old_uplink ), Out( old_downlink ) ]
+
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) SensorStartRekey:
+   [
+   !OldSensorSession( base_nonce, old_transcript, old_uplink, old_downlink
+   ),
+   !SensorSigningKey( sensor_sk ), RekeyStartPermit( ), Fr( ~rekey_nonce ),
+   Fr( ~rekey_kem_sk )
+   ]
+  --[ SensorStartedRekey( base_nonce, ~rekey_nonce, old_transcript ) ]->
+   [
+   StSensorWaitR2( base_nonce, ~rekey_nonce, sensor_sk, ~rekey_kem_sk,
+                   old_transcript, old_uplink, old_downlink,
+                   <'R1', base_nonce, old_transcript, ~rekey_nonce, pk(~rekey_kem_sk), 
+                    sign(h(<'EPICWSN-v1/rekey-request', base_nonce, old_transcript, 
+                            ~rekey_nonce, pk(~rekey_kem_sk)>),
+                         sensor_sk)
+                   >
+   ),
+   !RekeyEphemeralKey( ~rekey_nonce, ~rekey_kem_sk ),
+   Out( <'R1', base_nonce, old_transcript, ~rekey_nonce, pk(~rekey_kem_sk), 
+         sign(h(<'EPICWSN-v1/rekey-request', base_nonce, old_transcript, 
+                 ~rekey_nonce, pk(~rekey_kem_sk)>),
+              sensor_sk)
+        >
+   )
+   ]
+
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) GatewayReceiveR1SendR2:
+   [
+   !OldGatewaySession( base_nonce, old_transcript, old_uplink, old_downlink
+   ),
+   !SensorSigningKey( sensor_sk ), !GatewaySigningKey( gateway_sk ),
+   GatewayRekeyPermit( ),
+   In( <'R1', base_nonce, old_transcript, rekey_nonce, rekey_ephemeral_pk, 
+        sensor_rekey_sig>
+   ),
+   Fr( ~fresh_secret )
+   ]
+  --[
+  Eq( verify(sensor_rekey_sig,
+             h(<'EPICWSN-v1/rekey-request', base_nonce, old_transcript, rekey_nonce, 
+                rekey_ephemeral_pk>),
+             pk(sensor_sk)),
+      true
+  ),
+  GatewaySentR2( base_nonce, rekey_nonce, old_transcript,
+                 h(<'EPICWSN-v1/rekey-transcript', old_transcript, 
+                    <'R1', base_nonce, old_transcript, rekey_nonce, rekey_ephemeral_pk, 
+                     sensor_rekey_sig>, 
+                    aenc(~fresh_secret, rekey_ephemeral_pk)>),
+                 old_uplink, old_downlink,
+                 kdf(~fresh_secret,
+                     h(<'EPICWSN-v1/rekey-transcript', old_transcript, 
+                        <'R1', base_nonce, old_transcript, rekey_nonce, rekey_ephemeral_pk, 
+                         sensor_rekey_sig>, 
+                        aenc(~fresh_secret, rekey_ephemeral_pk)>),
+                     'rekey-up'),
+                 kdf(~fresh_secret,
+                     h(<'EPICWSN-v1/rekey-transcript', old_transcript, 
+                        <'R1', base_nonce, old_transcript, rekey_nonce, rekey_ephemeral_pk, 
+                         sensor_rekey_sig>, 
+                        aenc(~fresh_secret, rekey_ephemeral_pk)>),
+                     'rekey-down')
+  )
+  ]->
+   [
+   StGatewayWaitR3( base_nonce, rekey_nonce, pk(sensor_sk), old_transcript,
+                    h(<'EPICWSN-v1/rekey-transcript', old_transcript, 
+                       <'R1', base_nonce, old_transcript, rekey_nonce, rekey_ephemeral_pk, 
+                        sensor_rekey_sig>, 
+                       aenc(~fresh_secret, rekey_ephemeral_pk)>),
+                    old_uplink, old_downlink,
+                    kdf(~fresh_secret,
+                        h(<'EPICWSN-v1/rekey-transcript', old_transcript, 
+                           <'R1', base_nonce, old_transcript, rekey_nonce, rekey_ephemeral_pk, 
+                            sensor_rekey_sig>, 
+                           aenc(~fresh_secret, rekey_ephemeral_pk)>),
+                        'rekey-up'),
+                    kdf(~fresh_secret,
+                        h(<'EPICWSN-v1/rekey-transcript', old_transcript, 
+                           <'R1', base_nonce, old_transcript, rekey_nonce, rekey_ephemeral_pk, 
+                            sensor_rekey_sig>, 
+                           aenc(~fresh_secret, rekey_ephemeral_pk)>),
+                        'rekey-down')
+   ),
+   Out( <'R2', aenc(~fresh_secret, rekey_ephemeral_pk), 
+         sign(h(<'EPICWSN-v1/rekey-transcript', old_transcript, 
+                 <'R1', base_nonce, old_transcript, rekey_nonce, rekey_ephemeral_pk, 
+                  sensor_rekey_sig>, 
+                 aenc(~fresh_secret, rekey_ephemeral_pk)>),
+              gateway_sk), 
+         senc(<'EPICWSN-v1/rekey-finished', 
+               h(<'EPICWSN-v1/rekey-transcript', old_transcript, 
+                  <'R1', base_nonce, old_transcript, rekey_nonce, rekey_ephemeral_pk, 
+                   sensor_rekey_sig>, 
+                  aenc(~fresh_secret, rekey_ephemeral_pk)>)
+              >,
+              kdf(~fresh_secret,
+                  h(<'EPICWSN-v1/rekey-transcript', old_transcript, 
+                     <'R1', base_nonce, old_transcript, rekey_nonce, rekey_ephemeral_pk, 
+                      sensor_rekey_sig>, 
+                     aenc(~fresh_secret, rekey_ephemeral_pk)>),
+                  'rekey-down'))
+        >
+   )
+   ]
+
+  /*
+  rule (modulo AC) GatewayReceiveR1SendR2:
+     [
+     !OldGatewaySession( base_nonce, old_transcript, old_uplink, old_downlink
+     ),
+     !SensorSigningKey( sensor_sk ), !GatewaySigningKey( gateway_sk ),
+     GatewayRekeyPermit( ),
+     In( <'R1', base_nonce, old_transcript, rekey_nonce, rekey_ephemeral_pk, 
+          sensor_rekey_sig>
+     ),
+     Fr( ~fresh_secret )
+     ]
+    --[
+    Eq( z, true ),
+    GatewaySentR2( base_nonce, rekey_nonce, old_transcript,
+                   h(<'EPICWSN-v1/rekey-transcript', old_transcript, 
+                      <'R1', base_nonce, old_transcript, rekey_nonce, rekey_ephemeral_pk, 
+                       sensor_rekey_sig>, 
+                      aenc(~fresh_secret, rekey_ephemeral_pk)>),
+                   old_uplink, old_downlink,
+                   kdf(~fresh_secret,
+                       h(<'EPICWSN-v1/rekey-transcript', old_transcript, 
+                          <'R1', base_nonce, old_transcript, rekey_nonce, rekey_ephemeral_pk, 
+                           sensor_rekey_sig>, 
+                          aenc(~fresh_secret, rekey_ephemeral_pk)>),
+                       'rekey-up'),
+                   kdf(~fresh_secret,
+                       h(<'EPICWSN-v1/rekey-transcript', old_transcript, 
+                          <'R1', base_nonce, old_transcript, rekey_nonce, rekey_ephemeral_pk, 
+                           sensor_rekey_sig>, 
+                          aenc(~fresh_secret, rekey_ephemeral_pk)>),
+                       'rekey-down')
+    )
+    ]->
+     [
+     StGatewayWaitR3( base_nonce, rekey_nonce, pk(sensor_sk), old_transcript,
+                      h(<'EPICWSN-v1/rekey-transcript', old_transcript, 
+                         <'R1', base_nonce, old_transcript, rekey_nonce, rekey_ephemeral_pk, 
+                          sensor_rekey_sig>, 
+                         aenc(~fresh_secret, rekey_ephemeral_pk)>),
+                      old_uplink, old_downlink,
+                      kdf(~fresh_secret,
+                          h(<'EPICWSN-v1/rekey-transcript', old_transcript, 
+                             <'R1', base_nonce, old_transcript, rekey_nonce, rekey_ephemeral_pk, 
+                              sensor_rekey_sig>, 
+                             aenc(~fresh_secret, rekey_ephemeral_pk)>),
+                          'rekey-up'),
+                      kdf(~fresh_secret,
+                          h(<'EPICWSN-v1/rekey-transcript', old_transcript, 
+                             <'R1', base_nonce, old_transcript, rekey_nonce, rekey_ephemeral_pk, 
+                              sensor_rekey_sig>, 
+                             aenc(~fresh_secret, rekey_ephemeral_pk)>),
+                          'rekey-down')
+     ),
+     Out( <'R2', aenc(~fresh_secret, rekey_ephemeral_pk), 
+           sign(h(<'EPICWSN-v1/rekey-transcript', old_transcript, 
+                   <'R1', base_nonce, old_transcript, rekey_nonce, rekey_ephemeral_pk, 
+                    sensor_rekey_sig>, 
+                   aenc(~fresh_secret, rekey_ephemeral_pk)>),
+                gateway_sk), 
+           senc(<'EPICWSN-v1/rekey-finished', 
+                 h(<'EPICWSN-v1/rekey-transcript', old_transcript, 
+                    <'R1', base_nonce, old_transcript, rekey_nonce, rekey_ephemeral_pk, 
+                     sensor_rekey_sig>, 
+                    aenc(~fresh_secret, rekey_ephemeral_pk)>)
+                >,
+                kdf(~fresh_secret,
+                    h(<'EPICWSN-v1/rekey-transcript', old_transcript, 
+                       <'R1', base_nonce, old_transcript, rekey_nonce, rekey_ephemeral_pk, 
+                        sensor_rekey_sig>, 
+                       aenc(~fresh_secret, rekey_ephemeral_pk)>),
+                    'rekey-down'))
+          >
+     )
+     ]
+    variants (modulo AC)
+    1. base_nonce
+             = base_nonce.27
+       old_transcript
+             = old_transcript.30
+       rekey_ephemeral_pk
+             = rekey_ephemeral_pk.32
+       rekey_nonce
+             = rekey_nonce.33
+       sensor_rekey_sig
+             = sensor_rekey_sig.34
+       sensor_sk
+             = sensor_sk.35
+       z     = verify(sensor_rekey_sig.34,
+                      h(<'EPICWSN-v1/rekey-request', base_nonce.27, old_transcript.30, 
+                         rekey_nonce.33, rekey_ephemeral_pk.32>),
+                      pk(sensor_sk.35))
+    
+    2. base_nonce
+             = base_nonce.27
+       old_transcript
+             = old_transcript.30
+       rekey_ephemeral_pk
+             = rekey_ephemeral_pk.32
+       rekey_nonce
+             = rekey_nonce.33
+       sensor_rekey_sig
+             = sign(h(<'EPICWSN-v1/rekey-request', base_nonce.27, old_transcript.30, 
+                       rekey_nonce.33, rekey_ephemeral_pk.32>),
+                    sensor_sk.35)
+       sensor_sk
+             = sensor_sk.35
+       z     = true
+  */
+
+rule (modulo E) SensorReceiveR2SendR3:
+   [
+   !GatewaySigningKey( gateway_sk ),
+   StSensorWaitR2( base_nonce, rekey_nonce, sensor_sk, rekey_kem_sk,
+                   old_transcript, old_uplink, old_downlink, r1
+   ),
+   !RekeyEphemeralKey( rekey_nonce, rekey_kem_sk ),
+   In( <'R2', aenc(fresh_secret, pk(rekey_kem_sk)), gateway_rekey_sig, 
+        encrypted_gateway_finished>
+   )
+   ]
+  --[
+  Eq( verify(gateway_rekey_sig,
+             h(<'EPICWSN-v1/rekey-transcript', old_transcript, r1, 
+                aenc(fresh_secret, pk(rekey_kem_sk))>),
+             pk(gateway_sk)),
+      true
+  ),
+  Eq( sdec(encrypted_gateway_finished,
+           kdf(fresh_secret,
+               h(<'EPICWSN-v1/rekey-transcript', old_transcript, r1, 
+                  aenc(fresh_secret, pk(rekey_kem_sk))>),
+               'rekey-down')),
+      <'EPICWSN-v1/rekey-finished', 
+       h(<'EPICWSN-v1/rekey-transcript', old_transcript, r1, 
+          aenc(fresh_secret, pk(rekey_kem_sk))>)
+      >
+  ),
+  RekeyEphemeralErased( rekey_nonce ),
+  SensorRekeyCommit( base_nonce, rekey_nonce, old_transcript,
+                     h(<'EPICWSN-v1/rekey-transcript', old_transcript, r1, 
+                        aenc(fresh_secret, pk(rekey_kem_sk))>),
+                     old_uplink, old_downlink,
+                     kdf(fresh_secret,
+                         h(<'EPICWSN-v1/rekey-transcript', old_transcript, r1, 
+                            aenc(fresh_secret, pk(rekey_kem_sk))>),
+                         'rekey-up'),
+                     kdf(fresh_secret,
+                         h(<'EPICWSN-v1/rekey-transcript', old_transcript, r1, 
+                            aenc(fresh_secret, pk(rekey_kem_sk))>),
+                         'rekey-down')
+  )
+  ]->
+   [
+   !NewSensorSession( rekey_nonce,
+                      h(<'EPICWSN-v1/rekey-transcript', old_transcript, r1, 
+                         aenc(fresh_secret, pk(rekey_kem_sk))>),
+                      kdf(fresh_secret,
+                          h(<'EPICWSN-v1/rekey-transcript', old_transcript, r1, 
+                             aenc(fresh_secret, pk(rekey_kem_sk))>),
+                          'rekey-up'),
+                      kdf(fresh_secret,
+                          h(<'EPICWSN-v1/rekey-transcript', old_transcript, r1, 
+                             aenc(fresh_secret, pk(rekey_kem_sk))>),
+                          'rekey-down')
+   ),
+   Out( <'R3', 
+         sign(h(<'EPICWSN-v1/rekey-confirmation', 
+                 h(<'EPICWSN-v1/rekey-transcript', old_transcript, r1, 
+                    aenc(fresh_secret, pk(rekey_kem_sk))>)
+                >),
+              sensor_sk), 
+         senc(<'EPICWSN-v1/rekey-finished', 
+               h(<'EPICWSN-v1/rekey-transcript', old_transcript, r1, 
+                  aenc(fresh_secret, pk(rekey_kem_sk))>)
+              >,
+              kdf(fresh_secret,
+                  h(<'EPICWSN-v1/rekey-transcript', old_transcript, r1, 
+                     aenc(fresh_secret, pk(rekey_kem_sk))>),
+                  'rekey-up'))
+        >
+   )
+   ]
+
+  /*
+  rule (modulo AC) SensorReceiveR2SendR3:
+     [
+     !GatewaySigningKey( gateway_sk ),
+     StSensorWaitR2( base_nonce, rekey_nonce, sensor_sk, rekey_kem_sk,
+                     old_transcript, old_uplink, old_downlink, r1
+     ),
+     !RekeyEphemeralKey( rekey_nonce, rekey_kem_sk ),
+     In( <'R2', aenc(fresh_secret, pk(rekey_kem_sk)), gateway_rekey_sig, 
+          encrypted_gateway_finished>
+     )
+     ]
+    --[
+    Eq( z, true ),
+    Eq( z.1,
+        <'EPICWSN-v1/rekey-finished', 
+         h(<'EPICWSN-v1/rekey-transcript', old_transcript, r1, 
+            aenc(fresh_secret, pk(rekey_kem_sk))>)
+        >
+    ),
+    RekeyEphemeralErased( rekey_nonce ),
+    SensorRekeyCommit( base_nonce, rekey_nonce, old_transcript,
+                       h(<'EPICWSN-v1/rekey-transcript', old_transcript, r1, 
+                          aenc(fresh_secret, pk(rekey_kem_sk))>),
+                       old_uplink, old_downlink,
+                       kdf(fresh_secret,
+                           h(<'EPICWSN-v1/rekey-transcript', old_transcript, r1, 
+                              aenc(fresh_secret, pk(rekey_kem_sk))>),
+                           'rekey-up'),
+                       kdf(fresh_secret,
+                           h(<'EPICWSN-v1/rekey-transcript', old_transcript, r1, 
+                              aenc(fresh_secret, pk(rekey_kem_sk))>),
+                           'rekey-down')
+    )
+    ]->
+     [
+     !NewSensorSession( rekey_nonce,
+                        h(<'EPICWSN-v1/rekey-transcript', old_transcript, r1, 
+                           aenc(fresh_secret, pk(rekey_kem_sk))>),
+                        kdf(fresh_secret,
+                            h(<'EPICWSN-v1/rekey-transcript', old_transcript, r1, 
+                               aenc(fresh_secret, pk(rekey_kem_sk))>),
+                            'rekey-up'),
+                        kdf(fresh_secret,
+                            h(<'EPICWSN-v1/rekey-transcript', old_transcript, r1, 
+                               aenc(fresh_secret, pk(rekey_kem_sk))>),
+                            'rekey-down')
+     ),
+     Out( <'R3', 
+           sign(h(<'EPICWSN-v1/rekey-confirmation', 
+                   h(<'EPICWSN-v1/rekey-transcript', old_transcript, r1, 
+                      aenc(fresh_secret, pk(rekey_kem_sk))>)
+                  >),
+                sensor_sk), 
+           senc(<'EPICWSN-v1/rekey-finished', 
+                 h(<'EPICWSN-v1/rekey-transcript', old_transcript, r1, 
+                    aenc(fresh_secret, pk(rekey_kem_sk))>)
+                >,
+                kdf(fresh_secret,
+                    h(<'EPICWSN-v1/rekey-transcript', old_transcript, r1, 
+                       aenc(fresh_secret, pk(rekey_kem_sk))>),
+                    'rekey-up'))
+          >
+     )
+     ]
+    variants (modulo AC)
+    1. encrypted_gateway_finished
+             = encrypted_gateway_finished.31
+       fresh_secret
+             = fresh_secret.32
+       gateway_rekey_sig
+             = gateway_rekey_sig.33
+       gateway_sk
+             = gateway_sk.34
+       old_transcript
+             = old_transcript.36
+       r1    = r1.38
+       rekey_kem_sk
+             = rekey_kem_sk.39
+       z     = verify(gateway_rekey_sig.33,
+                      h(<'EPICWSN-v1/rekey-transcript', old_transcript.36, r1.38, 
+                         aenc(fresh_secret.32, pk(rekey_kem_sk.39))>),
+                      pk(gateway_sk.34))
+       z.1   = sdec(encrypted_gateway_finished.31,
+                    kdf(fresh_secret.32,
+                        h(<'EPICWSN-v1/rekey-transcript', old_transcript.36, r1.38, 
+                           aenc(fresh_secret.32, pk(rekey_kem_sk.39))>),
+                        'rekey-down'))
+    
+    2. encrypted_gateway_finished
+             = encrypted_gateway_finished.31
+       fresh_secret
+             = fresh_secret.32
+       gateway_rekey_sig
+             = sign(h(<'EPICWSN-v1/rekey-transcript', old_transcript.36, r1.38, 
+                       aenc(fresh_secret.32, pk(rekey_kem_sk.39))>),
+                    gateway_sk.34)
+       gateway_sk
+             = gateway_sk.34
+       old_transcript
+             = old_transcript.36
+       r1    = r1.38
+       rekey_kem_sk
+             = rekey_kem_sk.39
+       z     = true
+       z.1   = sdec(encrypted_gateway_finished.31,
+                    kdf(fresh_secret.32,
+                        h(<'EPICWSN-v1/rekey-transcript', old_transcript.36, r1.38, 
+                           aenc(fresh_secret.32, pk(rekey_kem_sk.39))>),
+                        'rekey-down'))
+    
+    3. encrypted_gateway_finished
+             = senc(z.59,
+                    kdf(fresh_secret.41,
+                        h(<'EPICWSN-v1/rekey-transcript', old_transcript.45, r1.47, 
+                           aenc(fresh_secret.41, pk(rekey_kem_sk.48))>),
+                        'rekey-down'))
+       fresh_secret
+             = fresh_secret.41
+       gateway_rekey_sig
+             = gateway_rekey_sig.42
+       gateway_sk
+             = gateway_sk.43
+       old_transcript
+             = old_transcript.45
+       r1    = r1.47
+       rekey_kem_sk
+             = rekey_kem_sk.48
+       z     = verify(gateway_rekey_sig.42,
+                      h(<'EPICWSN-v1/rekey-transcript', old_transcript.45, r1.47, 
+                         aenc(fresh_secret.41, pk(rekey_kem_sk.48))>),
+                      pk(gateway_sk.43))
+       z.1   = z.59
+    
+    4. encrypted_gateway_finished
+             = senc(z.59,
+                    kdf(fresh_secret.41,
+                        h(<'EPICWSN-v1/rekey-transcript', old_transcript.45, r1.47, 
+                           aenc(fresh_secret.41, pk(rekey_kem_sk.48))>),
+                        'rekey-down'))
+       fresh_secret
+             = fresh_secret.41
+       gateway_rekey_sig
+             = sign(h(<'EPICWSN-v1/rekey-transcript', old_transcript.45, r1.47, 
+                       aenc(fresh_secret.41, pk(rekey_kem_sk.48))>),
+                    gateway_sk.43)
+       gateway_sk
+             = gateway_sk.43
+       old_transcript
+             = old_transcript.45
+       r1    = r1.47
+       rekey_kem_sk
+             = rekey_kem_sk.48
+       z     = true
+       z.1   = z.59
+  */
+
+rule (modulo E) GatewayReceiveR3Commit:
+   [
+   StGatewayWaitR3( base_nonce, rekey_nonce, sensor_pk, old_transcript,
+                    rekey_transcript, old_uplink, old_downlink, new_uplink, new_downlink
+   ),
+   In( <'R3', sensor_rekey_sig, encrypted_sensor_finished> )
+   ]
+  --[
+  Eq( verify(sensor_rekey_sig,
+             h(<'EPICWSN-v1/rekey-confirmation', rekey_transcript>), sensor_pk),
+      true
+  ),
+  Eq( sdec(encrypted_sensor_finished, new_uplink),
+      <'EPICWSN-v1/rekey-finished', rekey_transcript>
+  ),
+  GatewayRekeyCommit( base_nonce, rekey_nonce, old_transcript,
+                      rekey_transcript, old_uplink, old_downlink, new_uplink, new_downlink
+  )
+  ]->
+   [
+   !NewGatewaySession( rekey_nonce, rekey_transcript, new_uplink,
+                       new_downlink
+   )
+   ]
+
+  /*
+  rule (modulo AC) GatewayReceiveR3Commit:
+     [
+     StGatewayWaitR3( base_nonce, rekey_nonce, sensor_pk, old_transcript,
+                      rekey_transcript, old_uplink, old_downlink, new_uplink, new_downlink
+     ),
+     In( <'R3', sensor_rekey_sig, encrypted_sensor_finished> )
+     ]
+    --[
+    Eq( z, true ),
+    Eq( z.1, <'EPICWSN-v1/rekey-finished', rekey_transcript> ),
+    GatewayRekeyCommit( base_nonce, rekey_nonce, old_transcript,
+                        rekey_transcript, old_uplink, old_downlink, new_uplink, new_downlink
+    )
+    ]->
+     [
+     !NewGatewaySession( rekey_nonce, rekey_transcript, new_uplink,
+                         new_downlink
+     )
+     ]
+    variants (modulo AC)
+    1. encrypted_sensor_finished
+             = encrypted_sensor_finished.25
+       new_uplink
+             = new_uplink.27
+       rekey_transcript
+             = rekey_transcript.32
+       sensor_pk
+             = sensor_pk.33
+       sensor_rekey_sig
+             = sensor_rekey_sig.34
+       z     = verify(sensor_rekey_sig.34,
+                      h(<'EPICWSN-v1/rekey-confirmation', rekey_transcript.32>), sensor_pk.33)
+       z.1   = sdec(encrypted_sensor_finished.25, new_uplink.27)
+    
+    2. encrypted_sensor_finished
+             = encrypted_sensor_finished.31
+       new_uplink
+             = new_uplink.33
+       rekey_transcript
+             = rekey_transcript.38
+       sensor_pk
+             = pk(x.59)
+       sensor_rekey_sig
+             = sign(h(<'EPICWSN-v1/rekey-confirmation', rekey_transcript.38>), x.59)
+       z     = true
+       z.1   = sdec(encrypted_sensor_finished.31, new_uplink.33)
+    
+    3. encrypted_sensor_finished
+             = senc(z.36, new_uplink.26)
+       new_uplink
+             = new_uplink.26
+       rekey_transcript
+             = rekey_transcript.31
+       sensor_pk
+             = sensor_pk.32
+       sensor_rekey_sig
+             = sensor_rekey_sig.33
+       z     = verify(sensor_rekey_sig.33,
+                      h(<'EPICWSN-v1/rekey-confirmation', rekey_transcript.31>), sensor_pk.32)
+       z.1   = z.36
+    
+    4. encrypted_sensor_finished
+             = senc(z.46, new_uplink.36)
+       new_uplink
+             = new_uplink.36
+       rekey_transcript
+             = rekey_transcript.41
+       sensor_pk
+             = pk(x.67)
+       sensor_rekey_sig
+             = sign(h(<'EPICWSN-v1/rekey-confirmation', rekey_transcript.41>), x.67)
+       z     = true
+       z.1   = z.46
+  */
+
+rule (modulo E) RevealSensorSigningKey:
+   [ !SensorSigningKey( sensor_sk ) ]
+  --[ LongTermKeyReveal( 'sensor-01' ) ]->
+   [ Out( sensor_sk ) ]
+
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) RevealGatewaySigningKey:
+   [ !GatewaySigningKey( gateway_sk ) ]
+  --[ LongTermKeyReveal( 'gateway-01' ) ]->
+   [ Out( gateway_sk ) ]
+
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) RevealRekeyEphemeralKey:
+   [ !RekeyEphemeralKey( rekey_nonce, rekey_kem_sk ) ]
+  --[ RekeyEphemeralReveal( rekey_nonce ) ]->
+   [ Out( rekey_kem_sk ) ]
+
+  /* has exactly the trivial AC variant */
+
+lemma post_compromise_rekey_is_executable:
+  exists-trace
+  "∃ base_nonce rekey_nonce old_transcript rekey_transcript old_uplink
+     old_downlink new_uplink new_downlink #c #s #g.
+    ((((OldSessionKeysRevealed( base_nonce, old_transcript, old_uplink,
+                                old_downlink
+        ) @ #c) ∧
+       (SensorRekeyCommit( base_nonce, rekey_nonce, old_transcript,
+                           rekey_transcript, old_uplink, old_downlink, new_uplink, new_downlink
+        ) @ #s)) ∧
+      (GatewayRekeyCommit( base_nonce, rekey_nonce, old_transcript,
+                           rekey_transcript, old_uplink, old_downlink, new_uplink, new_downlink
+       ) @ #g)) ∧
+     (#c < #s)) ∧
+    (#s < #g)"
+/*
+guarded formula characterizing all satisfying traces:
+"∃ base_nonce rekey_nonce old_transcript rekey_transcript old_uplink
+   old_downlink new_uplink new_downlink #c #s #g.
+  (OldSessionKeysRevealed( base_nonce, old_transcript, old_uplink,
+                           old_downlink
+   ) @ #c) ∧
+  (SensorRekeyCommit( base_nonce, rekey_nonce, old_transcript,
+                      rekey_transcript, old_uplink, old_downlink, new_uplink, new_downlink
+   ) @ #s) ∧
+  (GatewayRekeyCommit( base_nonce, rekey_nonce, old_transcript,
+                       rekey_transcript, old_uplink, old_downlink, new_uplink, new_downlink
+   ) @ #g)
+ ∧
+  (#c < #s) ∧ (#s < #g)"
+*/
+simplify
+solve( !OldSensorSession( base_nonce, old_transcript, old_uplink,
+                          old_downlink
+       ) ▶₀ #c )
+  case Setup
+  solve( !GatewaySigningKey( gateway_sk ) ▶₀ #s )
+    case Setup
+    solve( StSensorWaitR2( ~base_nonce, rekey_nonce, sensor_sk, rekey_kem_sk,
+                           ~old_transcript, ~old_uplink, ~old_downlink, r1
+           ) ▶₁ #s )
+      case SensorStartRekey
+      solve( !RekeyEphemeralKey( ~rekey_nonce, ~rekey_kem_sk ) ▶₂ #s )
+        case SensorStartRekey
+        solve( StGatewayWaitR3( ~base_nonce, ~rekey_nonce, pk(x),
+                                ~old_transcript,
+                                h(<'EPICWSN-v1/rekey-transcript', ~old_transcript, 
+                                   <'R1', ~base_nonce, ~old_transcript, ~rekey_nonce, pk(~rekey_kem_sk), 
+                                    sign(h(<'EPICWSN-v1/rekey-request', ~base_nonce, ~old_transcript, 
+                                            ~rekey_nonce, pk(~rekey_kem_sk)>),
+                                         ~sensor_sk)
+                                   >, 
+                                   aenc(fresh_secret, pk(~rekey_kem_sk))>),
+                                ~old_uplink, ~old_downlink,
+                                kdf(fresh_secret,
+                                    h(<'EPICWSN-v1/rekey-transcript', ~old_transcript, 
+                                       <'R1', ~base_nonce, ~old_transcript, ~rekey_nonce, pk(~rekey_kem_sk), 
+                                        sign(h(<'EPICWSN-v1/rekey-request', ~base_nonce, ~old_transcript, 
+                                                ~rekey_nonce, pk(~rekey_kem_sk)>),
+                                             ~sensor_sk)
+                                       >, 
+                                       aenc(fresh_secret, pk(~rekey_kem_sk))>),
+                                    'rekey-up'),
+                                kdf(fresh_secret,
+                                    h(<'EPICWSN-v1/rekey-transcript', ~old_transcript, 
+                                       <'R1', ~base_nonce, ~old_transcript, ~rekey_nonce, pk(~rekey_kem_sk), 
+                                        sign(h(<'EPICWSN-v1/rekey-request', ~base_nonce, ~old_transcript, 
+                                                ~rekey_nonce, pk(~rekey_kem_sk)>),
+                                             ~sensor_sk)
+                                       >, 
+                                       aenc(fresh_secret, pk(~rekey_kem_sk))>),
+                                    'rekey-down')
+               ) ▶₀ #g )
+          case GatewayReceiveR1SendR2
+          solve( !KU( ~base_nonce ) @ #vk.15 )
+            case SensorStartRekey
+            solve( !KU( ~old_transcript ) @ #vk.17 )
+              case SensorStartRekey
+              solve( !KU( ~rekey_nonce ) @ #vk.19 )
+                case SensorStartRekey
+                solve( !KU( sign(h(<'EPICWSN-v1/rekey-transcript', ~old_transcript, 
+                                    <'R1', ~base_nonce, ~old_transcript, ~rekey_nonce, pk(~rekey_kem_sk), 
+                                     sign(h(<'EPICWSN-v1/rekey-request', ~base_nonce, ~old_transcript, 
+                                             ~rekey_nonce, pk(~rekey_kem_sk)>),
+                                          ~sensor_sk)
+                                    >, 
+                                    aenc(~fresh_secret, pk(~rekey_kem_sk))>),
+                                 ~gateway_sk)
+                       ) @ #vk.11 )
+                  case GatewayReceiveR1SendR2
+                  solve( !KU( sign(h(<'EPICWSN-v1/rekey-confirmation', 
+                                      h(<'EPICWSN-v1/rekey-transcript', ~old_transcript, 
+                                         <'R1', ~base_nonce, ~old_transcript, ~rekey_nonce, 
+                                          pk(~rekey_kem_sk), 
+                                          sign(h(<'EPICWSN-v1/rekey-request', ~base_nonce, ~old_transcript, 
+                                                  ~rekey_nonce, pk(~rekey_kem_sk)>),
+                                               ~sensor_sk)
+                                         >, 
+                                         aenc(~fresh_secret, pk(~rekey_kem_sk))>)
+                                     >),
+                                   ~sensor_sk)
+                         ) @ #vk.17 )
+                    case SensorReceiveR2SendR3
+                    solve( !KU( sign(h(<'EPICWSN-v1/rekey-request', ~base_nonce, 
+                                        ~old_transcript, ~rekey_nonce, pk(~rekey_kem_sk)>),
+                                     ~sensor_sk)
+                           ) @ #vk.22 )
+                      case SensorStartRekey
+                      solve( !KU( aenc(~fresh_secret, pk(~rekey_kem_sk)) ) @ #vk.16 )
+                        case GatewayReceiveR1SendR2
+                        solve( !KU( senc(<'EPICWSN-v1/rekey-finished', 
+                                          h(<'EPICWSN-v1/rekey-transcript', ~old_transcript, 
+                                             <'R1', ~base_nonce, ~old_transcript, ~rekey_nonce, 
+                                              pk(~rekey_kem_sk), 
+                                              sign(h(<'EPICWSN-v1/rekey-request', ~base_nonce, 
+                                                      ~old_transcript, ~rekey_nonce, pk(~rekey_kem_sk)>),
+                                                   ~sensor_sk)
+                                             >, 
+                                             aenc(~fresh_secret, pk(~rekey_kem_sk))>)
+                                         >,
+                                         kdf(~fresh_secret,
+                                             h(<'EPICWSN-v1/rekey-transcript', ~old_transcript, 
+                                                <'R1', ~base_nonce, ~old_transcript, ~rekey_nonce, 
+                                                 pk(~rekey_kem_sk), 
+                                                 sign(h(<'EPICWSN-v1/rekey-request', ~base_nonce, 
+                                                         ~old_transcript, ~rekey_nonce, pk(~rekey_kem_sk)>),
+                                                      ~sensor_sk)
+                                                >, 
+                                                aenc(~fresh_secret, pk(~rekey_kem_sk))>),
+                                             'rekey-down'))
+                               ) @ #vk.18 )
+                          case GatewayReceiveR1SendR2
+                          solve( !KU( senc(<'EPICWSN-v1/rekey-finished', 
+                                            h(<'EPICWSN-v1/rekey-transcript', ~old_transcript, 
+                                               <'R1', ~base_nonce, ~old_transcript, ~rekey_nonce, 
+                                                pk(~rekey_kem_sk), 
+                                                sign(h(<'EPICWSN-v1/rekey-request', ~base_nonce, 
+                                                        ~old_transcript, ~rekey_nonce, pk(~rekey_kem_sk)>),
+                                                     ~sensor_sk)
+                                               >, 
+                                               aenc(~fresh_secret, pk(~rekey_kem_sk))>)
+                                           >,
+                                           kdf(~fresh_secret,
+                                               h(<'EPICWSN-v1/rekey-transcript', ~old_transcript, 
+                                                  <'R1', ~base_nonce, ~old_transcript, ~rekey_nonce, 
+                                                   pk(~rekey_kem_sk), 
+                                                   sign(h(<'EPICWSN-v1/rekey-request', ~base_nonce, 
+                                                           ~old_transcript, ~rekey_nonce, pk(~rekey_kem_sk)>),
+                                                        ~sensor_sk)
+                                                  >, 
+                                                  aenc(~fresh_secret, pk(~rekey_kem_sk))>),
+                                               'rekey-up'))
+                                 ) @ #vk.20 )
+                            case SensorReceiveR2SendR3
+                            solve( !KU( pk(~rekey_kem_sk) ) @ #vk.22 )
+                              case SensorStartRekey
+                              SOLVED // trace found
+                            qed
+                          qed
+                        qed
+                      qed
+                    qed
+                  qed
+                qed
+              qed
+            qed
+          qed
+        qed
+      qed
+    qed
+  qed
+qed
+
+lemma sensor_authenticates_rekeyed_gateway:
+  all-traces
+  "∀ base_nonce rekey_nonce old_transcript rekey_transcript old_uplink
+     old_downlink new_uplink new_downlink #i.
+    (SensorRekeyCommit( base_nonce, rekey_nonce, old_transcript,
+                        rekey_transcript, old_uplink, old_downlink, new_uplink, new_downlink
+     ) @ #i) ⇒
+    ((∃ #j.
+       (GatewaySentR2( base_nonce, rekey_nonce, old_transcript,
+                       rekey_transcript, old_uplink, old_downlink, new_uplink, new_downlink
+        ) @ #j) ∧
+       (#j < #i)) ∨
+     (∃ #r. (LongTermKeyReveal( 'gateway-01' ) @ #r) ∧ (#r < #i)))"
+/*
+guarded formula characterizing all counter-examples:
+"∃ base_nonce rekey_nonce old_transcript rekey_transcript old_uplink
+   old_downlink new_uplink new_downlink #i.
+  (SensorRekeyCommit( base_nonce, rekey_nonce, old_transcript,
+                      rekey_transcript, old_uplink, old_downlink, new_uplink, new_downlink
+   ) @ #i)
+ ∧
+  (∀ #j.
+    (GatewaySentR2( base_nonce, rekey_nonce, old_transcript,
+                    rekey_transcript, old_uplink, old_downlink, new_uplink, new_downlink
+     ) @ #j)
+   ⇒
+    ¬(#j < #i)) ∧
+  (∀ #r. (LongTermKeyReveal( 'gateway-01' ) @ #r) ⇒ ¬(#r < #i))"
+*/
+simplify
+solve( !GatewaySigningKey( gateway_sk ) ▶₀ #i )
+  case Setup
+  solve( StSensorWaitR2( base_nonce, rekey_nonce, sensor_sk, rekey_kem_sk,
+                         old_transcript, old_uplink, old_downlink, r1
+         ) ▶₁ #i )
+    case SensorStartRekey
+    solve( !RekeyEphemeralKey( ~rekey_nonce, ~rekey_kem_sk ) ▶₂ #i )
+      case SensorStartRekey
+      solve( !KU( sign(h(<'EPICWSN-v1/rekey-transcript', ~old_transcript, 
+                          <'R1', ~base_nonce, ~old_transcript, ~rekey_nonce, pk(~rekey_kem_sk), 
+                           sign(h(<'EPICWSN-v1/rekey-request', ~base_nonce, ~old_transcript, 
+                                   ~rekey_nonce, pk(~rekey_kem_sk)>),
+                                ~sensor_sk)
+                          >, 
+                          aenc(fresh_secret, pk(~rekey_kem_sk))>),
+                       ~gateway_sk)
+             ) @ #vk.5 )
+        case GatewayReceiveR1SendR2
+        by contradiction /* from formulas */
+      next
+        case c_sign
+        solve( !KU( ~gateway_sk ) @ #vk.8 )
+          case RevealGatewaySigningKey
+          by contradiction /* from formulas */
+        qed
+      qed
+    qed
+  qed
+qed
+
+lemma gateway_authenticates_rekeyed_sensor:
+  all-traces
+  "∀ base_nonce rekey_nonce old_transcript rekey_transcript old_uplink
+     old_downlink new_uplink new_downlink #i.
+    (GatewayRekeyCommit( base_nonce, rekey_nonce, old_transcript,
+                         rekey_transcript, old_uplink, old_downlink, new_uplink, new_downlink
+     ) @ #i) ⇒
+    ((∃ #j.
+       (SensorRekeyCommit( base_nonce, rekey_nonce, old_transcript,
+                           rekey_transcript, old_uplink, old_downlink, new_uplink, new_downlink
+        ) @ #j) ∧
+       (#j < #i)) ∨
+     (∃ #r. (LongTermKeyReveal( 'sensor-01' ) @ #r) ∧ (#r < #i)))"
+/*
+guarded formula characterizing all counter-examples:
+"∃ base_nonce rekey_nonce old_transcript rekey_transcript old_uplink
+   old_downlink new_uplink new_downlink #i.
+  (GatewayRekeyCommit( base_nonce, rekey_nonce, old_transcript,
+                       rekey_transcript, old_uplink, old_downlink, new_uplink, new_downlink
+   ) @ #i)
+ ∧
+  (∀ #j.
+    (SensorRekeyCommit( base_nonce, rekey_nonce, old_transcript,
+                        rekey_transcript, old_uplink, old_downlink, new_uplink, new_downlink
+     ) @ #j)
+   ⇒
+    ¬(#j < #i)) ∧
+  (∀ #r. (LongTermKeyReveal( 'sensor-01' ) @ #r) ⇒ ¬(#r < #i))"
+*/
+simplify
+solve( StGatewayWaitR3( base_nonce, rekey_nonce, pk(x), old_transcript,
+                        rekey_transcript, old_uplink, old_downlink, new_uplink, new_downlink
+       ) ▶₀ #i )
+  case GatewayReceiveR1SendR2
+  solve( !KU( ~base_nonce ) @ #vk.8 )
+    case SensorStartRekey
+    solve( !KU( sign(h(<'EPICWSN-v1/rekey-confirmation', 
+                        h(<'EPICWSN-v1/rekey-transcript', ~old_transcript, 
+                           <'R1', ~base_nonce, ~old_transcript, rekey_nonce, rekey_ephemeral_pk, 
+                            sign(h(<'EPICWSN-v1/rekey-request', ~base_nonce, ~old_transcript, 
+                                    rekey_nonce, rekey_ephemeral_pk>),
+                                 ~sensor_sk)
+                           >, 
+                           aenc(~fresh_secret, rekey_ephemeral_pk)>)
+                       >),
+                     ~sensor_sk)
+           ) @ #vk.4 )
+      case SensorReceiveR2SendR3
+      by contradiction /* from formulas */
+    next
+      case c_sign
+      solve( !KU( ~sensor_sk ) @ #vk.17 )
+        case RevealSensorSigningKey
+        by contradiction /* from formulas */
+      qed
+    qed
+  qed
+qed
+
+lemma gateway_rekey_commit_is_injective:
+  all-traces
+  "∀ base_nonce rekey_nonce old_transcript rekey_transcript old_uplink
+     old_downlink new_uplink new_downlink #i #j.
+    ((GatewayRekeyCommit( base_nonce, rekey_nonce, old_transcript,
+                          rekey_transcript, old_uplink, old_downlink, new_uplink, new_downlink
+      ) @ #i) ∧
+     (GatewayRekeyCommit( base_nonce, rekey_nonce, old_transcript,
+                          rekey_transcript, old_uplink, old_downlink, new_uplink, new_downlink
+      ) @ #j)) ⇒
+    (#i = #j)"
+/*
+guarded formula characterizing all counter-examples:
+"∃ base_nonce rekey_nonce old_transcript rekey_transcript old_uplink
+   old_downlink new_uplink new_downlink #i #j.
+  (GatewayRekeyCommit( base_nonce, rekey_nonce, old_transcript,
+                       rekey_transcript, old_uplink, old_downlink, new_uplink, new_downlink
+   ) @ #i) ∧
+  (GatewayRekeyCommit( base_nonce, rekey_nonce, old_transcript,
+                       rekey_transcript, old_uplink, old_downlink, new_uplink, new_downlink
+   ) @ #j)
+ ∧
+  ¬(#i = #j)"
+*/
+simplify
+solve( (#i < #j)  ∥ (#j < #i) )
+  case case_1
+  solve( StGatewayWaitR3( base_nonce, rekey_nonce, pk(x), old_transcript,
+                          rekey_transcript, old_uplink, old_downlink, new_uplink, new_downlink
+         ) ▶₀ #i )
+    case GatewayReceiveR1SendR2
+    solve( StGatewayWaitR3( ~base_nonce, rekey_nonce, pk(x), ~old_transcript,
+                            h(<'EPICWSN-v1/rekey-transcript', ~old_transcript, 
+                               <'R1', ~base_nonce, ~old_transcript, rekey_nonce, rekey_ephemeral_pk, 
+                                sign(h(<'EPICWSN-v1/rekey-request', ~base_nonce, ~old_transcript, 
+                                        rekey_nonce, rekey_ephemeral_pk>),
+                                     ~sensor_sk)
+                               >, 
+                               aenc(~fresh_secret, rekey_ephemeral_pk)>),
+                            ~old_uplink, ~old_downlink,
+                            kdf(~fresh_secret,
+                                h(<'EPICWSN-v1/rekey-transcript', ~old_transcript, 
+                                   <'R1', ~base_nonce, ~old_transcript, rekey_nonce, rekey_ephemeral_pk, 
+                                    sign(h(<'EPICWSN-v1/rekey-request', ~base_nonce, ~old_transcript, 
+                                            rekey_nonce, rekey_ephemeral_pk>),
+                                         ~sensor_sk)
+                                   >, 
+                                   aenc(~fresh_secret, rekey_ephemeral_pk)>),
+                                'rekey-up'),
+                            kdf(~fresh_secret,
+                                h(<'EPICWSN-v1/rekey-transcript', ~old_transcript, 
+                                   <'R1', ~base_nonce, ~old_transcript, rekey_nonce, rekey_ephemeral_pk, 
+                                    sign(h(<'EPICWSN-v1/rekey-request', ~base_nonce, ~old_transcript, 
+                                            rekey_nonce, rekey_ephemeral_pk>),
+                                         ~sensor_sk)
+                                   >, 
+                                   aenc(~fresh_secret, rekey_ephemeral_pk)>),
+                                'rekey-down')
+           ) ▶₀ #j )
+      case GatewayReceiveR1SendR2
+      by contradiction /* cyclic */
+    qed
+  qed
+next
+  case case_2
+  solve( StGatewayWaitR3( base_nonce, rekey_nonce, pk(x), old_transcript,
+                          rekey_transcript, old_uplink, old_downlink, new_uplink, new_downlink
+         ) ▶₀ #i )
+    case GatewayReceiveR1SendR2
+    solve( StGatewayWaitR3( ~base_nonce, rekey_nonce, pk(x), ~old_transcript,
+                            h(<'EPICWSN-v1/rekey-transcript', ~old_transcript, 
+                               <'R1', ~base_nonce, ~old_transcript, rekey_nonce, rekey_ephemeral_pk, 
+                                sign(h(<'EPICWSN-v1/rekey-request', ~base_nonce, ~old_transcript, 
+                                        rekey_nonce, rekey_ephemeral_pk>),
+                                     ~sensor_sk)
+                               >, 
+                               aenc(~fresh_secret, rekey_ephemeral_pk)>),
+                            ~old_uplink, ~old_downlink,
+                            kdf(~fresh_secret,
+                                h(<'EPICWSN-v1/rekey-transcript', ~old_transcript, 
+                                   <'R1', ~base_nonce, ~old_transcript, rekey_nonce, rekey_ephemeral_pk, 
+                                    sign(h(<'EPICWSN-v1/rekey-request', ~base_nonce, ~old_transcript, 
+                                            rekey_nonce, rekey_ephemeral_pk>),
+                                         ~sensor_sk)
+                                   >, 
+                                   aenc(~fresh_secret, rekey_ephemeral_pk)>),
+                                'rekey-up'),
+                            kdf(~fresh_secret,
+                                h(<'EPICWSN-v1/rekey-transcript', ~old_transcript, 
+                                   <'R1', ~base_nonce, ~old_transcript, rekey_nonce, rekey_ephemeral_pk, 
+                                    sign(h(<'EPICWSN-v1/rekey-request', ~base_nonce, ~old_transcript, 
+                                            rekey_nonce, rekey_ephemeral_pk>),
+                                         ~sensor_sk)
+                                   >, 
+                                   aenc(~fresh_secret, rekey_ephemeral_pk)>),
+                                'rekey-down')
+           ) ▶₀ #j )
+      case GatewayReceiveR1SendR2
+      by contradiction /* cyclic */
+    qed
+  qed
+qed
+
+lemma rekey_ephemeral_key_erased_before_commit:
+  all-traces
+  "∀ base_nonce rekey_nonce old_transcript rekey_transcript old_uplink
+     old_downlink new_uplink new_downlink #i.
+    (SensorRekeyCommit( base_nonce, rekey_nonce, old_transcript,
+                        rekey_transcript, old_uplink, old_downlink, new_uplink, new_downlink
+     ) @ #i) ⇒
+    (RekeyEphemeralErased( rekey_nonce ) @ #i)"
+/*
+guarded formula characterizing all counter-examples:
+"∃ base_nonce rekey_nonce old_transcript rekey_transcript old_uplink
+   old_downlink new_uplink new_downlink #i.
+  (SensorRekeyCommit( base_nonce, rekey_nonce, old_transcript,
+                      rekey_transcript, old_uplink, old_downlink, new_uplink, new_downlink
+   ) @ #i)
+ ∧
+  ¬(RekeyEphemeralErased( rekey_nonce ) @ #i)"
+*/
+simplify
+by contradiction /* from formulas */
+
+lemma no_rekey_ephemeral_reveal_after_sensor_commit:
+  all-traces
+  "∀ base_nonce rekey_nonce old_transcript rekey_transcript old_uplink
+     old_downlink new_uplink new_downlink #commit #reveal.
+    ((SensorRekeyCommit( base_nonce, rekey_nonce, old_transcript,
+                         rekey_transcript, old_uplink, old_downlink, new_uplink, new_downlink
+      ) @ #commit) ∧
+     (RekeyEphemeralReveal( rekey_nonce ) @ #reveal)) ⇒
+    (#reveal < #commit)"
+/*
+guarded formula characterizing all counter-examples:
+"∃ base_nonce rekey_nonce old_transcript rekey_transcript old_uplink
+   old_downlink new_uplink new_downlink #commit #reveal.
+  (SensorRekeyCommit( base_nonce, rekey_nonce, old_transcript,
+                      rekey_transcript, old_uplink, old_downlink, new_uplink, new_downlink
+   ) @ #commit) ∧
+  (RekeyEphemeralReveal( rekey_nonce ) @ #reveal)
+ ∧
+  ¬(#reveal < #commit)"
+*/
+simplify
+by contradiction /* cyclic */
+
+lemma rekey_changes_directional_keys:
+  all-traces
+  "∀ base_nonce rekey_nonce old_transcript rekey_transcript old_uplink
+     old_downlink new_uplink new_downlink #i.
+    (GatewayRekeyCommit( base_nonce, rekey_nonce, old_transcript,
+                         rekey_transcript, old_uplink, old_downlink, new_uplink, new_downlink
+     ) @ #i) ⇒
+    ((¬(old_uplink = new_uplink)) ∧ (¬(old_downlink = new_downlink)))"
+/*
+guarded formula characterizing all counter-examples:
+"∃ base_nonce rekey_nonce old_transcript rekey_transcript old_uplink
+   old_downlink new_uplink new_downlink #i.
+  (GatewayRekeyCommit( base_nonce, rekey_nonce, old_transcript,
+                       rekey_transcript, old_uplink, old_downlink, new_uplink, new_downlink
+   ) @ #i)
+ ∧
+  ((old_uplink = new_uplink) ∨ (old_downlink = new_downlink))"
+*/
+simplify
+solve( (old_uplink = new_uplink)  ∥ (old_downlink = new_downlink) )
+  case case_1
+  by solve( StGatewayWaitR3( base_nonce, rekey_nonce, pk(x),
+                             old_transcript, rekey_transcript, new_uplink, old_downlink, new_uplink,
+                             new_downlink
+            ) ▶₀ #i )
+next
+  case case_2
+  by solve( StGatewayWaitR3( base_nonce, rekey_nonce, pk(x),
+                             old_transcript, rekey_transcript, old_uplink, new_downlink, new_uplink,
+                             new_downlink
+            ) ▶₀ #i )
+qed
+
+lemma sensor_post_compromise_rekey_keys_are_secret:
+  all-traces
+  "∀ base_nonce rekey_nonce old_transcript rekey_transcript old_uplink
+     old_downlink new_uplink new_downlink #c #i.
+    (((OldSessionKeysRevealed( base_nonce, old_transcript, old_uplink,
+                               old_downlink
+       ) @ #c) ∧
+      (SensorRekeyCommit( base_nonce, rekey_nonce, old_transcript,
+                          rekey_transcript, old_uplink, old_downlink, new_uplink, new_downlink
+       ) @ #i)) ∧
+     (#c < #i)) ⇒
+    (((((¬(∃ #j. K( new_uplink ) @ #j)) ∧
+        (¬(∃ #k. K( new_downlink ) @ #k))) ∨
+       (∃ #r. (LongTermKeyReveal( 'gateway-01' ) @ #r) ∧ (#r < #i))) ∨
+      (∃ #r. (LongTermKeyReveal( 'sensor-01' ) @ #r) ∧ (#r < #i))) ∨
+     (∃ #r. RekeyEphemeralReveal( rekey_nonce ) @ #r))"
+/*
+guarded formula characterizing all counter-examples:
+"∃ base_nonce rekey_nonce old_transcript rekey_transcript old_uplink
+   old_downlink new_uplink new_downlink #c #i.
+  (OldSessionKeysRevealed( base_nonce, old_transcript, old_uplink,
+                           old_downlink
+   ) @ #c) ∧
+  (SensorRekeyCommit( base_nonce, rekey_nonce, old_transcript,
+                      rekey_transcript, old_uplink, old_downlink, new_uplink, new_downlink
+   ) @ #i)
+ ∧
+  (#c < #i) ∧
+  (((∃ #j. (K( new_uplink ) @ #j)) ∨ (∃ #k. (K( new_downlink ) @ #k)))) ∧
+  (∀ #r. (LongTermKeyReveal( 'gateway-01' ) @ #r) ⇒ ¬(#r < #i)) ∧
+  (∀ #r. (LongTermKeyReveal( 'sensor-01' ) @ #r) ⇒ ¬(#r < #i)) ∧
+  (∀ #r. (RekeyEphemeralReveal( rekey_nonce ) @ #r) ⇒ ⊥)"
+*/
+simplify
+solve( (∃ #j.
+         (K( kdf(fresh_secret,
+                 h(<'EPICWSN-v1/rekey-transcript', old_transcript, r1, 
+                    aenc(fresh_secret, pk(rekey_kem_sk))>),
+                 'rekey-up')
+          ) @ #j))  ∥
+       (∃ #k.
+         (K( kdf(fresh_secret,
+                 h(<'EPICWSN-v1/rekey-transcript', old_transcript, r1, 
+                    aenc(fresh_secret, pk(rekey_kem_sk))>),
+                 'rekey-down')
+          ) @ #k)) )
+  case case_1
+  solve( !OldSensorSession( base_nonce, old_transcript, old_uplink,
+                            old_downlink
+         ) ▶₀ #c )
+    case Setup
+    solve( !GatewaySigningKey( gateway_sk ) ▶₀ #i )
+      case Setup
+      solve( StSensorWaitR2( ~base_nonce, rekey_nonce, sensor_sk, rekey_kem_sk,
+                             ~old_transcript, ~old_uplink, ~old_downlink, r1
+             ) ▶₁ #i )
+        case SensorStartRekey
+        solve( !RekeyEphemeralKey( ~rekey_nonce, ~rekey_kem_sk ) ▶₂ #i )
+          case SensorStartRekey
+          solve( !KU( kdf(fresh_secret,
+                          h(<'EPICWSN-v1/rekey-transcript', ~old_transcript, 
+                             <'R1', ~base_nonce, ~old_transcript, ~rekey_nonce, pk(~rekey_kem_sk), 
+                              sign(h(<'EPICWSN-v1/rekey-request', ~base_nonce, ~old_transcript, 
+                                      ~rekey_nonce, pk(~rekey_kem_sk)>),
+                                   ~sensor_sk)
+                             >, 
+                             aenc(fresh_secret, pk(~rekey_kem_sk))>),
+                          'rekey-up')
+                 ) @ #vk.7 )
+            case c_kdf
+            solve( !KU( h(<'EPICWSN-v1/rekey-transcript', ~old_transcript, 
+                           <'R1', ~base_nonce, ~old_transcript, ~rekey_nonce, pk(~rekey_kem_sk), 
+                            sign(h(<'EPICWSN-v1/rekey-request', ~base_nonce, ~old_transcript, 
+                                    ~rekey_nonce, pk(~rekey_kem_sk)>),
+                                 ~sensor_sk)
+                           >, 
+                           aenc(fresh_secret, pk(~rekey_kem_sk))>)
+                   ) @ #vk.9 )
+              case c_h
+              solve( !KU( sign(h(<'EPICWSN-v1/rekey-transcript', ~old_transcript, 
+                                  <'R1', ~base_nonce, ~old_transcript, ~rekey_nonce, pk(~rekey_kem_sk), 
+                                   sign(h(<'EPICWSN-v1/rekey-request', ~base_nonce, ~old_transcript, 
+                                           ~rekey_nonce, pk(~rekey_kem_sk)>),
+                                        ~sensor_sk)
+                                  >, 
+                                  aenc(fresh_secret, pk(~rekey_kem_sk))>),
+                               ~gateway_sk)
+                     ) @ #vk.8 )
+                case GatewayReceiveR1SendR2
+                solve( !KU( ~fresh_secret ) @ #vk.11 )
+                  case GatewayReceiveR1SendR2
+                  solve( !KU( ~rekey_kem_sk ) @ #vk.26 )
+                    case RevealRekeyEphemeralKey
+                    by contradiction /* from formulas */
+                  qed
+                qed
+              next
+                case c_sign
+                solve( !KU( ~gateway_sk ) @ #vk.26 )
+                  case RevealGatewaySigningKey
+                  by contradiction /* from formulas */
+                qed
+              qed
+            qed
+          qed
+        qed
+      qed
+    qed
+  qed
+next
+  case case_2
+  solve( !OldSensorSession( base_nonce, old_transcript, old_uplink,
+                            old_downlink
+         ) ▶₀ #c )
+    case Setup
+    solve( !GatewaySigningKey( gateway_sk ) ▶₀ #i )
+      case Setup
+      solve( StSensorWaitR2( ~base_nonce, rekey_nonce, sensor_sk, rekey_kem_sk,
+                             ~old_transcript, ~old_uplink, ~old_downlink, r1
+             ) ▶₁ #i )
+        case SensorStartRekey
+        solve( !RekeyEphemeralKey( ~rekey_nonce, ~rekey_kem_sk ) ▶₂ #i )
+          case SensorStartRekey
+          solve( !KU( kdf(fresh_secret,
+                          h(<'EPICWSN-v1/rekey-transcript', ~old_transcript, 
+                             <'R1', ~base_nonce, ~old_transcript, ~rekey_nonce, pk(~rekey_kem_sk), 
+                              sign(h(<'EPICWSN-v1/rekey-request', ~base_nonce, ~old_transcript, 
+                                      ~rekey_nonce, pk(~rekey_kem_sk)>),
+                                   ~sensor_sk)
+                             >, 
+                             aenc(fresh_secret, pk(~rekey_kem_sk))>),
+                          'rekey-down')
+                 ) @ #vk.7 )
+            case c_kdf
+            solve( !KU( h(<'EPICWSN-v1/rekey-transcript', ~old_transcript, 
+                           <'R1', ~base_nonce, ~old_transcript, ~rekey_nonce, pk(~rekey_kem_sk), 
+                            sign(h(<'EPICWSN-v1/rekey-request', ~base_nonce, ~old_transcript, 
+                                    ~rekey_nonce, pk(~rekey_kem_sk)>),
+                                 ~sensor_sk)
+                           >, 
+                           aenc(fresh_secret, pk(~rekey_kem_sk))>)
+                   ) @ #vk.9 )
+              case c_h
+              solve( !KU( sign(h(<'EPICWSN-v1/rekey-transcript', ~old_transcript, 
+                                  <'R1', ~base_nonce, ~old_transcript, ~rekey_nonce, pk(~rekey_kem_sk), 
+                                   sign(h(<'EPICWSN-v1/rekey-request', ~base_nonce, ~old_transcript, 
+                                           ~rekey_nonce, pk(~rekey_kem_sk)>),
+                                        ~sensor_sk)
+                                  >, 
+                                  aenc(fresh_secret, pk(~rekey_kem_sk))>),
+                               ~gateway_sk)
+                     ) @ #vk.8 )
+                case GatewayReceiveR1SendR2
+                solve( !KU( ~fresh_secret ) @ #vk.11 )
+                  case GatewayReceiveR1SendR2
+                  solve( !KU( ~rekey_kem_sk ) @ #vk.26 )
+                    case RevealRekeyEphemeralKey
+                    by contradiction /* from formulas */
+                  qed
+                qed
+              next
+                case c_sign
+                solve( !KU( ~gateway_sk ) @ #vk.26 )
+                  case RevealGatewaySigningKey
+                  by contradiction /* from formulas */
+                qed
+              qed
+            qed
+          qed
+        qed
+      qed
+    qed
+  qed
+qed
+
+lemma gateway_post_compromise_rekey_keys_are_secret:
+  all-traces
+  "∀ base_nonce rekey_nonce old_transcript rekey_transcript old_uplink
+     old_downlink new_uplink new_downlink #c #i.
+    (((OldSessionKeysRevealed( base_nonce, old_transcript, old_uplink,
+                               old_downlink
+       ) @ #c) ∧
+      (GatewayRekeyCommit( base_nonce, rekey_nonce, old_transcript,
+                           rekey_transcript, old_uplink, old_downlink, new_uplink, new_downlink
+       ) @ #i)) ∧
+     (#c < #i)) ⇒
+    (((((¬(∃ #j. K( new_uplink ) @ #j)) ∧
+        (¬(∃ #k. K( new_downlink ) @ #k))) ∨
+       (∃ #r. (LongTermKeyReveal( 'gateway-01' ) @ #r) ∧ (#r < #i))) ∨
+      (∃ #r. (LongTermKeyReveal( 'sensor-01' ) @ #r) ∧ (#r < #i))) ∨
+     (∃ #r. RekeyEphemeralReveal( rekey_nonce ) @ #r))"
+/*
+guarded formula characterizing all counter-examples:
+"∃ base_nonce rekey_nonce old_transcript rekey_transcript old_uplink
+   old_downlink new_uplink new_downlink #c #i.
+  (OldSessionKeysRevealed( base_nonce, old_transcript, old_uplink,
+                           old_downlink
+   ) @ #c) ∧
+  (GatewayRekeyCommit( base_nonce, rekey_nonce, old_transcript,
+                       rekey_transcript, old_uplink, old_downlink, new_uplink, new_downlink
+   ) @ #i)
+ ∧
+  (#c < #i) ∧
+  (((∃ #j. (K( new_uplink ) @ #j)) ∨ (∃ #k. (K( new_downlink ) @ #k)))) ∧
+  (∀ #r. (LongTermKeyReveal( 'gateway-01' ) @ #r) ⇒ ¬(#r < #i)) ∧
+  (∀ #r. (LongTermKeyReveal( 'sensor-01' ) @ #r) ⇒ ¬(#r < #i)) ∧
+  (∀ #r. (RekeyEphemeralReveal( rekey_nonce ) @ #r) ⇒ ⊥)"
+*/
+simplify
+solve( (∃ #j. (K( new_uplink ) @ #j))  ∥
+       (∃ #k. (K( new_downlink ) @ #k)) )
+  case case_1
+  solve( !OldSensorSession( base_nonce, old_transcript, old_uplink,
+                            old_downlink
+         ) ▶₀ #c )
+    case Setup
+    solve( StGatewayWaitR3( ~base_nonce, rekey_nonce, pk(x), ~old_transcript,
+                            rekey_transcript, ~old_uplink, ~old_downlink, new_uplink, new_downlink
+           ) ▶₀ #i )
+      case GatewayReceiveR1SendR2
+      solve( !KU( ~base_nonce ) @ #vk.9 )
+        case SensorStartRekey
+        solve( !KU( kdf(~fresh_secret,
+                        h(<'EPICWSN-v1/rekey-transcript', ~old_transcript, 
+                           <'R1', ~base_nonce, ~old_transcript, rekey_nonce, rekey_ephemeral_pk, 
+                            sign(h(<'EPICWSN-v1/rekey-request', ~base_nonce, ~old_transcript, 
+                                    rekey_nonce, rekey_ephemeral_pk>),
+                                 ~sensor_sk)
+                           >, 
+                           aenc(~fresh_secret, rekey_ephemeral_pk)>),
+                        'rekey-up')
+               ) @ #vk.6 )
+          case c_kdf
+          solve( !KU( ~fresh_secret ) @ #vk.17 )
+            case GatewayReceiveR1SendR2
+            solve( !KU( h(<'EPICWSN-v1/rekey-transcript', ~old_transcript, 
+                           <'R1', ~base_nonce, ~old_transcript, rekey_nonce, pk(x), 
+                            sign(h(<'EPICWSN-v1/rekey-request', ~base_nonce, ~old_transcript, 
+                                    rekey_nonce, pk(x)>),
+                                 ~sensor_sk)
+                           >, 
+                           aenc(~fresh_secret, pk(x))>)
+                   ) @ #vk.18 )
+              case c_h
+              solve( !KU( sign(h(<'EPICWSN-v1/rekey-confirmation', 
+                                  h(<'EPICWSN-v1/rekey-transcript', ~old_transcript, 
+                                     <'R1', ~base_nonce, ~old_transcript, rekey_nonce, pk(x), 
+                                      sign(h(<'EPICWSN-v1/rekey-request', ~base_nonce, ~old_transcript, 
+                                              rekey_nonce, pk(x)>),
+                                           ~sensor_sk)
+                                     >, 
+                                     aenc(~fresh_secret, pk(x))>)
+                                 >),
+                               ~sensor_sk)
+                     ) @ #vk.11 )
+                case SensorReceiveR2SendR3
+                solve( !KU( ~rekey_kem_sk ) @ #vk.26 )
+                  case RevealRekeyEphemeralKey
+                  by contradiction /* from formulas */
+                qed
+              next
+                case c_sign
+                solve( !KU( ~sensor_sk ) @ #vk.27 )
+                  case RevealSensorSigningKey
+                  by contradiction /* from formulas */
+                qed
+              qed
+            qed
+          qed
+        qed
+      qed
+    qed
+  qed
+next
+  case case_2
+  solve( !OldSensorSession( base_nonce, old_transcript, old_uplink,
+                            old_downlink
+         ) ▶₀ #c )
+    case Setup
+    solve( StGatewayWaitR3( ~base_nonce, rekey_nonce, pk(x), ~old_transcript,
+                            rekey_transcript, ~old_uplink, ~old_downlink, new_uplink, new_downlink
+           ) ▶₀ #i )
+      case GatewayReceiveR1SendR2
+      solve( !KU( ~base_nonce ) @ #vk.9 )
+        case SensorStartRekey
+        solve( !KU( kdf(~fresh_secret,
+                        h(<'EPICWSN-v1/rekey-transcript', ~old_transcript, 
+                           <'R1', ~base_nonce, ~old_transcript, rekey_nonce, rekey_ephemeral_pk, 
+                            sign(h(<'EPICWSN-v1/rekey-request', ~base_nonce, ~old_transcript, 
+                                    rekey_nonce, rekey_ephemeral_pk>),
+                                 ~sensor_sk)
+                           >, 
+                           aenc(~fresh_secret, rekey_ephemeral_pk)>),
+                        'rekey-down')
+               ) @ #vk.6 )
+          case c_kdf
+          solve( !KU( ~fresh_secret ) @ #vk.17 )
+            case GatewayReceiveR1SendR2
+            solve( !KU( h(<'EPICWSN-v1/rekey-transcript', ~old_transcript, 
+                           <'R1', ~base_nonce, ~old_transcript, rekey_nonce, pk(x), 
+                            sign(h(<'EPICWSN-v1/rekey-request', ~base_nonce, ~old_transcript, 
+                                    rekey_nonce, pk(x)>),
+                                 ~sensor_sk)
+                           >, 
+                           aenc(~fresh_secret, pk(x))>)
+                   ) @ #vk.18 )
+              case c_h
+              solve( !KU( sign(h(<'EPICWSN-v1/rekey-confirmation', 
+                                  h(<'EPICWSN-v1/rekey-transcript', ~old_transcript, 
+                                     <'R1', ~base_nonce, ~old_transcript, rekey_nonce, pk(x), 
+                                      sign(h(<'EPICWSN-v1/rekey-request', ~base_nonce, ~old_transcript, 
+                                              rekey_nonce, pk(x)>),
+                                           ~sensor_sk)
+                                     >, 
+                                     aenc(~fresh_secret, pk(x))>)
+                                 >),
+                               ~sensor_sk)
+                     ) @ #vk.11 )
+                case SensorReceiveR2SendR3
+                solve( !KU( ~rekey_kem_sk ) @ #vk.26 )
+                  case RevealRekeyEphemeralKey
+                  by contradiction /* from formulas */
+                qed
+              next
+                case c_sign
+                solve( !KU( ~sensor_sk ) @ #vk.27 )
+                  case RevealSensorSigningKey
+                  by contradiction /* from formulas */
+                qed
+              qed
+            qed
+          qed
+        qed
+      qed
+    qed
+  qed
+qed
+
+/* All wellformedness checks were successful. */
+
+/*
+Generated from:
+Tamarin version 1.12.0
+Maude version 3.5.1
+Git revision: UNKNOWN, branch: UNKNOWN
+Compiled at: 2026-03-08 09:49:47.765662 UTC
+*/
+
+end
+
+==============================================================================
+summary of summaries:
+
+analyzed: security/model/garudanet_rekey.spthy
+
+  processing time: 2.93s
+  
+  post_compromise_rekey_is_executable (exists-trace): verified (17 steps)
+  sensor_authenticates_rekeyed_gateway (all-traces): verified (8 steps)
+  gateway_authenticates_rekeyed_sensor (all-traces): verified (7 steps)
+  gateway_rekey_commit_is_injective (all-traces): verified (8 steps)
+  rekey_ephemeral_key_erased_before_commit (all-traces): verified (2 steps)
+  no_rekey_ephemeral_reveal_after_sensor_commit (all-traces): verified (2 steps)
+  rekey_changes_directional_keys (all-traces): verified (4 steps)
+  sensor_post_compromise_rekey_keys_are_secret (all-traces): verified (26 steps)
+  gateway_post_compromise_rekey_keys_are_secret (all-traces): verified (24 steps)
+
+==============================================================================

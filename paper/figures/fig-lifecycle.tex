@@ -1,0 +1,33 @@
+% Rekey transition of the TLA+ lifecycle model with crash and restart edges
+\begin{tikzpicture}[font=\footnotesize, >={Latex[length=1.8mm]},
+  ph/.style={draw, rounded corners=3pt, fill=blue!6, minimum width=1.95cm, minimum height=0.85cm, align=center, inner sep=2pt},
+  rec/.style={draw, rounded corners=3pt, fill=red!10, minimum width=3.3cm, minimum height=0.8cm, align=center},
+  note/.style={draw, rounded corners=2pt, fill=yellow!14, align=left, font=\scriptsize, inner sep=3pt},
+  num/.style={circle, draw, fill=white, inner sep=0.6pt, font=\scriptsize\bfseries},
+  lbl/.style={font=\scriptsize, align=center, inner sep=1.5pt}]
+  \node[ph] (act) {Active};
+  \node[ph, right=0.72cm of act] (prep) {Rekey\\prepared};
+  \node[ph, right=0.72cm of prep] (slot) {Slot\\written};
+  \node[ph, right=0.72cm of slot] (ctr) {Counter\\advanced};
+  \node[ph, right=0.72cm of ctr] (era) {Old keys\\erased};
+  \node[ph, right=0.72cm of era] (com) {Rekey\\committed};
+  \draw[->, thick] (act) -- node[num, midway] {1} (prep);
+  \draw[->, thick] (prep) -- node[num, midway] {2} (slot);
+  \draw[->, thick] (slot) -- node[num, midway] {3} (ctr);
+  \draw[->, thick] (ctr) -- node[num, midway] {4} (era);
+  \draw[->, thick] (era) -- node[num, midway] {5} (com);
+  \draw[->, thick] (com.north) to[bend right=10] node[num, pos=0.5] {6} (act.north);
+  \draw[->] (prep.north west) to[bend right=40] node[num, pos=0.5] {7} (act.north east);
+  % recovery row
+  \node[rec] (r1) at ($(prep.south)+(0,-1.75)$) {Recovering\\(volatile keys cleared)};
+  \node[rec] (r2) at ($(ctr.south)!0.5!(era.south)+(0,-1.75)$) {Recovering\\(volatile keys cleared)};
+  \draw[->, dashed, red!60!black] (act.south) -- (r1.north west);
+  \draw[->, dashed, red!60!black] (prep.south) -- node[lbl, right, text=red!60!black] {crash} (r1.north);
+  \draw[->, dashed, red!60!black] (slot.south) -- (r1.north east);
+  \draw[->, dashed, red!60!black] (ctr.south) -- node[lbl, left, text=red!60!black, pos=0.45] {crash} (r2.north west);
+  \draw[->, dashed, red!60!black] (era.south) -- (r2.north east);
+  \node[note, anchor=north west, text width=7.15cm] (n1) at ($(act.west |- r1.south)+(0,-0.4)$) {\textbf{Restart} from the active slot $s$, enabled only if its epoch equals the hardware counter and its versions meet the floors; resumes the interrupted phase.};
+  \node[note, anchor=north east, text width=7.15cm] (n2) at ($(com.east |- r2.south)+(0,-0.4)$) {\textbf{RestartRekey} from the prepared slot $\overline{s}$, whose epoch equals the advanced counter; resumes \emph{counter advanced} or \emph{old keys erased} and proceeds to commit.};
+  \draw[->, dashed] (r1) -- (r1 |- n1.north); \draw[->, dashed] (r2) -- (r2 |- n2.north);
+  \node[lbl, align=left, anchor=north west, text width=15.3cm] at ($(n1.south west)+(0,-0.3)$) {\textbf{1}~prepare, pending generation $g{+}1$ \quad \textbf{2}~at least $t$ responses, write slot $\overline{s}$ \quad \textbf{3}~advance hardware counter\\\textbf{4}~erase generation $g$ \quad \textbf{5}~switch active slot and journal head \quad \textbf{6}~finish \quad \textbf{7}~fewer than $t$ responses, epoch \emph{Failed}};
+\end{tikzpicture}

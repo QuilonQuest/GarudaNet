@@ -1,0 +1,21 @@
+[package]
+name = "garudanet-probe"
+version = "0.2.0"
+edition = "2024"
+
+[dependencies]
+# Point this at the backend crate of a GarudaNet checkout, and copy that checkout's
+# Cargo.lock next to this manifest so the probe resolves the same dependency versions.
+garudanet = { path = "../GarudaNet/backend" }
+serde_json = "1"
+
+[workspace]
+
+# Same release profile as the GarudaNet workspace, so probe timings are taken
+# under the profile the gateway binary ships with.
+[profile.release]
+lto = true
+codegen-units = 1
+overflow-checks = true
+panic = "abort"
+strip = true

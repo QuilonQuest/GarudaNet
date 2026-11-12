@@ -12,32 +12,38 @@ NIST's FIPS 203 and FIPS 204~\cite{fips203,fips204} standardise ML-KEM and ML-DS
 \subsection{Lightweight authenticated encryption}
 Ascon~\cite{dobraunig2021ascon} won the CAESAR lightweight portfolio and NIST's lightweight cryptography competition, and NIST SP 800-232~\cite{sp800232} standardises Ascon-AEAD128, Ascon-Hash256 and Ascon-XOF128 for constrained devices. \gn{} uses exactly those three primitives for the data plane, for all hashing and for key derivation, so that a sensor carries one permutation. Key derivation follows the extract-then-expand structure of SP 800-56C~\cite{sp80056c} with explicit domain labels; replay protection follows the sliding-window construction of IPsec ESP~\cite{rfc4303}, with the precheck/commit split described in \cref{sec:design:data}.
 
-\subsection{Symbolic verification and evidence discipline}
-The Tamarin prover~\cite{meier2013tamarin} has been used to analyse 5G authentication~\cite{basin2018fiveg} and other deployed protocols under the Dolev--Yao model~\cite{dolevyao1983}; \gn{} ships an executable Tamarin theory for its join, downgrade, replay, rekey and post-compromise properties and reports its proof status as pending rather than claimed. The universally composable framework~\cite{canetti2001uc} is the natural setting for a proof of the masking scheme, and that proof is listed as future work. Memory safety of the implementation language is supported by RustBelt~\cite{jung2018rustbelt}; the Tock operating system~\cite{levy2017tock} demonstrated that safe Rust can run on a 64-kilobyte microcontroller, which is the regime the \code{no\_std} core targets. Fuzzing~\cite{manes2021fuzzing} is applied to every parser that consumes radio bytes.
+\subsection{Symbolic analysis of key-exchange protocols}
+The Tamarin prover~\cite{meier2013tamarin,schmidt2012dh} analyses protocols with unboundedly many sessions against the Dolev--Yao adversary~\cite{dolevyao1983} and has been applied to 5G authentication~\cite{basin2018fiveg} and, closer to this work, to post-quantum designs: the post-quantum WireGuard handshake~\cite{hulsing2021pqwg} and KEMTLS~\cite{schwabe2020kemtls,celi2022kemtls}, the latter analysed with two Tamarin models at different levels of abstraction. Authentication in such analyses is stated in Lowe's hierarchy~\cite{lowe1997auth}, with injective agreement on the session data as the strongest common form, and recovery after key exposure follows the post-compromise security definitions of Cohn-Gordon et al.~\cite{cohngordon2016pcs}, developed further in the analysis of Signal~\cite{cohngordon2020signal}. \gn{} states its join in those terms and adds two things that the cited models do not need: an explicit event for the erasure of the ephemeral decapsulation key, and time-ordered revocation of device credentials. The universally composable framework~\cite{canetti2001uc} remains the natural setting for a proof of the masking scheme itself, and that proof is future work.
+
+\subsection{State-machine verification and crash consistency}
+Symbolic protocol provers do not reason about counters, storage slots or power loss. TLA\textsuperscript{+}~\cite{lamport1994tla,lamport2002specifying} was designed for exactly that kind of state: TLC~\cite{yu1999tlc} enumerates the reachable states of a finite instance and Apalache~\cite{konnov2019apalache} checks executions of bounded length symbolically through an SMT solver. Industrial experience at Amazon Web Services~\cite{newcombe2015aws} established that such models find design errors that testing does not reach. Proofs about implementations rather than models exist, of crash safety for the FSCQ file system~\cite{chen2015fscq} and of safety and liveness for the distributed systems of IronFleet~\cite{hawblitzel2015ironfleet}, at a cost of proof effort that a sensor-network reference implementation cannot yet justify; the key reinstallation attacks on WPA2~\cite{vanhoef2017krack} are the standard illustration of what happens when the state machine around a proved handshake is left unanalysed. \gn{} sits between these: a TLA\textsuperscript{+} model of the epoch, replay, rekey, persistence and update machines is model-checked, the gap to the Rust code is documented rather than closed, and the models are themselves tested by mutation.
+
+\subsection{Implementation assurance}
+Memory safety of the implementation language is supported by RustBelt~\cite{jung2018rustbelt}; the Tock operating system~\cite{levy2017tock} demonstrated that safe Rust can run on a 64-kilobyte microcontroller, which is the regime the \code{no\_std} core targets. Fuzzing~\cite{manes2021fuzzing} is applied to every parser that consumes radio bytes, and timing statistics are reported with bootstrap confidence intervals~\cite{efron1979bootstrap}.
 
 \subsection{Research gap}
-\Cref{tab:positioning} positions this work. Secure-aggregation protocols are post-quantum-vulnerable at their key-agreement layer and silent on persistence; WSN aggregation schemes predate both the dropout construction and post-quantum standardisation; post-quantum benchmarks measure primitives, not protocols; and none of the cited works reports its results with an evidence class attached. No prior study, to our knowledge, composes standardised post-quantum identity and key encapsulation, a standardised lightweight AEAD, dropout-tolerant masked aggregation, a chained accumulator and crash-consistent hardware-rooted recovery in one executable implementation, measures every protocol object on the wire, and separates host, modelled, symbolic and hardware evidence by construction. That is the gap this article addresses.
+\Cref{tab:positioning} positions this work. Secure-aggregation protocols are post-quantum-vulnerable at their key-agreement layer and silent on persistence; WSN aggregation schemes predate both the dropout construction and post-quantum standardisation; post-quantum benchmarks measure primitives, not protocols; symbolic analyses of post-quantum handshakes stop at the handshake; and none of the cited works reports its results with an evidence class attached. No prior study, to our knowledge, composes standardised post-quantum identity and key encapsulation, a standardised lightweight AEAD, dropout-tolerant masked aggregation, a chained accumulator and crash-consistent hardware-rooted recovery in one executable implementation, proves its handshake symbolically, model-checks its recovery state machine, tests those models by mutation, measures every protocol object on the wire, and separates host, modelled, symbolic, model-checked and hardware evidence by construction. That is the gap this article addresses.
 
 \begin{table}[htbp]
 \centering
-\caption{Positioning against closely related work. ``PQ key establishment'' means pairwise or session keys are established with a standardised post-quantum KEM; ``crash recovery'' means the design specifies behaviour when a party is interrupted mid-transition; ``evidence classed'' means reported quantities are labelled by the kind of evidence that produced them.}
+\caption{Positioning against closely related work. ``PQ key establishment'' means pairwise or session keys are established with a standardised post-quantum KEM; ``crash recovery'' means the design specifies behaviour when a party is interrupted mid-transition; ``machine-checked'' means a symbolic proof or model-checking result accompanies the design; ``evidence classed'' means reported quantities are labelled by the kind of evidence that produced them.}
 \label{tab:positioning}
 \scriptsize
 \setlength{\tabcolsep}{3pt}
-\begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.55cm}>{\raggedright\arraybackslash}p{3.45cm}>{\centering\arraybackslash}p{1.35cm}>{\centering\arraybackslash}p{1.6cm}>{\centering\arraybackslash}p{1.55cm}>{\centering\arraybackslash}p{1.35cm}>{\centering\arraybackslash}p{1.35cm}@{}}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.5cm}>{\raggedright\arraybackslash}p{3.0cm}>{\centering\arraybackslash}p{1.15cm}>{\centering\arraybackslash}p{1.45cm}>{\centering\arraybackslash}p{1.25cm}>{\centering\arraybackslash}p{1.15cm}>{\centering\arraybackslash}p{1.35cm}>{\centering\arraybackslash}p{1.15cm}@{}}
 \toprule
-Work & Mechanism & Dropout tolerant & PQ key establishment & Radio budget & Crash recovery & Evidence classed \\
+Work & Mechanism & Dropout tolerant & PQ key establishment & Radio budget & Crash recovery & Machine-checked & Evidence classed \\
 \midrule
-Perrig et al.~\cite{perrig2002spins} & Symmetric WSN protocols & -- & No & Yes & No & No \\
-Chan et al.~\cite{chan2006sia} & Verifiable hierarchical aggregation & -- & No & Yes & No & No \\
-Castelluccia et al.~\cite{castelluccia2009} & Homomorphic stream aggregation & -- & No & Yes & No & No \\
-Bonawitz et al.~\cite{bonawitz2017} & Pairwise-masked aggregation & Yes & No (ECDH) & No & No & No \\
-Bell et al.~\cite{bell2020} & Sparse-graph masking & Yes & No (ECDH) & No & No & No \\
-Ma et al.~\cite{ma2023flamingo} & Multi-round single-server aggregation & Yes & No & No & No & No \\
-Xu et al.~\cite{xu2020verifynet} & Verifiable aggregation & Yes & No & No & No & No \\
-Kannwischer et al.~\cite{kannwischer2019pqm4} & PQC primitive benchmarks & -- & Yes & Primitive only & -- & Partly \\
-Sikeridis et al.~\cite{sikeridis2020} & PQ TLS handshake study & -- & Yes & No & No & No \\
-This work & PQ-authenticated masked aggregation with chained accumulator & Yes & Yes (ML-KEM-512) & Yes (64-byte fragments) & Yes & Yes \\
+Perrig et al.~\cite{perrig2002spins} & Symmetric WSN protocols & -- & No & Yes & No & No & No \\
+Chan et al.~\cite{chan2006sia} & Verifiable hierarchical aggregation & -- & No & Yes & No & No & No \\
+Castelluccia et al.~\cite{castelluccia2009} & Homomorphic stream aggregation & -- & No & Yes & No & No & No \\
+Bonawitz et al.~\cite{bonawitz2017} & Pairwise-masked aggregation & Yes & No (ECDH) & No & No & No & No \\
+Bell et al.~\cite{bell2020} & Sparse-graph masking & Yes & No (ECDH) & No & No & No & No \\
+Ma et al.~\cite{ma2023flamingo} & Multi-round single-server aggregation & Yes & No & No & No & No & No \\
+Kannwischer et al.~\cite{kannwischer2019pqm4} & PQC primitive benchmarks & -- & Yes & Primitive only & -- & -- & Partly \\
+H\"ulsing et al.~\cite{hulsing2021pqwg} & PQ WireGuard handshake & -- & Yes & No & No & Symbolic and computational & No \\
+Celi et al.~\cite{celi2022kemtls} & KEMTLS handshake models & -- & Yes & No & No & Symbolic (two models) & No \\
+This work & PQ-authenticated masked aggregation with chained accumulator & Yes & Yes (ML-KEM-512) & Yes (64-byte fragments) & Yes & Symbolic, model-checked, mutation-tested & Yes \\
 \bottomrule
 \end{tabular}
 \end{table}

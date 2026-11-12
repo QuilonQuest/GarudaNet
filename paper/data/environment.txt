@@ -1,14 +1,39 @@
 Host evidence environment (all host-reference, not MCU evidence)
 ----------------------------------------------------------------
 Source repository : GarudaNet (EPIC-PQ-WSN-2026-DD01 reference implementation)
-Git commit        : 1ca507fdddd00cf45bf85b469918eec412c0773f (2026-08-07)
-Rust toolchain    : rustc 1.97.1 (8bab26f4f 2026-07-14), cargo 1.97.1
-Dependencies      : ml-kem 0.3.2, ml-dsa 0.1.1, ascon-aead 0.6.0, ascon-hash 0.4.0, axum 0.8.9, tokio 1.53.1
-CPU               : Apple M4 Pro
-Memory            : 24 GiB
-OS                : macOS 27.2 (build 26B5101f)
-Commands          : cargo test --workspace --all-features
-                    cargo run --release -p garudanet --bin garudanet-bench -- --output host-benchmark.json
-                    cargo run --release -p garudanet --example two_node_gateway
-                    probe crate (paper/data/probe-measurements.txt) linking the backend crate by path
-Date of capture   : 2026-10-10
+Git commit        : 6efa49651fa965b4e6a1649291cb7df49f2ad672 (2026-11-12), clean working tree
+Rust toolchain    : rustc 1.99.1 (58cf8f9c3 2026-10-13), cargo 1.99.1
+Dependencies      : resolved by the repository Cargo.lock for every executable, including the probe:
+                    ml-kem 0.3.2, ml-dsa 0.1.1, ascon-aead 0.6.0, ascon-hash 0.4.0, sha3 0.11.0,
+                    keccak 0.2.0, zeroize 1.9.0, axum 0.8.9, tokio 1.53.1
+Release profile   : lto = true, codegen-units = 1, overflow-checks = true, panic = "abort", strip = true
+                    (workspace profile; copied into the probe manifest)
+CPU / memory      : Apple M4 Pro, 12 cores, 24 GiB
+OS                : macOS 27.3
+Tamarin           : tamarin-prover 1.12.0 with Maude 3.5.1
+TLC               : tla2tools 1.7.2 (TLC 2.17), OpenJDK 27.0.1, 12 workers
+Apalache          : 0.63.0 (build 67b8ec6)
+Date of capture   : 2026-11-12
+
+Commands (run from the implementation checkout unless noted)
+  cargo test --workspace --all-features                       -> data/test-summary.txt
+  cargo clippy --workspace --all-targets --all-features -- -D warnings   (exit 0)
+  cargo fmt --check                                           (exit 0)
+  garudanet-bench --output run-N.json, ten process runs       -> data/host-benchmark.json (run 1), data/bench/bench-runs.json
+  probe crate (data/probe/probe-main.rs, probe-Cargo.toml), three process runs -> data/probe/run-{1,2,3}.json
+  scripts/run-formal-analysis.sh                              -> data/formal/
+  scripts/run-tla-analysis.sh                                 -> data/tla/lifecycle-3.log, replay-3.log, lifecycle-5.log
+  apalache-mc check --config=...Apalache.cfg --length=N --inv=Safety --no-deadlock -> data/tla/apalache-lengthN.log
+  paper/scripts/mutation_analysis.py                          -> data/mutation/
+  paper/scripts/make_evidence.py                              -> data/gen/ (macros and plot tables used by the manuscript)
+
+Archived, not re-run for this article
+  data/tla/archived-apalache-length10.log is the length-10 Apalache log found in the implementation
+  checkout (artifacts/tla/, 2026-11-11, 4 h 38 min). It predates the committed model revision and is
+  not bound to a model hash, so the article reports it as archived evidence only.
+
+Changes to the measurement protocol since the first version of the article
+  The probe now builds against the repository lockfile and release profile (it previously resolved
+  newer dependency versions under the default release profile), signs a different message on every
+  iteration (ML-DSA signing time depends on the number of rejection-sampling iterations), records raw
+  samples, and is run as three independent processes. All timings were re-measured.

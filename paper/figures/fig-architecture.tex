@@ -3,35 +3,36 @@
   font=\footnotesize,
   box/.style={draw=black!70, fill=blue!6, rounded corners=2pt, align=center, inner sep=4pt, minimum width=3.1cm},
   core/.style={draw=black!70, fill=green!8, rounded corners=2pt, align=center, inner sep=4pt, minimum width=3.1cm},
-  ev/.style={draw=black!70, fill=orange!12, rounded corners=2pt, align=center, inner sep=4pt, minimum width=3.3cm},
-  pend/.style={draw=black!70, fill=red!8, rounded corners=2pt, align=center, inner sep=4pt, minimum width=3.3cm, dashed},
+  ev/.style={draw=black!70, fill=orange!12, rounded corners=2pt, align=center, inner sep=3.5pt, minimum width=4.6cm},
+  fm/.style={draw=black!70, fill=violet!10, rounded corners=2pt, align=center, inner sep=3.5pt, minimum width=4.6cm},
+  pend/.style={draw=black!70, fill=red!8, rounded corners=2pt, align=center, inner sep=3.5pt, minimum width=4.6cm, dashed},
   lbl/.style={font=\scriptsize\itshape, text=black!70},
   arr/.style={-{Latex[length=2mm]}, thick, black!70},
-  node distance=5mm and 9mm
+  node distance=3.2mm and 9mm
 ]
 % ---- Protocol plane ----
 \node[box, fill=yellow!14] (pa) {\textbf{Provisioning authority}\\ML-DSA-65 root; issues role, epoch-\\bounded device certificates};
-\node[core, below=9mm of pa] (sensor) {\textbf{Sensor node} (\code{garudanet-core})\\\code{no\_std}, fixed capacity: 64 members,\\8 dims, 32$\times$64 B fragments\\opaque key handles, health-tested TRNG};
+\node[core, below=9mm of pa] (sensor) {\textbf{Sensor node} (\code{garudanet-core})\\\code{no\_std}, fixed capacity: 64 members,\\8 dims, 32$\times$64 B fragments\\opaque key handles, protected KEM\\store, health-tested TRNG};
 \node[box, below=16mm of sensor] (gw) {\textbf{Gateway} (AGN/ACC co-located)\\join FSM $\cdot$ replay window $\cdot$ epoch\\aggregator $\cdot$ Merkle accumulator\\gateway policy $\cdot$ authenticated journal\\and A/B slots $\cdot$ rekey state};
 \node[box, below=9mm of gw] (api) {\textbf{Axum/Tokio control plane}\\JSON \code{/api/v1}: overview, topology,\\security, config, runs, demo, benchmark};
 \node[box, below=5mm of api, fill=blue!3] (ui) {\textbf{React operations console}\\all runtime data from the API};
-% arrows protocol plane
 \draw[arr] (pa) -- node[lbl, right, xshift=1mm] {certificates (offline)} (sensor);
-\draw[arr] (pa.west) -- ++(-5mm,0) |- node[lbl, pos=0.25, left, align=right] {gateway\\certificate} (gw.west);
+\draw[arr] (pa.west) -- ++(-7mm,0) |- node[lbl, pos=0.25, left, align=right] {gateway\\certificate} (gw.west);
 \draw[arr, <->] (sensor) -- node[lbl, right, xshift=1.5mm, align=left, text width=3.3cm] {IEEE 802.15.4 radio: M1--M4 join, Ascon frames, fragments, management} (gw);
 \draw[arr] (gw) -- node[lbl, right, xshift=1mm] {attestations, witnesses} (api);
 \draw[arr, <->] (api) -- (ui);
 % ---- Evidence plane ----
-\node[ev, right=36mm of sensor.north east, anchor=north west, yshift=2mm] (tests) {\textbf{57 workspace tests}\\unit, wire round-trip, negative,\\integration (two- and five-witness)};
-\node[ev, below=of tests] (fuzz) {\textbf{5 structure-aware fuzz targets}\\frame open, join decode, fragment\\reassembly, journal recover, policy};
-\node[ev, below=of fuzz] (bench) {\textbf{Executable benchmark}\\10 security cases, $n\in\{5,16,32,64\}$,\\loss model, CBOR/CoAP wire, policy};
-\node[pend, below=of bench] (tam) {\textbf{Tamarin model} (5 lemmas)\\\symbolicmodel{}; proof run pending};
-\node[pend, below=of tam] (hw) {\textbf{pqm4 / Joulescope / TVLA scripts}\\\pendinghw{}; fields stay null};
-\node[ev, below=of hw, fill=orange!25] (ledger) {\textbf{Claim ledger}\\every quantity carries an evidence\\class; gates fail with named blockers};
-\draw[arr] (tests) -- (fuzz); \draw[arr] (fuzz) -- (bench); \draw[arr] (bench) -- (tam); \draw[arr] (tam) -- (hw); \draw[arr] (hw) -- (ledger);
-% backgrounds
+\node[ev, right=38mm of pa.north east, anchor=north west] (tests) {\textbf{\evTestsTotal{} workspace tests}\\unit, wire round-trip, negative, integration};
+\node[ev, below=of tests] (bench) {\textbf{Benchmark and probe}\\10 security cases; scale to 64 members;\\dropout recovery; wire sizes; policy};
+\node[fm, below=of bench] (tam) {\textbf{Tamarin: 3 theories, \evTamarinLemmas{} lemmas}\\join, adversarial policy, rekey; \symbolicproof{}};
+\node[fm, below=of tam] (tla) {\textbf{TLA\textsuperscript{+}: 15 invariants, 4 liveness}\\TLC exhaustive on 3 profiles;\\Apalache to length \evApalacheLength{}; \modelchecked{}};
+\node[fm, below=of tla] (mut) {\textbf{Mutation analysis}\\\evMutantsTotal{} seeded faults, \evMutantsKilled{} rejected};
+\node[pend, below=of mut] (fuzz) {\textbf{5 structure-aware fuzz targets}\\campaign not executed};
+\node[pend, below=of fuzz] (hw) {\textbf{pqm4 / power analyser / TVLA}\\\pendinghw{}; fields stay null};
+\node[ev, below=of hw, fill=orange!25] (ledger) {\textbf{Claim ledger}: 28 gates\\one evidence class per quantity;\\failures name their blockers};
+\foreach \a/\b in {tests/bench, bench/tam, tam/tla, tla/mut, mut/fuzz, fuzz/hw, hw/ledger} {\draw[arr] (\a) -- (\b);}
 \begin{scope}[on background layer]
   \node[fill=blue!3, draw=black!30, rounded corners=3pt, fit=(pa)(sensor)(gw)(api)(ui), inner sep=6pt, label={[font=\scriptsize\bfseries]above:Protocol plane (EPIC-PQ-WSN-2026-DD01)}] {};
-  \node[fill=orange!4, draw=black!30, rounded corners=3pt, fit=(tests)(fuzz)(bench)(tam)(hw)(ledger), inner sep=6pt, label={[font=\scriptsize\bfseries]above:Evidence plane}] {};
+  \node[fill=orange!4, draw=black!30, rounded corners=3pt, fit=(tests)(bench)(tam)(tla)(mut)(fuzz)(hw)(ledger), inner sep=6pt, label={[font=\scriptsize\bfseries]above:Evidence plane}] {};
 \end{scope}
 \end{tikzpicture}

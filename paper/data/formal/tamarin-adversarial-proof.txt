@@ -1,0 +1,1710 @@
+theory GarudaNet_Adversarial
+
+begin
+
+// Function signature and definition of the equational theory E
+
+functions: fst/1, h/1, pair/2, pk/1, sdec/2, senc/2, sign/2, snd/1,
+           true/0, verify/3
+equations:
+    fst(<x.1, x.2>) = x.1,
+    sdec(senc(x.1, x.2), x.2) = x.1,
+    snd(<x.1, x.2>) = x.2,
+    verify(sign(x.1, x.2), x.1, pk(x.2)) = true
+
+/* looping facts with injective instances: StSensorWaitM2/3 */
+
+restriction Equality:
+  "∀ x y #i. (Eq( x, y ) @ #i) ⇒ (x = y)"
+  // safety formula
+
+  /*
+  expanded formula:
+  "∀ x y #i. (Eq( x, y ) @ #i) ⇒ (x = y)"
+  */
+
+restriction Inequality:
+  "∀ x #i. (Neq( x, x ) @ #i) ⇒ (⊥)"
+  // safety formula
+
+  /*
+  expanded formula:
+  "∀ x #i. (Neq( x, x ) @ #i) ⇒ (⊥)"
+  */
+
+restriction UniqueSetup:
+  "∀ #i #j. ((Setup( ) @ #i) ∧ (Setup( ) @ #j)) ⇒ (#i = #j)"
+  // safety formula
+
+  /*
+  expanded formula:
+  "∀ #i #j. ((Setup( ) @ #i) ∧ (Setup( ) @ #j)) ⇒ (#i = #j)"
+  */
+
+rule (modulo E) Setup:
+   [ Fr( ~pa_sk ), Fr( ~sensor_sk ), Fr( ~gateway_sk ) ]
+  --[ Setup( ) ]->
+   [
+   !PaPublicKey( pk(~pa_sk) ),
+   !SensorCredential( ~sensor_sk,
+                      <'certificate', 'sensor-01', pk(~sensor_sk)>,
+                      sign(<'certificate', 'sensor-01', pk(~sensor_sk)>, ~pa_sk)
+   ),
+   !GatewayCredential( ~gateway_sk,
+                       <'certificate', 'gateway-01', pk(~gateway_sk)>,
+                       sign(<'certificate', 'gateway-01', pk(~gateway_sk)>, ~pa_sk)
+   ),
+   SensorAdmission( <'certificate', 'sensor-01', pk(~sensor_sk)> ),
+   GatewayAdmission( <'certificate', 'gateway-01', pk(~gateway_sk)> ),
+   StartPermit( ), GatewayAcceptPermit( ), RequestDowngradePermit( ),
+   ResponseDowngradePermit( ), RevokedSensorRejectPermit( ),
+   RevokedGatewayRejectPermit( ), GatewayReplayPermit( ),
+   SensorReplayPermit( ),
+   Out( <<'certificate', 'sensor-01', pk(~sensor_sk)>, 
+         sign(<'certificate', 'sensor-01', pk(~sensor_sk)>, ~pa_sk)>
+   ),
+   Out( <<'certificate', 'gateway-01', pk(~gateway_sk)>, 
+         sign(<'certificate', 'gateway-01', pk(~gateway_sk)>, ~pa_sk)>
+   )
+   ]
+
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) SensorSendM1:
+   [
+   !SensorCredential( sensor_sk, sensor_cert, sensor_cert_sig ),
+   StartPermit( ), Fr( ~sensor_nonce )
+   ]
+  --[
+  SensorSentM1( ~sensor_nonce,
+                <'M1', sensor_cert, sensor_cert_sig, ~sensor_nonce, 'suite-0001'>
+  )
+  ]->
+   [
+   StSensorWaitM2( ~sensor_nonce, sensor_sk,
+                   <'M1', sensor_cert, sensor_cert_sig, ~sensor_nonce, 'suite-0001'>
+   ),
+   Out( <'M1', sensor_cert, sensor_cert_sig, ~sensor_nonce, 'suite-0001'> )
+   ]
+
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) GatewayReceiveM1SendM2:
+   [
+   !PaPublicKey( pa_pk ),
+   !GatewayCredential( gateway_sk, gateway_cert, gateway_cert_sig ),
+   SensorAdmission( <'certificate', 'sensor-01', sensor_pk> ),
+   GatewayAcceptPermit( ),
+   In( <'M1', <'certificate', 'sensor-01', sensor_pk>, sensor_cert_sig, 
+        sensor_nonce, 'suite-0001'>
+   ),
+   Fr( ~gateway_nonce ), Fr( ~uplink ), Fr( ~downlink )
+   ]
+  --[
+  Eq( verify(sensor_cert_sig, <'certificate', 'sensor-01', sensor_pk>,
+             pa_pk),
+      true
+  ),
+  GatewayAcceptedSuite( sensor_nonce, 'suite-0001' ),
+  GatewaySentM2( sensor_nonce,
+                 h(<'join', 
+                    <'M1', <'certificate', 'sensor-01', sensor_pk>, sensor_cert_sig, 
+                     sensor_nonce, 'suite-0001'>, 
+                    ~gateway_nonce, 'suite-0001'>),
+                 ~uplink, ~downlink
+  )
+  ]->
+   [
+   StGatewayWaitM3( sensor_nonce, sensor_pk,
+                    h(<'join', 
+                       <'M1', <'certificate', 'sensor-01', sensor_pk>, sensor_cert_sig, 
+                        sensor_nonce, 'suite-0001'>, 
+                       ~gateway_nonce, 'suite-0001'>),
+                    ~uplink, ~downlink
+   ),
+   DerivedKeysForSensor( h(<'join', 
+                            <'M1', <'certificate', 'sensor-01', sensor_pk>, sensor_cert_sig, 
+                             sensor_nonce, 'suite-0001'>, 
+                            ~gateway_nonce, 'suite-0001'>),
+                         ~uplink, ~downlink
+   ),
+   SensorAdmission( <'certificate', 'sensor-01', sensor_pk> ),
+   Out( <'M2', gateway_cert, gateway_cert_sig, ~gateway_nonce, 
+         'suite-0001', 
+         sign(h(<'join', 
+                 <'M1', <'certificate', 'sensor-01', sensor_pk>, sensor_cert_sig, 
+                  sensor_nonce, 'suite-0001'>, 
+                 ~gateway_nonce, 'suite-0001'>),
+              gateway_sk), 
+         senc(<'gateway-finished', 
+               h(<'join', 
+                  <'M1', <'certificate', 'sensor-01', sensor_pk>, sensor_cert_sig, 
+                   sensor_nonce, 'suite-0001'>, 
+                  ~gateway_nonce, 'suite-0001'>)
+              >,
+              ~downlink)
+        >
+   )
+   ]
+
+  // loop breaker: [2]
+  /*
+  rule (modulo AC) GatewayReceiveM1SendM2:
+     [
+     !PaPublicKey( pa_pk ),
+     !GatewayCredential( gateway_sk, gateway_cert, gateway_cert_sig ),
+     SensorAdmission( <'certificate', 'sensor-01', sensor_pk> ),
+     GatewayAcceptPermit( ),
+     In( <'M1', <'certificate', 'sensor-01', sensor_pk>, sensor_cert_sig, 
+          sensor_nonce, 'suite-0001'>
+     ),
+     Fr( ~gateway_nonce ), Fr( ~uplink ), Fr( ~downlink )
+     ]
+    --[
+    Eq( z, true ), GatewayAcceptedSuite( sensor_nonce, 'suite-0001' ),
+    GatewaySentM2( sensor_nonce,
+                   h(<'join', 
+                      <'M1', <'certificate', 'sensor-01', sensor_pk>, sensor_cert_sig, 
+                       sensor_nonce, 'suite-0001'>, 
+                      ~gateway_nonce, 'suite-0001'>),
+                   ~uplink, ~downlink
+    )
+    ]->
+     [
+     StGatewayWaitM3( sensor_nonce, sensor_pk,
+                      h(<'join', 
+                         <'M1', <'certificate', 'sensor-01', sensor_pk>, sensor_cert_sig, 
+                          sensor_nonce, 'suite-0001'>, 
+                         ~gateway_nonce, 'suite-0001'>),
+                      ~uplink, ~downlink
+     ),
+     DerivedKeysForSensor( h(<'join', 
+                              <'M1', <'certificate', 'sensor-01', sensor_pk>, sensor_cert_sig, 
+                               sensor_nonce, 'suite-0001'>, 
+                              ~gateway_nonce, 'suite-0001'>),
+                           ~uplink, ~downlink
+     ),
+     SensorAdmission( <'certificate', 'sensor-01', sensor_pk> ),
+     Out( <'M2', gateway_cert, gateway_cert_sig, ~gateway_nonce, 
+           'suite-0001', 
+           sign(h(<'join', 
+                   <'M1', <'certificate', 'sensor-01', sensor_pk>, sensor_cert_sig, 
+                    sensor_nonce, 'suite-0001'>, 
+                   ~gateway_nonce, 'suite-0001'>),
+                gateway_sk), 
+           senc(<'gateway-finished', 
+                 h(<'join', 
+                    <'M1', <'certificate', 'sensor-01', sensor_pk>, sensor_cert_sig, 
+                     sensor_nonce, 'suite-0001'>, 
+                    ~gateway_nonce, 'suite-0001'>)
+                >,
+                ~downlink)
+          >
+     )
+     ]
+    variants (modulo AC)
+    1. pa_pk = pa_pk.23
+       sensor_cert_sig
+             = sensor_cert_sig.24
+       sensor_pk
+             = sensor_pk.26
+       z     = verify(sensor_cert_sig.24,
+                      <'certificate', 'sensor-01', sensor_pk.26>, pa_pk.23)
+    
+    2. pa_pk = pk(x.137)
+       sensor_cert_sig
+             = sign(<'certificate', 'sensor-01', sensor_pk.74>, x.137)
+       sensor_pk
+             = sensor_pk.74
+       z     = true
+    // loop breaker: [2]
+  */
+
+rule (modulo E) SensorReceiveM2SendM3:
+   [
+   !PaPublicKey( pa_pk ), StSensorWaitM2( sensor_nonce, sensor_sk, m1 ),
+   GatewayAdmission( <'certificate', 'gateway-01', gateway_pk> ),
+   In( <'M2', <'certificate', 'gateway-01', gateway_pk>, gateway_cert_sig, 
+        gateway_nonce, 'suite-0001', gateway_sig, encrypted_gateway_finished>
+   ),
+   DerivedKeysForSensor( h(<'join', m1, gateway_nonce, 'suite-0001'>),
+                         uplink, downlink
+   )
+   ]
+  --[
+  Eq( verify(gateway_cert_sig, <'certificate', 'gateway-01', gateway_pk>,
+             pa_pk),
+      true
+  ),
+  Eq( verify(gateway_sig, h(<'join', m1, gateway_nonce, 'suite-0001'>),
+             gateway_pk),
+      true
+  ),
+  Eq( sdec(encrypted_gateway_finished, downlink),
+      <'gateway-finished', h(<'join', m1, gateway_nonce, 'suite-0001'>)>
+  ),
+  SensorAcceptedSuite( sensor_nonce, 'suite-0001' ),
+  SensorSentM3( sensor_nonce, h(<'join', m1, gateway_nonce, 'suite-0001'>),
+                uplink, downlink,
+                <'M3', 
+                 sign(h(<'confirm', h(<'join', m1, gateway_nonce, 'suite-0001'>)>),
+                      sensor_sk), 
+                 senc(<'sensor-finished', h(<'join', m1, gateway_nonce, 'suite-0001'>)>,
+                      uplink)
+                >
+  )
+  ]->
+   [
+   StSensorWaitM4( sensor_nonce,
+                   h(<'join', m1, gateway_nonce, 'suite-0001'>), uplink, downlink
+   ),
+   GatewayAdmission( <'certificate', 'gateway-01', gateway_pk> ),
+   Out( <'M3', 
+         sign(h(<'confirm', h(<'join', m1, gateway_nonce, 'suite-0001'>)>),
+              sensor_sk), 
+         senc(<'sensor-finished', h(<'join', m1, gateway_nonce, 'suite-0001'>)>,
+              uplink)
+        >
+   )
+   ]
+
+  // loop breaker: [2]
+  /*
+  rule (modulo AC) SensorReceiveM2SendM3:
+     [
+     !PaPublicKey( pa_pk ), StSensorWaitM2( sensor_nonce, sensor_sk, m1 ),
+     GatewayAdmission( <'certificate', 'gateway-01', gateway_pk> ),
+     In( <'M2', <'certificate', 'gateway-01', gateway_pk>, gateway_cert_sig, 
+          gateway_nonce, 'suite-0001', gateway_sig, encrypted_gateway_finished>
+     ),
+     DerivedKeysForSensor( h(<'join', m1, gateway_nonce, 'suite-0001'>),
+                           uplink, downlink
+     )
+     ]
+    --[
+    Eq( z, true ), Eq( z.1, true ),
+    Eq( z.2,
+        <'gateway-finished', h(<'join', m1, gateway_nonce, 'suite-0001'>)>
+    ),
+    SensorAcceptedSuite( sensor_nonce, 'suite-0001' ),
+    SensorSentM3( sensor_nonce, h(<'join', m1, gateway_nonce, 'suite-0001'>),
+                  uplink, downlink,
+                  <'M3', 
+                   sign(h(<'confirm', h(<'join', m1, gateway_nonce, 'suite-0001'>)>),
+                        sensor_sk), 
+                   senc(<'sensor-finished', h(<'join', m1, gateway_nonce, 'suite-0001'>)>,
+                        uplink)
+                  >
+    )
+    ]->
+     [
+     StSensorWaitM4( sensor_nonce,
+                     h(<'join', m1, gateway_nonce, 'suite-0001'>), uplink, downlink
+     ),
+     GatewayAdmission( <'certificate', 'gateway-01', gateway_pk> ),
+     Out( <'M3', 
+           sign(h(<'confirm', h(<'join', m1, gateway_nonce, 'suite-0001'>)>),
+                sensor_sk), 
+           senc(<'sensor-finished', h(<'join', m1, gateway_nonce, 'suite-0001'>)>,
+                uplink)
+          >
+     )
+     ]
+    variants (modulo AC)
+    1. downlink
+             = downlink.31
+       encrypted_gateway_finished
+             = encrypted_gateway_finished.32
+       gateway_cert_sig
+             = gateway_cert_sig.33
+       gateway_nonce
+             = gateway_nonce.34
+       gateway_pk
+             = gateway_pk.35
+       gateway_sig
+             = gateway_sig.36
+       m1    = m1.37
+       pa_pk = pa_pk.38
+       z     = verify(gateway_cert_sig.33,
+                      <'certificate', 'gateway-01', gateway_pk.35>, pa_pk.38)
+       z.1   = verify(gateway_sig.36,
+                      h(<'join', m1.37, gateway_nonce.34, 'suite-0001'>), gateway_pk.35)
+       z.2   = sdec(encrypted_gateway_finished.32, downlink.31)
+    
+    2. downlink
+             = downlink.45
+       encrypted_gateway_finished
+             = senc(z.66, downlink.45)
+       gateway_cert_sig
+             = gateway_cert_sig.47
+       gateway_nonce
+             = gateway_nonce.48
+       gateway_pk
+             = gateway_pk.49
+       gateway_sig
+             = gateway_sig.50
+       m1    = m1.51
+       pa_pk = pa_pk.52
+       z     = verify(gateway_cert_sig.47,
+                      <'certificate', 'gateway-01', gateway_pk.49>, pa_pk.52)
+       z.1   = verify(gateway_sig.50,
+                      h(<'join', m1.51, gateway_nonce.48, 'suite-0001'>), gateway_pk.49)
+       z.2   = z.66
+    
+    3. downlink
+             = downlink.209
+       encrypted_gateway_finished
+             = encrypted_gateway_finished.210
+       gateway_cert_sig
+             = gateway_cert_sig.211
+       gateway_nonce
+             = gateway_nonce.212
+       gateway_pk
+             = pk(x.416)
+       gateway_sig
+             = sign(h(<'join', m1.215, gateway_nonce.212, 'suite-0001'>), x.416)
+       m1    = m1.215
+       pa_pk = pa_pk.216
+       z     = verify(gateway_cert_sig.211,
+                      <'certificate', 'gateway-01', pk(x.416)>, pa_pk.216)
+       z.1   = true
+       z.2   = sdec(encrypted_gateway_finished.210, downlink.209)
+    
+    4. downlink
+             = downlink.209
+       encrypted_gateway_finished
+             = encrypted_gateway_finished.210
+       gateway_cert_sig
+             = sign(<'certificate', 'gateway-01', gateway_pk.213>, x.416)
+       gateway_nonce
+             = gateway_nonce.212
+       gateway_pk
+             = gateway_pk.213
+       gateway_sig
+             = gateway_sig.214
+       m1    = m1.215
+       pa_pk = pk(x.416)
+       z     = true
+       z.1   = verify(gateway_sig.214,
+                      h(<'join', m1.215, gateway_nonce.212, 'suite-0001'>), gateway_pk.213)
+       z.2   = sdec(encrypted_gateway_finished.210, downlink.209)
+    
+    5. downlink
+             = downlink.209
+       encrypted_gateway_finished
+             = encrypted_gateway_finished.210
+       gateway_cert_sig
+             = sign(<'certificate', 'gateway-01', pk(x.415)>, x.416)
+       gateway_nonce
+             = gateway_nonce.212
+       gateway_pk
+             = pk(x.415)
+       gateway_sig
+             = sign(h(<'join', m1.215, gateway_nonce.212, 'suite-0001'>), x.415)
+       m1    = m1.215
+       pa_pk = pk(x.416)
+       z     = true
+       z.1   = true
+       z.2   = sdec(encrypted_gateway_finished.210, downlink.209)
+    
+    6. downlink
+             = downlink.211
+       encrypted_gateway_finished
+             = senc(z.232, downlink.211)
+       gateway_cert_sig
+             = sign(<'certificate', 'gateway-01', gateway_pk.215>, x.420)
+       gateway_nonce
+             = gateway_nonce.214
+       gateway_pk
+             = gateway_pk.215
+       gateway_sig
+             = gateway_sig.216
+       m1    = m1.217
+       pa_pk = pk(x.420)
+       z     = true
+       z.1   = verify(gateway_sig.216,
+                      h(<'join', m1.217, gateway_nonce.214, 'suite-0001'>), gateway_pk.215)
+       z.2   = z.232
+    
+    7. downlink
+             = downlink.211
+       encrypted_gateway_finished
+             = senc(z.232, downlink.211)
+       gateway_cert_sig
+             = sign(<'certificate', 'gateway-01', pk(x.419)>, x.420)
+       gateway_nonce
+             = gateway_nonce.214
+       gateway_pk
+             = pk(x.419)
+       gateway_sig
+             = sign(h(<'join', m1.217, gateway_nonce.214, 'suite-0001'>), x.419)
+       m1    = m1.217
+       pa_pk = pk(x.420)
+       z     = true
+       z.1   = true
+       z.2   = z.232
+    
+    8. downlink
+             = downlink.212
+       encrypted_gateway_finished
+             = senc(z.233, downlink.212)
+       gateway_cert_sig
+             = gateway_cert_sig.214
+       gateway_nonce
+             = gateway_nonce.215
+       gateway_pk
+             = pk(x.422)
+       gateway_sig
+             = sign(h(<'join', m1.218, gateway_nonce.215, 'suite-0001'>), x.422)
+       m1    = m1.218
+       pa_pk = pa_pk.219
+       z     = verify(gateway_cert_sig.214,
+                      <'certificate', 'gateway-01', pk(x.422)>, pa_pk.219)
+       z.1   = true
+       z.2   = z.233
+    // loop breaker: [2]
+  */
+
+rule (modulo E) GatewayReceiveM3SendM4:
+   [
+   StGatewayWaitM3( sensor_nonce, sensor_pk, transcript, uplink, downlink ),
+   In( <'M3', sensor_sig, encrypted_finished> )
+   ]
+  --[
+  Eq( verify(sensor_sig, h(<'confirm', transcript>), sensor_pk), true ),
+  Eq( sdec(encrypted_finished, uplink), <'sensor-finished', transcript> ),
+  GatewayCommit( sensor_nonce, transcript, uplink, downlink )
+  ]->
+   [
+   !ConsumedGatewayM3( sensor_nonce, transcript,
+                       <'M3', sensor_sig, encrypted_finished>
+   ),
+   Out( <'M4', senc(<'roster-confirmed', transcript>, downlink)> )
+   ]
+
+  /*
+  rule (modulo AC) GatewayReceiveM3SendM4:
+     [
+     StGatewayWaitM3( sensor_nonce, sensor_pk, transcript, uplink, downlink ),
+     In( <'M3', sensor_sig, encrypted_finished> )
+     ]
+    --[
+    Eq( z, true ), Eq( z.1, <'sensor-finished', transcript> ),
+    GatewayCommit( sensor_nonce, transcript, uplink, downlink )
+    ]->
+     [
+     !ConsumedGatewayM3( sensor_nonce, transcript,
+                         <'M3', sensor_sig, encrypted_finished>
+     ),
+     Out( <'M4', senc(<'roster-confirmed', transcript>, downlink)> )
+     ]
+    variants (modulo AC)
+    1. encrypted_finished
+             = encrypted_finished.19
+       sensor_pk
+             = sensor_pk.21
+       sensor_sig
+             = sensor_sig.22
+       transcript
+             = transcript.23
+       uplink
+             = uplink.24
+       z     = verify(sensor_sig.22, h(<'confirm', transcript.23>),
+                      sensor_pk.21)
+       z.1   = sdec(encrypted_finished.19, uplink.24)
+    
+    2. encrypted_finished
+             = encrypted_finished.50
+       sensor_pk
+             = pk(x.97)
+       sensor_sig
+             = sign(h(<'confirm', transcript.54>), x.97)
+       transcript
+             = transcript.54
+       uplink
+             = uplink.55
+       z     = true
+       z.1   = sdec(encrypted_finished.50, uplink.55)
+    
+    3. encrypted_finished
+             = senc(z.30, uplink.25)
+       sensor_pk
+             = sensor_pk.22
+       sensor_sig
+             = sensor_sig.23
+       transcript
+             = transcript.24
+       uplink
+             = uplink.25
+       z     = verify(sensor_sig.23, h(<'confirm', transcript.24>),
+                      sensor_pk.22)
+       z.1   = z.30
+    
+    4. encrypted_finished
+             = senc(z.47, uplink.42)
+       sensor_pk
+             = pk(x.75)
+       sensor_sig
+             = sign(h(<'confirm', transcript.41>), x.75)
+       transcript
+             = transcript.41
+       uplink
+             = uplink.42
+       z     = true
+       z.1   = z.47
+  */
+
+rule (modulo E) SensorReceiveM4Commit:
+   [
+   StSensorWaitM4( sensor_nonce, transcript, uplink, downlink ),
+   In( <'M4', encrypted_ack> )
+   ]
+  --[
+  Eq( sdec(encrypted_ack, downlink), <'roster-confirmed', transcript> ),
+  SensorCommit( sensor_nonce, transcript, uplink, downlink )
+  ]->
+   [ !ConsumedSensorM4( sensor_nonce, transcript, <'M4', encrypted_ack> ) ]
+
+  /*
+  rule (modulo AC) SensorReceiveM4Commit:
+     [
+     StSensorWaitM4( sensor_nonce, transcript, uplink, downlink ),
+     In( <'M4', encrypted_ack> )
+     ]
+    --[
+    Eq( z, <'roster-confirmed', transcript> ),
+    SensorCommit( sensor_nonce, transcript, uplink, downlink )
+    ]->
+     [ !ConsumedSensorM4( sensor_nonce, transcript, <'M4', encrypted_ack> ) ]
+    variants (modulo AC)
+    1. downlink
+             = downlink.10
+       encrypted_ack
+             = encrypted_ack.11
+       z     = sdec(encrypted_ack.11, downlink.10)
+    
+    2. downlink
+             = downlink.15
+       encrypted_ack
+             = senc(z.21, downlink.15)
+       z     = z.21
+  */
+
+rule (modulo E) RejectRequestDowngrade:
+   [
+   !PaPublicKey( pa_pk ), RequestDowngradePermit( ),
+   In( <'M1', <'certificate', 'sensor-01', sensor_pk>, sensor_cert_sig, 
+        sensor_nonce, proposed_suite>
+   )
+   ]
+  --[
+  Eq( verify(sensor_cert_sig, <'certificate', 'sensor-01', sensor_pk>,
+             pa_pk),
+      true
+  ),
+  Neq( proposed_suite, 'suite-0001' ),
+  RequestDowngradeRejected( sensor_nonce, proposed_suite )
+  ]->
+   [ ]
+
+  /*
+  rule (modulo AC) RejectRequestDowngrade:
+     [
+     !PaPublicKey( pa_pk ), RequestDowngradePermit( ),
+     In( <'M1', <'certificate', 'sensor-01', sensor_pk>, sensor_cert_sig, 
+          sensor_nonce, proposed_suite>
+     )
+     ]
+    --[
+    Eq( z, true ), Neq( proposed_suite, 'suite-0001' ),
+    RequestDowngradeRejected( sensor_nonce, proposed_suite )
+    ]->
+     [ ]
+    variants (modulo AC)
+    1. pa_pk = pa_pk.15
+       sensor_cert_sig
+             = sensor_cert_sig.17
+       sensor_pk
+             = sensor_pk.19
+       z     = verify(sensor_cert_sig.17,
+                      <'certificate', 'sensor-01', sensor_pk.19>, pa_pk.15)
+    
+    2. pa_pk = pk(x.52)
+       sensor_cert_sig
+             = sign(<'certificate', 'sensor-01', sensor_pk.29>, x.52)
+       sensor_pk
+             = sensor_pk.29
+       z     = true
+  */
+
+rule (modulo E) RejectResponseDowngrade:
+   [
+   StSensorWaitM2( sensor_nonce, sensor_sk, m1 ),
+   ResponseDowngradePermit( ),
+   In( <'M2', gateway_cert, gateway_cert_sig, gateway_nonce, 
+        proposed_suite, gateway_sig, encrypted_finished>
+   )
+   ]
+  --[
+  Neq( proposed_suite, 'suite-0001' ),
+  ResponseDowngradeRejected( sensor_nonce, proposed_suite )
+  ]->
+   [ StSensorWaitM2( sensor_nonce, sensor_sk, m1 ) ]
+
+  // loop breaker: [0]
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) RevokeSensorCredential:
+   [ SensorAdmission( sensor_cert ) ]
+  --[ SensorCredentialRevoked( 'sensor-01' ) ]->
+   [ !SensorRevoked( sensor_cert ) ]
+
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) RevokeGatewayCredential:
+   [ GatewayAdmission( gateway_cert ) ]
+  --[ GatewayCredentialRevoked( 'gateway-01' ) ]->
+   [ !GatewayRevoked( gateway_cert ) ]
+
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) RejectRevokedSensorM1:
+   [
+   !PaPublicKey( pa_pk ),
+   !SensorRevoked( <'certificate', 'sensor-01', sensor_pk> ),
+   RevokedSensorRejectPermit( ),
+   In( <'M1', <'certificate', 'sensor-01', sensor_pk>, sensor_cert_sig, 
+        sensor_nonce, suite>
+   )
+   ]
+  --[
+  Eq( verify(sensor_cert_sig, <'certificate', 'sensor-01', sensor_pk>,
+             pa_pk),
+      true
+  ),
+  RevokedSensorRejected( sensor_nonce )
+  ]->
+   [ ]
+
+  /*
+  rule (modulo AC) RejectRevokedSensorM1:
+     [
+     !PaPublicKey( pa_pk ),
+     !SensorRevoked( <'certificate', 'sensor-01', sensor_pk> ),
+     RevokedSensorRejectPermit( ),
+     In( <'M1', <'certificate', 'sensor-01', sensor_pk>, sensor_cert_sig, 
+          sensor_nonce, suite>
+     )
+     ]
+    --[ Eq( z, true ), RevokedSensorRejected( sensor_nonce ) ]->
+     [ ]
+    variants (modulo AC)
+    1. pa_pk = pa_pk.14
+       sensor_cert_sig
+             = sensor_cert_sig.15
+       sensor_pk
+             = sensor_pk.17
+       z     = verify(sensor_cert_sig.15,
+                      <'certificate', 'sensor-01', sensor_pk.17>, pa_pk.14)
+    
+    2. pa_pk = pk(x.41)
+       sensor_cert_sig
+             = sign(<'certificate', 'sensor-01', sensor_pk.23>, x.41)
+       sensor_pk
+             = sensor_pk.23
+       z     = true
+  */
+
+rule (modulo E) RejectRevokedGatewayM2:
+   [
+   !GatewayRevoked( <'certificate', 'gateway-01', gateway_pk> ),
+   StSensorWaitM2( sensor_nonce, sensor_sk, m1 ),
+   RevokedGatewayRejectPermit( ),
+   In( <'M2', <'certificate', 'gateway-01', gateway_pk>, gateway_cert_sig, 
+        gateway_nonce, suite, gateway_sig, encrypted_finished>
+   )
+   ]
+  --[ RevokedGatewayRejected( sensor_nonce ) ]->
+   [ StSensorWaitM2( sensor_nonce, sensor_sk, m1 ) ]
+
+  // loop breakers: [0,1]
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) RejectReplayedM3:
+   [
+   !ConsumedGatewayM3( sensor_nonce, transcript, m3 ),
+   GatewayReplayPermit( ), In( m3 )
+   ]
+  --[ GatewayReplayRejected( sensor_nonce, transcript ) ]->
+   [ ]
+
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) RejectReplayedM4:
+   [
+   !ConsumedSensorM4( sensor_nonce, transcript, m4 ), SensorReplayPermit( ),
+   In( m4 )
+   ]
+  --[ SensorReplayRejected( sensor_nonce, transcript ) ]->
+   [ ]
+
+  /* has exactly the trivial AC variant */
+
+lemma honest_join_is_executable:
+  exists-trace
+  "∃ sensor_nonce transcript uplink downlink #g #s.
+    ((GatewayCommit( sensor_nonce, transcript, uplink, downlink ) @ #g) ∧
+     (SensorCommit( sensor_nonce, transcript, uplink, downlink ) @ #s)) ∧
+    (#g < #s)"
+/*
+guarded formula characterizing all satisfying traces:
+"∃ sensor_nonce transcript uplink downlink #g #s.
+  (GatewayCommit( sensor_nonce, transcript, uplink, downlink ) @ #g) ∧
+  (SensorCommit( sensor_nonce, transcript, uplink, downlink ) @ #s)
+ ∧
+  #g < #s"
+*/
+simplify
+solve( StGatewayWaitM3( sensor_nonce, pk(x), transcript, uplink, downlink
+       ) ▶₀ #g )
+  case GatewayReceiveM1SendM2
+  solve( StSensorWaitM4( sensor_nonce,
+                         h(<'join', 
+                            <'M1', <'certificate', 'sensor-01', pk(x)>, 
+                             sign(<'certificate', 'sensor-01', pk(x)>, ~pa_sk), sensor_nonce, 
+                             'suite-0001'>, 
+                            ~gateway_nonce, 'suite-0001'>),
+                         ~uplink, ~downlink
+         ) ▶₀ #s )
+    case SensorReceiveM2SendM3_case_1
+    solve( !KU( sign(<'certificate', 'gateway-01', pk(x)>, ~pa_sk)
+           ) @ #vk.30 )
+      case GatewayReceiveM1SendM2
+      solve( SensorAdmission( <'certificate', 'sensor-01', pk(~sensor_sk)>
+             ) ▶₂ #vr )
+        case Setup
+        solve( GatewayAdmission( <'certificate', 'gateway-01', pk(~gateway_sk)>
+               ) ▶₂ #vr.2 )
+          case Setup
+          solve( !KU( ~gateway_nonce ) @ #vk.32 )
+            case GatewayReceiveM1SendM2
+            solve( !KU( ~sensor_nonce ) @ #vk.25 )
+              case SensorSendM1
+              solve( !KU( sign(h(<'confirm', 
+                                  h(<'join', 
+                                     <'M1', <'certificate', 'sensor-01', pk(~sensor_sk)>, 
+                                      sign(<'certificate', 'sensor-01', pk(~sensor_sk)>, ~pa_sk), 
+                                      ~sensor_nonce, 'suite-0001'>, 
+                                     ~gateway_nonce, 'suite-0001'>)
+                                 >),
+                               ~sensor_sk)
+                     ) @ #vk.10 )
+                case SensorReceiveM2SendM3
+                solve( !KU( sign(<'certificate', 'sensor-01', pk(~sensor_sk)>, ~pa_sk)
+                       ) @ #vk.26 )
+                  case SensorSendM1
+                  solve( !KU( sign(h(<'join', 
+                                      <'M1', <'certificate', 'sensor-01', pk(~sensor_sk)>, 
+                                       sign(<'certificate', 'sensor-01', pk(~sensor_sk)>, ~pa_sk), 
+                                       ~sensor_nonce, 'suite-0001'>, 
+                                      ~gateway_nonce, 'suite-0001'>),
+                                   ~gateway_sk)
+                         ) @ #vk.34 )
+                    case GatewayReceiveM1SendM2
+                    solve( !KU( senc(<'sensor-finished', 
+                                      h(<'join', 
+                                         <'M1', <'certificate', 'sensor-01', pk(~sensor_sk)>, 
+                                          sign(<'certificate', 'sensor-01', pk(~sensor_sk)>, ~pa_sk), 
+                                          ~sensor_nonce, 'suite-0001'>, 
+                                         ~gateway_nonce, 'suite-0001'>)
+                                     >,
+                                     ~uplink)
+                           ) @ #vk.17 )
+                      case SensorReceiveM2SendM3
+                      solve( !KU( senc(<'roster-confirmed', 
+                                        h(<'join', 
+                                           <'M1', <'certificate', 'sensor-01', pk(~sensor_sk)>, 
+                                            sign(<'certificate', 'sensor-01', pk(~sensor_sk)>, ~pa_sk), 
+                                            ~sensor_nonce, 'suite-0001'>, 
+                                           ~gateway_nonce, 'suite-0001'>)
+                                       >,
+                                       ~downlink)
+                             ) @ #vk.22 )
+                        case GatewayReceiveM3SendM4
+                        solve( !KU( pk(~sensor_sk) ) @ #vk.29 )
+                          case SensorSendM1
+                          solve( !KU( pk(~gateway_sk) ) @ #vk.34 )
+                            case GatewayReceiveM1SendM2
+                            solve( !KU( senc(<'gateway-finished', 
+                                              h(<'join', 
+                                                 <'M1', <'certificate', 'sensor-01', pk(~sensor_sk)>, 
+                                                  sign(<'certificate', 'sensor-01', pk(~sensor_sk)>, ~pa_sk), 
+                                                  ~sensor_nonce, 'suite-0001'>, 
+                                                 ~gateway_nonce, 'suite-0001'>)
+                                             >,
+                                             ~downlink)
+                                   ) @ #vk.35 )
+                              case GatewayReceiveM1SendM2
+                              SOLVED // trace found
+                            qed
+                          qed
+                        qed
+                      qed
+                    qed
+                  qed
+                qed
+              qed
+            qed
+          qed
+        qed
+      qed
+    qed
+  qed
+qed
+
+lemma gateway_replay_rejection_is_executable:
+  exists-trace
+  "∃ sensor_nonce transcript uplink downlink #g #r.
+    ((GatewayCommit( sensor_nonce, transcript, uplink, downlink ) @ #g) ∧
+     (GatewayReplayRejected( sensor_nonce, transcript ) @ #r)) ∧
+    (#g < #r)"
+/*
+guarded formula characterizing all satisfying traces:
+"∃ sensor_nonce transcript uplink downlink #g #r.
+  (GatewayCommit( sensor_nonce, transcript, uplink, downlink ) @ #g) ∧
+  (GatewayReplayRejected( sensor_nonce, transcript ) @ #r)
+ ∧
+  #g < #r"
+*/
+simplify
+solve( StGatewayWaitM3( sensor_nonce, pk(x), transcript, uplink, downlink
+       ) ▶₀ #g )
+  case GatewayReceiveM1SendM2
+  solve( !ConsumedGatewayM3( sensor_nonce,
+                             h(<'join', 
+                                <'M1', <'certificate', 'sensor-01', pk(x)>, 
+                                 sign(<'certificate', 'sensor-01', pk(x)>, ~pa_sk), sensor_nonce, 
+                                 'suite-0001'>, 
+                                ~gateway_nonce, 'suite-0001'>),
+                             m3
+         ) ▶₀ #r )
+    case GatewayReceiveM3SendM4
+    solve( GatewayReplayPermit( ) ▶₁ #r )
+      case Setup
+      solve( !KU( sign(h(<'confirm', 
+                          h(<'join', 
+                             <'M1', <'certificate', 'sensor-01', pk(x)>, 
+                              sign(<'certificate', 'sensor-01', pk(x)>, ~pa_sk), sensor_nonce, 
+                              'suite-0001'>, 
+                             ~gateway_nonce, 'suite-0001'>)
+                         >),
+                       x)
+             ) @ #vk.3 )
+        case SensorReceiveM2SendM3_case_1
+        solve( !KU( sign(<'certificate', 'gateway-01', pk(x)>, ~pa_sk)
+               ) @ #vk.27 )
+          case GatewayReceiveM1SendM2
+          solve( SensorAdmission( <'certificate', 'sensor-01', pk(~sensor_sk)>
+                 ) ▶₂ #vr )
+            case Setup
+            solve( GatewayAdmission( <'certificate', 'gateway-01', pk(~gateway_sk)>
+                   ) ▶₂ #vr.2 )
+              case Setup
+              solve( !KU( ~gateway_nonce ) @ #vk.29 )
+                case GatewayReceiveM1SendM2
+                solve( !KU( ~sensor_nonce ) @ #vk.22 )
+                  case SensorSendM1
+                  solve( !KU( sign(<'certificate', 'sensor-01', pk(~sensor_sk)>, ~pa_sk)
+                         ) @ #vk.22 )
+                    case SensorSendM1
+                    solve( !KU( sign(h(<'join', 
+                                        <'M1', <'certificate', 'sensor-01', pk(~sensor_sk)>, 
+                                         sign(<'certificate', 'sensor-01', pk(~sensor_sk)>, ~pa_sk), 
+                                         ~sensor_nonce, 'suite-0001'>, 
+                                        ~gateway_nonce, 'suite-0001'>),
+                                     ~gateway_sk)
+                           ) @ #vk.31 )
+                      case GatewayReceiveM1SendM2
+                      solve( !KU( senc(<'sensor-finished', 
+                                        h(<'join', 
+                                           <'M1', <'certificate', 'sensor-01', pk(~sensor_sk)>, 
+                                            sign(<'certificate', 'sensor-01', pk(~sensor_sk)>, ~pa_sk), 
+                                            ~sensor_nonce, 'suite-0001'>, 
+                                           ~gateway_nonce, 'suite-0001'>)
+                                       >,
+                                       ~uplink)
+                             ) @ #vk.17 )
+                        case SensorReceiveM2SendM3
+                        solve( !KU( pk(~sensor_sk) ) @ #vk.26 )
+                          case SensorSendM1
+                          solve( !KU( pk(~gateway_sk) ) @ #vk.31 )
+                            case GatewayReceiveM1SendM2
+                            solve( !KU( senc(<'gateway-finished', 
+                                              h(<'join', 
+                                                 <'M1', <'certificate', 'sensor-01', pk(~sensor_sk)>, 
+                                                  sign(<'certificate', 'sensor-01', pk(~sensor_sk)>, ~pa_sk), 
+                                                  ~sensor_nonce, 'suite-0001'>, 
+                                                 ~gateway_nonce, 'suite-0001'>)
+                                             >,
+                                             ~downlink)
+                                   ) @ #vk.32 )
+                              case GatewayReceiveM1SendM2
+                              SOLVED // trace found
+                            qed
+                          qed
+                        qed
+                      qed
+                    qed
+                  qed
+                qed
+              qed
+            qed
+          qed
+        qed
+      qed
+    qed
+  qed
+qed
+
+lemma sensor_replay_rejection_is_executable:
+  exists-trace
+  "∃ sensor_nonce transcript uplink downlink #s #r.
+    ((SensorCommit( sensor_nonce, transcript, uplink, downlink ) @ #s) ∧
+     (SensorReplayRejected( sensor_nonce, transcript ) @ #r)) ∧
+    (#s < #r)"
+/*
+guarded formula characterizing all satisfying traces:
+"∃ sensor_nonce transcript uplink downlink #s #r.
+  (SensorCommit( sensor_nonce, transcript, uplink, downlink ) @ #s) ∧
+  (SensorReplayRejected( sensor_nonce, transcript ) @ #r)
+ ∧
+  #s < #r"
+*/
+simplify
+solve( StSensorWaitM4( sensor_nonce, transcript, uplink, downlink
+       ) ▶₀ #s )
+  case SensorReceiveM2SendM3_case_1
+  solve( !ConsumedSensorM4( ~sensor_nonce,
+                            h(<'join', 
+                               <'M1', <'certificate', 'sensor-01', pk(~sensor_sk)>, 
+                                sign(<'certificate', 'sensor-01', pk(~sensor_sk)>, ~pa_sk), 
+                                ~sensor_nonce, 'suite-0001'>, 
+                               ~gateway_nonce, 'suite-0001'>),
+                            m4
+         ) ▶₀ #r )
+    case SensorReceiveM4Commit
+    solve( SensorReplayPermit( ) ▶₁ #r )
+      case Setup
+      solve( !KU( sign(<'certificate', 'gateway-01', pk(x)>, ~pa_sk)
+             ) @ #vk.15 )
+        case GatewayReceiveM1SendM2
+        solve( !KU( senc(<'roster-confirmed', 
+                          h(<'join', 
+                             <'M1', <'certificate', 'sensor-01', pk(~sensor_sk)>, 
+                              sign(<'certificate', 'sensor-01', pk(~sensor_sk)>, ~pa_sk), 
+                              ~sensor_nonce, 'suite-0001'>, 
+                             ~gateway_nonce, 'suite-0001'>)
+                         >,
+                         ~downlink)
+               ) @ #vk.3 )
+          case GatewayReceiveM3SendM4
+          solve( GatewayAdmission( <'certificate', 'gateway-01', pk(~gateway_sk)>
+                 ) ▶₂ #vr )
+            case Setup
+            solve( SensorAdmission( <'certificate', 'sensor-01', pk(~sensor_sk)>
+                   ) ▶₂ #vr.3 )
+              case Setup
+              solve( !KU( ~gateway_nonce ) @ #vk.17 )
+                case GatewayReceiveM1SendM2
+                solve( !KU( ~sensor_nonce ) @ #vk.30 )
+                  case SensorSendM1
+                  solve( !KU( sign(h(<'join', 
+                                      <'M1', <'certificate', 'sensor-01', pk(~sensor_sk)>, 
+                                       sign(<'certificate', 'sensor-01', pk(~sensor_sk)>, ~pa_sk), 
+                                       ~sensor_nonce, 'suite-0001'>, 
+                                      ~gateway_nonce, 'suite-0001'>),
+                                   ~gateway_sk)
+                         ) @ #vk.24 )
+                    case GatewayReceiveM1SendM2
+                    solve( !KU( sign(<'certificate', 'sensor-01', pk(~sensor_sk)>, ~pa_sk)
+                           ) @ #vk.30 )
+                      case SensorSendM1
+                      solve( !KU( sign(h(<'confirm', 
+                                          h(<'join', 
+                                             <'M1', <'certificate', 'sensor-01', pk(~sensor_sk)>, 
+                                              sign(<'certificate', 'sensor-01', pk(~sensor_sk)>, ~pa_sk), 
+                                              ~sensor_nonce, 'suite-0001'>, 
+                                             ~gateway_nonce, 'suite-0001'>)
+                                         >),
+                                       ~sensor_sk)
+                             ) @ #vk.34 )
+                        case SensorReceiveM2SendM3
+                        solve( !KU( pk(~gateway_sk) ) @ #vk.25 )
+                          case GatewayReceiveM1SendM2
+                          solve( !KU( senc(<'gateway-finished', 
+                                            h(<'join', 
+                                               <'M1', <'certificate', 'sensor-01', pk(~sensor_sk)>, 
+                                                sign(<'certificate', 'sensor-01', pk(~sensor_sk)>, ~pa_sk), 
+                                                ~sensor_nonce, 'suite-0001'>, 
+                                               ~gateway_nonce, 'suite-0001'>)
+                                           >,
+                                           ~downlink)
+                                 ) @ #vk.29 )
+                            case GatewayReceiveM1SendM2
+                            solve( !KU( pk(~sensor_sk) ) @ #vk.33 )
+                              case SensorSendM1
+                              solve( !KU( senc(<'sensor-finished', 
+                                                h(<'join', 
+                                                   <'M1', <'certificate', 'sensor-01', pk(~sensor_sk)>, 
+                                                    sign(<'certificate', 'sensor-01', pk(~sensor_sk)>,
+                                                         ~pa_sk), 
+                                                    ~sensor_nonce, 'suite-0001'>, 
+                                                   ~gateway_nonce, 'suite-0001'>)
+                                               >,
+                                               ~uplink)
+                                     ) @ #vk.35 )
+                                case SensorReceiveM2SendM3
+                                SOLVED // trace found
+                              qed
+                            qed
+                          qed
+                        qed
+                      qed
+                    qed
+                  qed
+                qed
+              qed
+            qed
+          qed
+        qed
+      qed
+    qed
+  qed
+qed
+
+lemma request_downgrade_rejection_is_executable:
+  exists-trace
+  "∃ sensor_nonce suite #i.
+    RequestDowngradeRejected( sensor_nonce, suite ) @ #i"
+/*
+guarded formula characterizing all satisfying traces:
+"∃ sensor_nonce suite #i.
+  (RequestDowngradeRejected( sensor_nonce, suite ) @ #i)"
+*/
+simplify
+solve( !PaPublicKey( pk(x) ) ▶₀ #i )
+  case Setup
+  solve( RequestDowngradePermit( ) ▶₁ #i )
+    case Setup
+    solve( !KU( sign(<'certificate', 'sensor-01', sensor_pk>, ~pa_sk)
+           ) @ #vk.9 )
+      case SensorSendM1
+      solve( !KU( pk(~sensor_sk) ) @ #vk.8 )
+        case SensorSendM1
+        SOLVED // trace found
+      qed
+    qed
+  qed
+qed
+
+lemma response_downgrade_rejection_is_executable:
+  exists-trace
+  "∃ sensor_nonce suite #i.
+    ResponseDowngradeRejected( sensor_nonce, suite ) @ #i"
+/*
+guarded formula characterizing all satisfying traces:
+"∃ sensor_nonce suite #i.
+  (ResponseDowngradeRejected( sensor_nonce, suite ) @ #i)"
+*/
+simplify
+solve( ResponseDowngradePermit( ) ▶₁ #i )
+  case Setup
+  solve( StSensorWaitM2( sensor_nonce, sensor_sk, m1 ) ▶₀ #i )
+    case SensorSendM1
+    SOLVED // trace found
+  qed
+qed
+
+lemma sensor_revocation_rejection_is_executable:
+  exists-trace
+  "∃ sensor_nonce #r #j.
+    ((SensorCredentialRevoked( 'sensor-01' ) @ #r) ∧
+     (RevokedSensorRejected( sensor_nonce ) @ #j)) ∧
+    (#r < #j)"
+/*
+guarded formula characterizing all satisfying traces:
+"∃ sensor_nonce #r #j.
+  (SensorCredentialRevoked( 'sensor-01' ) @ #r) ∧
+  (RevokedSensorRejected( sensor_nonce ) @ #j)
+ ∧
+  #r < #j"
+*/
+simplify
+solve( SensorAdmission( sensor_cert ) ▶₀ #r )
+  case Setup
+  solve( !PaPublicKey( pk(x) ) ▶₀ #j )
+    case Setup
+    solve( !SensorRevoked( <'certificate', 'sensor-01', sensor_pk> ) ▶₁ #j )
+      case RevokeSensorCredential_case_1
+      solve( RevokedSensorRejectPermit( ) ▶₂ #j )
+        case Setup
+        solve( !KU( sign(<'certificate', 'sensor-01', pk(~sensor_sk)>, ~pa_sk)
+               ) @ #vk.9 )
+          case SensorSendM1
+          solve( !KU( pk(~sensor_sk) ) @ #vk.8 )
+            case SensorSendM1
+            SOLVED // trace found
+          qed
+        qed
+      qed
+    qed
+  qed
+qed
+
+lemma gateway_revocation_rejection_is_executable:
+  exists-trace
+  "∃ sensor_nonce #r #j.
+    ((GatewayCredentialRevoked( 'gateway-01' ) @ #r) ∧
+     (RevokedGatewayRejected( sensor_nonce ) @ #j)) ∧
+    (#r < #j)"
+/*
+guarded formula characterizing all satisfying traces:
+"∃ sensor_nonce #r #j.
+  (GatewayCredentialRevoked( 'gateway-01' ) @ #r) ∧
+  (RevokedGatewayRejected( sensor_nonce ) @ #j)
+ ∧
+  #r < #j"
+*/
+simplify
+solve( GatewayAdmission( gateway_cert ) ▶₀ #r )
+  case Setup
+  solve( RevokedGatewayRejectPermit( ) ▶₂ #j )
+    case Setup
+    solve( !GatewayRevoked( <'certificate', 'gateway-01', gateway_pk>
+           ) ▶₀ #j )
+      case RevokeGatewayCredential_case_1
+      solve( StSensorWaitM2( sensor_nonce, sensor_sk, m1 ) ▶₁ #j )
+        case RejectResponseDowngrade
+        solve( StSensorWaitM2( sensor_nonce, sensor_sk, m1 ) ▶₀ #vr.1 )
+          case SensorSendM1
+          solve( !KU( pk(~gateway_sk) ) @ #vk.8 )
+            case Setup
+            SOLVED // trace found
+          qed
+        qed
+      qed
+    qed
+  qed
+qed
+
+lemma gateway_accepts_only_normative_suite:
+  all-traces
+  "∀ sensor_nonce suite #i.
+    (GatewayAcceptedSuite( sensor_nonce, suite ) @ #i) ⇒
+    (suite = 'suite-0001')"
+/*
+guarded formula characterizing all counter-examples:
+"∃ sensor_nonce suite #i.
+  (GatewayAcceptedSuite( sensor_nonce, suite ) @ #i)
+ ∧
+  ¬(suite = 'suite-0001')"
+*/
+simplify
+by contradiction /* from formulas */
+
+lemma sensor_accepts_only_normative_suite:
+  all-traces
+  "∀ sensor_nonce suite #i.
+    (SensorAcceptedSuite( sensor_nonce, suite ) @ #i) ⇒
+    (suite = 'suite-0001')"
+/*
+guarded formula characterizing all counter-examples:
+"∃ sensor_nonce suite #i.
+  (SensorAcceptedSuite( sensor_nonce, suite ) @ #i)
+ ∧
+  ¬(suite = 'suite-0001')"
+*/
+simplify
+by contradiction /* from formulas */
+
+lemma gateway_commit_is_injective:
+  all-traces
+  "∀ sensor_nonce transcript uplink downlink #i #j.
+    ((GatewayCommit( sensor_nonce, transcript, uplink, downlink ) @ #i) ∧
+     (GatewayCommit( sensor_nonce, transcript, uplink, downlink ) @ #j)) ⇒
+    (#i = #j)"
+/*
+guarded formula characterizing all counter-examples:
+"∃ sensor_nonce transcript uplink downlink #i #j.
+  (GatewayCommit( sensor_nonce, transcript, uplink, downlink ) @ #i) ∧
+  (GatewayCommit( sensor_nonce, transcript, uplink, downlink ) @ #j)
+ ∧
+  ¬(#i = #j)"
+*/
+simplify
+solve( (#i < #j)  ∥ (#j < #i) )
+  case case_1
+  solve( StGatewayWaitM3( sensor_nonce, pk(x), transcript, uplink, downlink
+         ) ▶₀ #i )
+    case GatewayReceiveM1SendM2
+    solve( StGatewayWaitM3( sensor_nonce, pk(x.1),
+                            h(<'join', 
+                               <'M1', <'certificate', 'sensor-01', pk(x)>, 
+                                sign(<'certificate', 'sensor-01', pk(x)>, ~pa_sk), sensor_nonce, 
+                                'suite-0001'>, 
+                               ~gateway_nonce, 'suite-0001'>),
+                            ~uplink, ~downlink
+           ) ▶₀ #j )
+      case GatewayReceiveM1SendM2
+      by contradiction /* cyclic */
+    qed
+  qed
+next
+  case case_2
+  solve( StGatewayWaitM3( sensor_nonce, pk(x), transcript, uplink, downlink
+         ) ▶₀ #i )
+    case GatewayReceiveM1SendM2
+    solve( StGatewayWaitM3( sensor_nonce, pk(x.1),
+                            h(<'join', 
+                               <'M1', <'certificate', 'sensor-01', pk(x)>, 
+                                sign(<'certificate', 'sensor-01', pk(x)>, ~pa_sk), sensor_nonce, 
+                                'suite-0001'>, 
+                               ~gateway_nonce, 'suite-0001'>),
+                            ~uplink, ~downlink
+           ) ▶₀ #j )
+      case GatewayReceiveM1SendM2
+      by contradiction /* cyclic */
+    qed
+  qed
+qed
+
+lemma sensor_commit_is_injective:
+  all-traces
+  "∀ sensor_nonce transcript uplink downlink #i #j.
+    ((SensorCommit( sensor_nonce, transcript, uplink, downlink ) @ #i) ∧
+     (SensorCommit( sensor_nonce, transcript, uplink, downlink ) @ #j)) ⇒
+    (#i = #j)"
+/*
+guarded formula characterizing all counter-examples:
+"∃ sensor_nonce transcript uplink downlink #i #j.
+  (SensorCommit( sensor_nonce, transcript, uplink, downlink ) @ #i) ∧
+  (SensorCommit( sensor_nonce, transcript, uplink, downlink ) @ #j)
+ ∧
+  ¬(#i = #j)"
+*/
+simplify
+solve( (#i < #j)  ∥ (#j < #i) )
+  case case_1
+  solve( StSensorWaitM4( sensor_nonce, transcript, uplink, downlink
+         ) ▶₀ #i )
+    case SensorReceiveM2SendM3_case_1
+    solve( StSensorWaitM4( ~sensor_nonce,
+                           h(<'join', 
+                              <'M1', <'certificate', 'sensor-01', pk(~sensor_sk)>, 
+                               sign(<'certificate', 'sensor-01', pk(~sensor_sk)>, ~pa_sk), 
+                               ~sensor_nonce, 'suite-0001'>, 
+                              ~gateway_nonce, 'suite-0001'>),
+                           ~uplink, ~downlink
+           ) ▶₀ #j )
+      case SensorReceiveM2SendM3
+      by contradiction /* cyclic */
+    qed
+  next
+    case SensorReceiveM2SendM3_case_2
+    solve( StSensorWaitM4( sensor_nonce,
+                           h(<'join', 
+                              <'M1', <'certificate', 'sensor-01', sensor_pk>, 
+                               sign(<'certificate', 'sensor-01', sensor_pk>, ~pa_sk), sensor_nonce.1, 
+                               'suite-0001'>, 
+                              ~gateway_nonce, 'suite-0001'>),
+                           ~uplink, ~downlink
+           ) ▶₀ #j )
+      case SensorReceiveM2SendM3
+      by contradiction /* cyclic */
+    qed
+  next
+    case SensorReceiveM2SendM3_case_3
+    solve( StSensorWaitM4( sensor_nonce,
+                           h(<'join', 
+                              <'M1', <'certificate', 'sensor-01', sensor_pk>, 
+                               sign(<'certificate', 'sensor-01', sensor_pk>, ~pa_sk), sensor_nonce.1, 
+                               'suite-0001'>, 
+                              ~gateway_nonce, 'suite-0001'>),
+                           ~uplink, ~downlink
+           ) ▶₀ #j )
+      case SensorReceiveM2SendM3
+      by contradiction /* cyclic */
+    qed
+  qed
+next
+  case case_2
+  solve( StSensorWaitM4( sensor_nonce, transcript, uplink, downlink
+         ) ▶₀ #i )
+    case SensorReceiveM2SendM3_case_1
+    solve( StSensorWaitM4( ~sensor_nonce,
+                           h(<'join', 
+                              <'M1', <'certificate', 'sensor-01', pk(~sensor_sk)>, 
+                               sign(<'certificate', 'sensor-01', pk(~sensor_sk)>, ~pa_sk), 
+                               ~sensor_nonce, 'suite-0001'>, 
+                              ~gateway_nonce, 'suite-0001'>),
+                           ~uplink, ~downlink
+           ) ▶₀ #j )
+      case SensorReceiveM2SendM3
+      by contradiction /* cyclic */
+    qed
+  next
+    case SensorReceiveM2SendM3_case_2
+    solve( StSensorWaitM4( sensor_nonce,
+                           h(<'join', 
+                              <'M1', <'certificate', 'sensor-01', sensor_pk>, 
+                               sign(<'certificate', 'sensor-01', sensor_pk>, ~pa_sk), sensor_nonce.1, 
+                               'suite-0001'>, 
+                              ~gateway_nonce, 'suite-0001'>),
+                           ~uplink, ~downlink
+           ) ▶₀ #j )
+      case SensorReceiveM2SendM3
+      by contradiction /* cyclic */
+    qed
+  next
+    case SensorReceiveM2SendM3_case_3
+    solve( StSensorWaitM4( sensor_nonce,
+                           h(<'join', 
+                              <'M1', <'certificate', 'sensor-01', sensor_pk>, 
+                               sign(<'certificate', 'sensor-01', sensor_pk>, ~pa_sk), sensor_nonce.1, 
+                               'suite-0001'>, 
+                              ~gateway_nonce, 'suite-0001'>),
+                           ~uplink, ~downlink
+           ) ▶₀ #j )
+      case SensorReceiveM2SendM3
+      by contradiction /* cyclic */
+    qed
+  qed
+qed
+
+lemma revoked_sensor_cannot_be_accepted_after_revocation:
+  all-traces
+  "∀ sensor_nonce transcript uplink downlink #r #a.
+    ((SensorCredentialRevoked( 'sensor-01' ) @ #r) ∧
+     (GatewaySentM2( sensor_nonce, transcript, uplink, downlink ) @ #a)) ⇒
+    (#a < #r)"
+/*
+guarded formula characterizing all counter-examples:
+"∃ sensor_nonce transcript uplink downlink #r #a.
+  (SensorCredentialRevoked( 'sensor-01' ) @ #r) ∧
+  (GatewaySentM2( sensor_nonce, transcript, uplink, downlink ) @ #a)
+ ∧
+  ¬(#a < #r)"
+*/
+simplify
+solve( SensorAdmission( sensor_cert ) ▶₀ #r )
+  case GatewayReceiveM1SendM2
+  solve( !PaPublicKey( pk(x) ) ▶₀ #a )
+    case Setup
+    solve( !GatewayCredential( gateway_sk, gateway_cert, gateway_cert_sig
+           ) ▶₁ #a )
+      case Setup
+      solve( GatewayAcceptPermit( ) ▶₃ #a )
+        case Setup
+        by contradiction /* cyclic */
+      qed
+    qed
+  qed
+next
+  case Setup
+  solve( !PaPublicKey( pk(x) ) ▶₀ #a )
+    case Setup
+    solve( !GatewayCredential( gateway_sk, gateway_cert, gateway_cert_sig
+           ) ▶₁ #a )
+      case Setup
+      solve( GatewayAcceptPermit( ) ▶₃ #a )
+        case Setup
+        solve( !KU( sign(<'certificate', 'sensor-01', sensor_pk>, ~pa_sk)
+               ) @ #vk.9 )
+          case SensorSendM1
+          solve( SensorAdmission( <'certificate', 'sensor-01', pk(~sensor_sk)>
+                 ) ▶₂ #a )
+            case GatewayReceiveM1SendM2
+            by contradiction /* cyclic */
+          qed
+        next
+          case Setup
+          solve( SensorAdmission( <'certificate', 'sensor-01', pk(~sensor_sk)>
+                 ) ▶₂ #a )
+            case GatewayReceiveM1SendM2
+            by contradiction /* cyclic */
+          qed
+        next
+          case c_sign
+          by solve( !KU( ~pa_sk ) @ #vk.13 )
+        qed
+      qed
+    qed
+  qed
+qed
+
+lemma revoked_gateway_cannot_be_accepted_after_revocation:
+  all-traces
+  "∀ sensor_nonce transcript uplink downlink m3 #r #a.
+    ((GatewayCredentialRevoked( 'gateway-01' ) @ #r) ∧
+     (SensorSentM3( sensor_nonce, transcript, uplink, downlink, m3 ) @ #a)) ⇒
+    (#a < #r)"
+/*
+guarded formula characterizing all counter-examples:
+"∃ sensor_nonce transcript uplink downlink m3 #r #a.
+  (GatewayCredentialRevoked( 'gateway-01' ) @ #r) ∧
+  (SensorSentM3( sensor_nonce, transcript, uplink, downlink, m3 ) @ #a)
+ ∧
+  ¬(#a < #r)"
+*/
+simplify
+solve( GatewayAdmission( gateway_cert ) ▶₀ #r )
+  case SensorReceiveM2SendM3_case_1
+  solve( !PaPublicKey( pk(x) ) ▶₀ #a )
+    case Setup
+    solve( StSensorWaitM2( sensor_nonce, sensor_sk, m1 ) ▶₁ #a )
+      case RejectResponseDowngrade
+      by solve( DerivedKeysForSensor( h(<'join', m1, gateway_nonce, 
+                                         'suite-0001'>),
+                                      uplink, downlink
+                ) ▶₄ #a )
+    next
+      case RejectRevokedGatewayM2
+      by solve( DerivedKeysForSensor( h(<'join', m1, gateway_nonce, 
+                                         'suite-0001'>),
+                                      uplink, downlink
+                ) ▶₄ #a )
+    next
+      case SensorSendM1
+      by contradiction /* cyclic */
+    qed
+  qed
+next
+  case SensorReceiveM2SendM3_case_2
+  solve( !PaPublicKey( pk(x) ) ▶₀ #a )
+    case Setup
+    solve( StSensorWaitM2( sensor_nonce, sensor_sk, m1 ) ▶₁ #a )
+      case RejectResponseDowngrade
+      by contradiction /* cyclic */
+    next
+      case RejectRevokedGatewayM2
+      by solve( DerivedKeysForSensor( h(<'join', m1, gateway_nonce, 
+                                         'suite-0001'>),
+                                      uplink, downlink
+                ) ▶₄ #a )
+    next
+      case SensorSendM1
+      by solve( DerivedKeysForSensor( h(<'join', 
+                                         <'M1', <'certificate', 'sensor-01', pk(~sensor_sk)>, 
+                                          sign(<'certificate', 'sensor-01', pk(~sensor_sk)>, ~pa_sk), 
+                                          ~sensor_nonce, 'suite-0001'>, 
+                                         gateway_nonce, 'suite-0001'>),
+                                      uplink, downlink
+                ) ▶₄ #a )
+    qed
+  qed
+next
+  case SensorReceiveM2SendM3_case_3
+  solve( !PaPublicKey( pk(x) ) ▶₀ #a )
+    case Setup
+    solve( StSensorWaitM2( sensor_nonce, sensor_sk, m1 ) ▶₁ #a )
+      case RejectResponseDowngrade
+      by solve( DerivedKeysForSensor( h(<'join', m1, gateway_nonce, 
+                                         'suite-0001'>),
+                                      uplink, downlink
+                ) ▶₄ #a )
+    next
+      case RejectRevokedGatewayM2
+      by contradiction /* cyclic */
+    next
+      case SensorSendM1
+      by solve( DerivedKeysForSensor( h(<'join', 
+                                         <'M1', <'certificate', 'sensor-01', pk(~sensor_sk)>, 
+                                          sign(<'certificate', 'sensor-01', pk(~sensor_sk)>, ~pa_sk), 
+                                          ~sensor_nonce, 'suite-0001'>, 
+                                         gateway_nonce, 'suite-0001'>),
+                                      uplink, downlink
+                ) ▶₄ #a )
+    qed
+  qed
+next
+  case Setup
+  solve( !PaPublicKey( pk(x) ) ▶₀ #a )
+    case Setup
+    solve( StSensorWaitM2( sensor_nonce, sensor_sk, m1 ) ▶₁ #a )
+      case RejectResponseDowngrade
+      solve( DerivedKeysForSensor( h(<'join', m1, gateway_nonce, 'suite-0001'
+                                     >),
+                                   uplink, downlink
+             ) ▶₄ #a )
+        case GatewayReceiveM1SendM2
+        solve( !KU( sign(<'certificate', 'gateway-01', pk(x)>, ~pa_sk)
+               ) @ #vk.11 )
+          case GatewayReceiveM1SendM2
+          solve( !KU( sign(<'certificate', 'sensor-01', sensor_pk>, ~pa_sk)
+                 ) @ #vk.38 )
+            case SensorSendM1
+            solve( GatewayAdmission( <'certificate', 'gateway-01', pk(~gateway_sk)>
+                   ) ▶₂ #a )
+              case SensorReceiveM2SendM3
+              by contradiction /* cyclic */
+            qed
+          next
+            case Setup
+            solve( GatewayAdmission( <'certificate', 'gateway-01', pk(~gateway_sk)>
+                   ) ▶₂ #a )
+              case SensorReceiveM2SendM3
+              by contradiction /* cyclic */
+            qed
+          next
+            case c_sign
+            by solve( !KU( ~pa_sk ) @ #vk.40 )
+          qed
+        next
+          case Setup
+          solve( !KU( sign(<'certificate', 'sensor-01', sensor_pk>, ~pa_sk)
+                 ) @ #vk.38 )
+            case SensorSendM1
+            solve( GatewayAdmission( <'certificate', 'gateway-01', pk(~gateway_sk)>
+                   ) ▶₂ #a )
+              case SensorReceiveM2SendM3
+              by contradiction /* cyclic */
+            qed
+          next
+            case Setup
+            solve( GatewayAdmission( <'certificate', 'gateway-01', pk(~gateway_sk)>
+                   ) ▶₂ #a )
+              case SensorReceiveM2SendM3
+              by contradiction /* cyclic */
+            qed
+          next
+            case c_sign
+            by solve( !KU( ~pa_sk ) @ #vk.40 )
+          qed
+        next
+          case c_sign
+          by solve( !KU( ~pa_sk ) @ #vk.40 )
+        qed
+      qed
+    next
+      case RejectRevokedGatewayM2
+      solve( DerivedKeysForSensor( h(<'join', m1, gateway_nonce, 'suite-0001'
+                                     >),
+                                   uplink, downlink
+             ) ▶₄ #a )
+        case GatewayReceiveM1SendM2
+        solve( !KU( sign(<'certificate', 'gateway-01', pk(x)>, ~pa_sk)
+               ) @ #vk.14 )
+          case GatewayReceiveM1SendM2
+          solve( !KU( sign(<'certificate', 'sensor-01', sensor_pk>, ~pa_sk)
+                 ) @ #vk.40 )
+            case SensorSendM1
+            solve( GatewayAdmission( <'certificate', 'gateway-01', pk(~gateway_sk)>
+                   ) ▶₂ #a )
+              case SensorReceiveM2SendM3
+              by contradiction /* cyclic */
+            qed
+          next
+            case Setup
+            solve( GatewayAdmission( <'certificate', 'gateway-01', pk(~gateway_sk)>
+                   ) ▶₂ #a )
+              case SensorReceiveM2SendM3
+              by contradiction /* cyclic */
+            qed
+          next
+            case c_sign
+            by solve( !KU( ~pa_sk ) @ #vk.42 )
+          qed
+        next
+          case Setup
+          solve( !KU( sign(<'certificate', 'sensor-01', sensor_pk>, ~pa_sk)
+                 ) @ #vk.40 )
+            case SensorSendM1
+            solve( GatewayAdmission( <'certificate', 'gateway-01', pk(~gateway_sk)>
+                   ) ▶₂ #a )
+              case SensorReceiveM2SendM3
+              by contradiction /* cyclic */
+            qed
+          next
+            case Setup
+            solve( GatewayAdmission( <'certificate', 'gateway-01', pk(~gateway_sk)>
+                   ) ▶₂ #a )
+              case SensorReceiveM2SendM3
+              by contradiction /* cyclic */
+            qed
+          next
+            case c_sign
+            by solve( !KU( ~pa_sk ) @ #vk.42 )
+          qed
+        next
+          case c_sign
+          by solve( !KU( ~pa_sk ) @ #vk.42 )
+        qed
+      qed
+    next
+      case SensorSendM1
+      solve( DerivedKeysForSensor( h(<'join', 
+                                      <'M1', <'certificate', 'sensor-01', pk(~sensor_sk)>, 
+                                       sign(<'certificate', 'sensor-01', pk(~sensor_sk)>, ~pa_sk), 
+                                       ~sensor_nonce, 'suite-0001'>, 
+                                      gateway_nonce, 'suite-0001'>),
+                                   uplink, downlink
+             ) ▶₄ #a )
+        case GatewayReceiveM1SendM2
+        solve( !KU( sign(<'certificate', 'gateway-01', pk(x)>, ~pa_sk)
+               ) @ #vk.10 )
+          case GatewayReceiveM1SendM2
+          solve( GatewayAdmission( <'certificate', 'gateway-01', pk(~gateway_sk)>
+                 ) ▶₂ #a )
+            case SensorReceiveM2SendM3
+            by contradiction /* cyclic */
+          qed
+        next
+          case Setup
+          solve( GatewayAdmission( <'certificate', 'gateway-01', pk(~gateway_sk)>
+                 ) ▶₂ #a )
+            case SensorReceiveM2SendM3
+            by contradiction /* cyclic */
+          qed
+        next
+          case c_sign
+          by solve( !KU( ~pa_sk ) @ #vk.28 )
+        qed
+      qed
+    qed
+  qed
+qed
+
+/* All wellformedness checks were successful. */
+
+/*
+Generated from:
+Tamarin version 1.12.0
+Maude version 3.5.1
+Git revision: UNKNOWN, branch: UNKNOWN
+Compiled at: 2026-03-08 09:49:47.765662 UTC
+*/
+
+end
+
+==============================================================================
+summary of summaries:
+
+analyzed: security/model/garudanet_adversarial.spthy
+
+  processing time: 13.52s
+  
+  honest_join_is_executable (exists-trace): verified (17 steps)
+  gateway_replay_rejection_is_executable (exists-trace): verified (17 steps)
+  sensor_replay_rejection_is_executable (exists-trace): verified (18 steps)
+  request_downgrade_rejection_is_executable (exists-trace): verified (6 steps)
+  response_downgrade_rejection_is_executable (exists-trace): verified (4 steps)
+  sensor_revocation_rejection_is_executable (exists-trace): verified (8 steps)
+  gateway_revocation_rejection_is_executable (exists-trace): verified (8 steps)
+  gateway_accepts_only_normative_suite (all-traces): verified (2 steps)
+  sensor_accepts_only_normative_suite (all-traces): verified (2 steps)
+  gateway_commit_is_injective (all-traces): verified (8 steps)
+  sensor_commit_is_injective (all-traces): verified (16 steps)
+  revoked_sensor_cannot_be_accepted_after_revocation (all-traces): verified (15 steps)
+  revoked_gateway_cannot_be_accepted_after_revocation (all-traces): verified (56 steps)
+
+==============================================================================

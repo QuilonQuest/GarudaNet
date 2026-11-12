@@ -1,44 +1,49 @@
+   Compiling thiserror v2.0.18
+   Compiling serde_path_to_error v0.1.20
+   Compiling thiserror-impl v2.0.18
+     Running unittests src/lib.rs 
 test aggregation::tests::bandwidth_accounting_at_n32_t22 ... ok
-test aggregation::tests::missing_edge_fail_closed ... ok
-test aggregation::tests::masks_cancel_without_dropout ... ok
-test aggregation::tests::wrong_share_rejected_during_reconstruction ... ok
-test accumulator::tests::membership_witness_binds_node_and_commitment ... ok
-test aggregation::tests::dropout_orphan_mask_is_corrected ... ok
-test aggregation::tests::malicious_minority_rejected_by_commitment_check ... ok
 test accumulator::tests::adjacency_proof_verifies_non_membership ... ok
-test aggregation::tests::authenticated_r0_r3_share_round_completes_with_dropouts ... ok
-test config::tests::privacy_threshold_is_enforced ... ok
+test accumulator::tests::membership_witness_binds_node_and_commitment ... ok
+test aggregation::tests::malicious_minority_rejected_by_commitment_check ... ok
+test aggregation::tests::masks_cancel_without_dropout ... ok
+test aggregation::tests::missing_edge_fail_closed ... ok
+test aggregation::tests::dropout_orphan_mask_is_corrected ... ok
+test aggregation::tests::wrong_share_rejected_during_reconstruction ... ok
 test config::tests::normative_profile_is_valid ... ok
-test config::tests::quantization_clamps_untrusted_inputs ... ok
+test config::tests::privacy_threshold_is_enforced ... ok
+test aggregation::tests::authenticated_r0_r3_share_round_completes_with_dropouts ... ok
 test crypto::tests::ratchet_changes_key ... ok
-test frame::tests::replay_window_accepts_reordering_once ... ok
-test frame::tests::switching_epochs_does_not_reset_previous_epoch_replay_state ... ok
-test crypto::tests::aead_rejects_header_tampering ... ok
+test config::tests::quantization_clamps_untrusted_inputs ... ok
 test frame::tests::aead_fail_means_no_replay_commit ... ok
+test crypto::tests::aead_rejects_header_tampering ... ok
+test frame::tests::replay_window_accepts_reordering_once ... ok
 test fragment::tests::selective_repeat_accepts_out_of_order_fragments ... ok
+test frame::tests::switching_epochs_does_not_reset_previous_epoch_replay_state ... ok
 test frame::tests::unauthenticated_precheck_cannot_poison_replay_state ... ok
 test join::tests::make_before_break_keeps_active_key_until_commit ... ok
 test join::tests::revocation_and_role_are_enforced ... ok
-test join::tests::wire_messages_round_trip_and_downgrade_is_rejected ... ok
 test join::tests::transcript_binds_parameters_and_direction_separates_keys ... ok
 test persistence::tests::signed_update_manifest_enforces_signature_measurement_and_versions ... ok
+test join::tests::wire_messages_round_trip_and_downgrade_is_rejected ... ok
+test api::tests::health_and_overview_are_available ... ok
 test api::tests::transaction_requires_exactly_five_witnesses ... ok
 test api::tests::out_of_range_reading_is_rejected_before_crypto_work ... ok
-test api::tests::health_and_overview_are_available ... ok
 test pqc_join::tests::crypto_standard_provenance_is_packaged_with_the_binary ... ok
-test api::tests::network_scale_updates_backend_topology_with_bounded_capacity ... ok
 test pqc_join::tests::malformed_ml_kem_ciphertext_length_is_rejected ... ok
+test api::tests::network_scale_updates_backend_topology_with_bounded_capacity ... ok
 test protocol::tests::dropout_finalization_requires_every_orphaned_pairwise_mask ... ok
 test protocol::tests::epoch_fails_closed_below_threshold ... ok
-test research::tests::adaptive_policy_never_crosses_security_floor ... ok
 test protocol::tests::threshold_shares_finalize_and_gateway_rejects_replay ... ok
+test research::tests::adaptive_policy_never_crosses_security_floor ... ok
 test research::tests::compact_profile_is_canonical_and_protected ... ok
 test research::tests::range_proof_and_fragment_manifest_fail_closed ... ok
 test research::tests::ratchet_recovery_changes_keys_and_rejects_downgrade ... ok
+test persistence::tests::authenticated_chain_recovers_torn_tail_and_rejects_rewrite ... ok
 test research::tests::tvla_detects_large_synthetic_leakage ... ok
 test shamir::tests::any_threshold_subset_recovers_seed ... ok
-test persistence::tests::authenticated_chain_recovers_torn_tail_and_rejects_rewrite ... ok
 test persistence::tests::atomic_slots_reject_rollback_and_prove_boot_key_erasure ... ok
+test pqc_join::tests::cancelled_join_erases_ephemeral_ml_kem_key ... ok
 test pqc_join::tests::suite_downgrade_is_rejected_before_encapsulation ... ok
 test pqc_join::tests::complete_wire_join_authenticates_both_parties_and_confirms_keys ... ok
 test pqc_join::tests::corrupted_certificate_and_revoked_sensor_are_rejected ... ok
@@ -46,19 +51,29 @@ test pqc_join::tests::corrupted_ciphertext_and_confirmation_fail_closed ... ok
 test demo::tests::two_node_transaction_is_secure_and_releases_only_the_sum ... ok
 test api::tests::demo_endpoint_executes_real_transaction_and_records_history ... ok
 test demo::tests::five_witness_transaction_authenticates_every_sensor_and_releases_sum ... ok
-test research::tests::research_benchmark_covers_required_scale_matrix ... ok
 test api::tests::research_endpoint_runs_security_and_scale_matrix ... ok
-test result: ok. 50 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.88s
+test research::tests::research_benchmark_covers_required_scale_matrix ... ok
+test result: ok. 51 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.92s
+     Running unittests src/main.rs 
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running unittests src/bin/garudanet-api.rs 
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running unittests src/bin/garudanet-bench.rs 
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
-test tests::join_object_size_constants_match_host ... ok
-test tests::limits_and_buffers_are_fixed_capacity ... ok
+     Running unittests src/lib.rs 
 test tests::frame_header_encode_decode_roundtrip ... ok
+test tests::join_object_size_constants_match_host ... ok
 test tests::nonce_matches_host_format ... ok
-test tests::trng_repetition_health_test_fails_closed ... ok
-test tests::replay_precheck_does_not_mutate_embedded_state ... ok
+test tests::limits_and_buffers_are_fixed_capacity ... ok
+test tests::protected_kem_erases_after_decapsulation_failure ... ok
+test tests::protected_kem_fails_closed_when_erasure_is_not_attested ... ok
+test tests::protected_kem_erases_before_returning_link_handles ... ok
 test tests::redundant_security_check_fails_closed_on_disagreement ... ok
-test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test tests::replay_precheck_does_not_mutate_embedded_state ... ok
+test tests::trng_repetition_health_test_fails_closed ... ok
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+   Doc-tests garudanet
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+   Doc-tests garudanet_core
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+TEST_EXIT=0

@@ -2,7 +2,7 @@
 \begin{tikzpicture}[font=\scriptsize, >={Latex[length=1.8mm]},
   party/.style={draw, rounded corners=2pt, minimum width=2.7cm, align=center, font=\footnotesize},
   msg/.style={align=center, font=\scriptsize, inner sep=1.5pt, anchor=north},
-  noteL/.style={align=left, anchor=north west, font=\scriptsize, text width=7.0cm, inner sep=1.5pt},
+  noteL/.style={align=left, anchor=north west, font=\scriptsize, text width=8.2cm, inner sep=1.5pt},
   noteR/.style={align=left, anchor=north east, font=\scriptsize, text width=7.4cm, inner sep=1.5pt}]
   \def\L{0} \def\R{10.6}
   \node[party, fill=green!8] (s) at (\L,0) {\textbf{Sensor $S$}\\ML-DSA-44 identity $sk_S$, certificate $\mathit{cert}_S$};
@@ -13,7 +13,7 @@
   \node[noteR] (n1) at ([yshift=-2mm]\R-0.15,0 |- m1.south) {verify $\mathit{cert}_S$: PA signature, role, epoch window, revocation list; reject $\mathit{suite}\ne$ 0x01\\$(ct, ss)\leftarrow$ Encaps$(ek_S)$;\quad $T\leftarrow \Hash(\text{M1}\,\|\,ct\,\|\,\mathit{cert}_G\,\|\,\mathit{params})$\\$K_{\uparrow},K_{\downarrow}\leftarrow \mathrm{KDF}(ss,T,\text{label},\langle S,G,\mathit{cluster}\rangle)$};
   \node[msg] (m2) at ([yshift=-2mm]\R/2,0 |- n1.south) {\textbf{M2} JoinResponse $=\langle ct,\, \mathit{cert}_G,\, \mathit{params},\, \mathrm{Sig}_{sk_G}(T)\rangle$ \quad (\num{9374} B)};
   \draw[<-, thick] (\L,0 |- m2.south) -- (\R,0 |- m2.south);
-  \node[noteL] (n2) at ([yshift=-2mm]\L+0.15,0 |- m2.south) {verify $\mathit{cert}_G$ and $\mathrm{Sig}_{sk_G}(T)$; downgrade check $\mathit{params.suite}=\mathit{suite}$\\$ss\leftarrow$ Decaps$(dk_S, ct)$;\quad derive $K_{\uparrow},K_{\downarrow}$ from $(ss,T)$};
+  \node[noteL] (n2) at ([yshift=-2mm]\L+0.15,0 |- m2.south) {verify $\mathit{cert}_G$ and $\mathrm{Sig}_{sk_G}(T)$; downgrade check $\mathit{params.suite}=\mathit{suite}$\\$ss\leftarrow$ Decaps$(dk_S, ct)$;\quad \textbf{erase $dk_S$ and verify erasure}\\derive $K_{\uparrow},K_{\downarrow}$ from $(ss,T)$; only then build M3};
   \node[msg] (m3) at ([yshift=-2mm]\R/2,0 |- n2.south) {\textbf{M3} JoinConfirmation $=\langle \mathrm{Sig}_{sk_S}(\text{``confirm''}\,\|\,T),\; \AEAD_{K_\uparrow}(N_{0}, T, \text{``finished''})\rangle$ \quad (\num{2459} B)};
   \draw[->, thick] (\L,0 |- m3.south) -- (\R,0 |- m3.south);
   \node[noteR] (n3) at ([yshift=-2mm]\R-0.15,0 |- m3.south) {verify the sensor signature over $T$; open \emph{finished} under $K_\uparrow$ with AAD $=T$;\\fail closed on any mismatch; record join evidence (sizes, transcript)};

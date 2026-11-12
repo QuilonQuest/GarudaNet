@@ -1,0 +1,583 @@
+{
+ "sizes": {
+  "cbor_d4": 30,
+  "coap_d4": 39,
+  "gateway_cert": 5276,
+  "join_total": 17351,
+  "json_d4": 111,
+  "kem_ct": 768,
+  "kem_pk": 800,
+  "m1": 5475,
+  "m2": 9374,
+  "m3": 2459,
+  "m4": 43,
+  "mldsa44_pk": 1312,
+  "mldsa44_sig": 2420,
+  "mldsa65_pk": 1952,
+  "mldsa65_sig": 3309,
+  "protected_d4": 52,
+  "sensor_cert": 4636
+ },
+ "timing_us": {
+  "ml_kem_512_keygen": {
+   "n": 3000,
+   "median": 16.417,
+   "p95": 17.459,
+   "max": 52.333,
+   "ci_lo": 16.375,
+   "ci_hi": 16.417,
+   "run_median_min": 16.25,
+   "run_median_max": 16.541
+  },
+  "ml_kem_512_encaps": {
+   "n": 3000,
+   "median": 17.459,
+   "p95": 18.208,
+   "max": 43.417,
+   "ci_lo": 17.459,
+   "ci_hi": 17.5,
+   "run_median_min": 17.458,
+   "run_median_max": 17.542
+  },
+  "ml_kem_512_decaps_and_erase": {
+   "n": 3000,
+   "median": 21.958,
+   "p95": 25.625,
+   "max": 48.5,
+   "ci_lo": 21.958,
+   "ci_hi": 21.959,
+   "run_median_min": 21.958,
+   "run_median_max": 21.958
+  },
+  "ml_dsa_44_sign": {
+   "n": 3000,
+   "median": 156.7705,
+   "p95": 565.625,
+   "max": 1663.375,
+   "ci_lo": 155.938,
+   "ci_hi": 162.6875,
+   "run_median_min": 156.25,
+   "run_median_max": 158.8955
+  },
+  "ml_dsa_44_verify": {
+   "n": 3000,
+   "median": 27.958,
+   "p95": 32.625,
+   "max": 53.75,
+   "ci_lo": 27.916,
+   "ci_hi": 27.959,
+   "run_median_min": 27.7915,
+   "run_median_max": 28.0
+  },
+  "ml_dsa_65_sign": {
+   "n": 3000,
+   "median": 283.22900000000004,
+   "p95": 958.541,
+   "max": 2446.5,
+   "ci_lo": 280.0625,
+   "ci_hi": 286.791,
+   "run_median_min": 281.4795,
+   "run_median_max": 287.4375
+  },
+  "ml_dsa_65_verify": {
+   "n": 3000,
+   "median": 39.791,
+   "p95": 47.292,
+   "max": 100.334,
+   "ci_lo": 39.709,
+   "ci_hi": 39.875,
+   "run_median_min": 39.667,
+   "run_median_max": 40.042
+  },
+  "shamir_split_t22_n32": {
+   "n": 3000,
+   "median": 122.375,
+   "p95": 144.958,
+   "max": 249.0,
+   "ci_lo": 122.333,
+   "ci_hi": 122.417,
+   "run_median_min": 121.4795,
+   "run_median_max": 122.875
+  },
+  "shamir_reconstruct_t22": {
+   "n": 3000,
+   "median": 26.708,
+   "p95": 33.333,
+   "max": 52.292,
+   "ci_lo": 26.542,
+   "ci_hi": 26.75,
+   "run_median_min": 26.521,
+   "run_median_max": 26.75
+  },
+  "ascon_protected_seal": {
+   "n": 3000,
+   "median": 0.167,
+   "p95": 0.209,
+   "max": 4.834,
+   "ci_lo": 0.167,
+   "ci_hi": 0.167,
+   "run_median_min": 0.167,
+   "run_median_max": 0.167
+  },
+  "full_join_m1_m4": {
+   "n": 900,
+   "median": 1643.521,
+   "p95": 2507.292,
+   "max": 4069.167,
+   "ci_lo": 1607.246875,
+   "ci_hi": 1676.875,
+   "run_median_min": 1272.979,
+   "run_median_max": 1942.8755
+  }
+ },
+ "mask": {
+  "per_n": {
+   "5": {
+    "n": 600,
+    "median": 10.5,
+    "p95": 11.25,
+    "max": 29.291,
+    "ci_lo": 10.5,
+    "ci_hi": 10.5,
+    "edges": 10,
+    "seed_bytes": 320
+   },
+   "8": {
+    "n": 600,
+    "median": 22.5,
+    "p95": 28.083,
+    "max": 43.417,
+    "ci_lo": 22.459,
+    "ci_hi": 22.5,
+    "edges": 28,
+    "seed_bytes": 896
+   },
+   "16": {
+    "n": 600,
+    "median": 77.834,
+    "p95": 90.209,
+    "max": 108.125,
+    "ci_lo": 77.75,
+    "ci_hi": 77.958,
+    "edges": 120,
+    "seed_bytes": 3840
+   },
+   "24": {
+    "n": 600,
+    "median": 168.041,
+    "p95": 191.5,
+    "max": 220.583,
+    "ci_lo": 167.833,
+    "ci_hi": 168.1875,
+    "edges": 276,
+    "seed_bytes": 8832
+   },
+   "32": {
+    "n": 600,
+    "median": 290.709,
+    "p95": 347.0,
+    "max": 475.917,
+    "ci_lo": 290.25,
+    "ci_hi": 291.0835,
+    "edges": 496,
+    "seed_bytes": 15872
+   },
+   "48": {
+    "n": 600,
+    "median": 641.833,
+    "p95": 772.708,
+    "max": 912.25,
+    "ci_lo": 639.8339874999999,
+    "ci_hi": 643.375,
+    "edges": 1128,
+    "seed_bytes": 36096
+   },
+   "64": {
+    "n": 600,
+    "median": 1128.146,
+    "p95": 1268.375,
+    "max": 1466.875,
+    "ci_lo": 1124.625,
+    "ci_hi": 1132.3955,
+    "edges": 2016,
+    "seed_bytes": 64512
+   }
+  },
+  "loglog_exponent_n_ge_16": 1.929379887379995,
+  "quadratic_coef_us": 0.27929837601273144,
+  "max_rel_dev_n_ge_32": 0.016459572251716237
+ },
+ "transaction": {
+  "per_n": {
+   "2": {
+    "n": 90,
+    "median": 7.8872295,
+    "p95": 10.644083,
+    "max": 12.92775,
+    "ci_lo": 7.663459,
+    "ci_hi": 8.0967915
+   },
+   "5": {
+    "n": 90,
+    "median": 14.1102085,
+    "p95": 18.29625,
+    "max": 23.647375,
+    "ci_lo": 13.422520500000001,
+    "ci_hi": 14.610792
+   },
+   "8": {
+    "n": 90,
+    "median": 20.775188,
+    "p95": 28.369417,
+    "max": 36.375625,
+    "ci_lo": 20.066917,
+    "ci_hi": 21.4953335
+   },
+   "16": {
+    "n": 90,
+    "median": 38.9449375,
+    "p95": 50.062792,
+    "max": 64.995,
+    "ci_lo": 38.319104,
+    "ci_hi": 40.501479
+   },
+   "32": {
+    "n": 90,
+    "median": 76.562375,
+    "p95": 102.630083,
+    "max": 132.203959,
+    "ci_lo": 75.33529200000001,
+    "ci_hi": 79.3829375
+   },
+   "48": {
+    "n": 90,
+    "median": 117.0801875,
+    "p95": 143.893417,
+    "max": 187.223042,
+    "ci_lo": 114.868660725,
+    "ci_hi": 118.6962295
+   },
+   "63": {
+    "n": 90,
+    "median": 171.269771,
+    "p95": 220.455833,
+    "max": 255.734584,
+    "ci_lo": 166.340916,
+    "ci_hi": 178.06258300000002
+   }
+  },
+  "slope_ms_per_sensor": 2.5997936837090245,
+  "intercept_ms": -0.8191719950529135,
+  "r2": 0.9924743043873139
+ },
+ "dropout": {
+  "per_d": {
+   "0": {
+    "n": 300,
+    "median": 0.9202705,
+    "p95": 1.125083,
+    "max": 2.431166,
+    "ci_lo": 0.9122295,
+    "ci_hi": 0.925543025,
+    "survivors": 32,
+    "seeds": 32,
+    "shares": 704,
+    "share_bytes": 23232
+   },
+   "2": {
+    "n": 300,
+    "median": 2.5015,
+    "p95": 2.739334,
+    "max": 2.978125,
+    "ci_lo": 2.496270475,
+    "ci_hi": 2.5080435625,
+    "survivors": 30,
+    "seeds": 90,
+    "shares": 1980,
+    "share_bytes": 65340
+   },
+   "5": {
+    "n": 300,
+    "median": 4.5037085,
+    "p95": 4.764333,
+    "max": 5.101333,
+    "ci_lo": 4.48636875,
+    "ci_hi": 4.5125,
+    "survivors": 27,
+    "seeds": 162,
+    "shares": 3564,
+    "share_bytes": 117612
+   },
+   "10": {
+    "n": 300,
+    "median": 6.693625,
+    "p95": 6.956084,
+    "max": 7.554542,
+    "ci_lo": 6.682584,
+    "ci_hi": 6.708583,
+    "survivors": 22,
+    "seeds": 242,
+    "shares": 5324,
+    "share_bytes": 175692
+   }
+  },
+  "us_per_reconstructed_seed": 27.526127973185794,
+  "intercept_us": 35.090171526068396
+ },
+ "bench_scale_us": {
+  "5": {
+   "median_of_medians": 10.6875,
+   "min": 10.292,
+   "max": 10.917,
+   "median_p95": 12.25
+  },
+  "16": {
+   "median_of_medians": 79.9165,
+   "min": 77.666,
+   "max": 82.25,
+   "median_p95": 86.0625
+  },
+  "32": {
+   "median_of_medians": 295.3125,
+   "min": 286.792,
+   "max": 303.917,
+   "median_p95": 318.063
+  },
+  "64": {
+   "median_of_medians": 1151.334,
+   "min": 1102.75,
+   "max": 1196.0,
+   "median_p95": 1222.083
+  }
+ },
+ "bench_five_witness_ms": [
+  11,
+  12,
+  14,
+  14,
+  15,
+  16,
+  17,
+  17,
+  20,
+  21
+ ],
+ "tamarin": {
+  "Main": {
+   "lemmas": [
+    {
+     "name": "honest_join_is_executable",
+     "kind": "exists-trace",
+     "steps": 16
+    },
+    {
+     "name": "downgrade_rejection_is_executable",
+     "kind": "exists-trace",
+     "steps": 5
+    },
+    {
+     "name": "gateway_authenticates_sensor",
+     "kind": "all-traces",
+     "steps": 13
+    },
+    {
+     "name": "sensor_authenticates_gateway",
+     "kind": "all-traces",
+     "steps": 32
+    },
+    {
+     "name": "gateway_commit_is_injective",
+     "kind": "all-traces",
+     "steps": 8
+    },
+    {
+     "name": "sensor_commit_is_injective",
+     "kind": "all-traces",
+     "steps": 8
+    },
+    {
+     "name": "accepted_suite_is_normative",
+     "kind": "all-traces",
+     "steps": 2
+    },
+    {
+     "name": "ephemeral_key_erased_before_m3",
+     "kind": "all-traces",
+     "steps": 2
+    },
+    {
+     "name": "no_ephemeral_key_reveal_during_m3_m4",
+     "kind": "all-traces",
+     "steps": 2
+    },
+    {
+     "name": "sensor_session_keys_are_secret",
+     "kind": "all-traces",
+     "steps": 38
+    },
+    {
+     "name": "gateway_session_keys_are_secret",
+     "kind": "all-traces",
+     "steps": 32
+    }
+   ],
+   "seconds": 4.28
+  },
+  "Adv": {
+   "lemmas": [
+    {
+     "name": "honest_join_is_executable",
+     "kind": "exists-trace",
+     "steps": 17
+    },
+    {
+     "name": "gateway_replay_rejection_is_executable",
+     "kind": "exists-trace",
+     "steps": 17
+    },
+    {
+     "name": "sensor_replay_rejection_is_executable",
+     "kind": "exists-trace",
+     "steps": 18
+    },
+    {
+     "name": "request_downgrade_rejection_is_executable",
+     "kind": "exists-trace",
+     "steps": 6
+    },
+    {
+     "name": "response_downgrade_rejection_is_executable",
+     "kind": "exists-trace",
+     "steps": 4
+    },
+    {
+     "name": "sensor_revocation_rejection_is_executable",
+     "kind": "exists-trace",
+     "steps": 8
+    },
+    {
+     "name": "gateway_revocation_rejection_is_executable",
+     "kind": "exists-trace",
+     "steps": 8
+    },
+    {
+     "name": "gateway_accepts_only_normative_suite",
+     "kind": "all-traces",
+     "steps": 2
+    },
+    {
+     "name": "sensor_accepts_only_normative_suite",
+     "kind": "all-traces",
+     "steps": 2
+    },
+    {
+     "name": "gateway_commit_is_injective",
+     "kind": "all-traces",
+     "steps": 8
+    },
+    {
+     "name": "sensor_commit_is_injective",
+     "kind": "all-traces",
+     "steps": 16
+    },
+    {
+     "name": "revoked_sensor_cannot_be_accepted_after_revocation",
+     "kind": "all-traces",
+     "steps": 15
+    },
+    {
+     "name": "revoked_gateway_cannot_be_accepted_after_revocation",
+     "kind": "all-traces",
+     "steps": 56
+    }
+   ],
+   "seconds": 13.52
+  },
+  "Rekey": {
+   "lemmas": [
+    {
+     "name": "post_compromise_rekey_is_executable",
+     "kind": "exists-trace",
+     "steps": 17
+    },
+    {
+     "name": "sensor_authenticates_rekeyed_gateway",
+     "kind": "all-traces",
+     "steps": 8
+    },
+    {
+     "name": "gateway_authenticates_rekeyed_sensor",
+     "kind": "all-traces",
+     "steps": 7
+    },
+    {
+     "name": "gateway_rekey_commit_is_injective",
+     "kind": "all-traces",
+     "steps": 8
+    },
+    {
+     "name": "rekey_ephemeral_key_erased_before_commit",
+     "kind": "all-traces",
+     "steps": 2
+    },
+    {
+     "name": "no_rekey_ephemeral_reveal_after_sensor_commit",
+     "kind": "all-traces",
+     "steps": 2
+    },
+    {
+     "name": "rekey_changes_directional_keys",
+     "kind": "all-traces",
+     "steps": 4
+    },
+    {
+     "name": "sensor_post_compromise_rekey_keys_are_secret",
+     "kind": "all-traces",
+     "steps": 26
+    },
+    {
+     "name": "gateway_post_compromise_rekey_keys_are_secret",
+     "kind": "all-traces",
+     "steps": 24
+    }
+   ],
+   "seconds": 2.93
+  }
+ },
+ "tlc": {
+  "lifecycle-3": {
+   "generated": 47134,
+   "distinct": 14474,
+   "depth": 32,
+   "seconds": 2
+  },
+  "replay-3": {
+   "generated": 4308085,
+   "distinct": 704392,
+   "depth": 19,
+   "seconds": 9
+  },
+  "lifecycle-5": {
+   "generated": 811336,
+   "distinct": 187491,
+   "depth": 38,
+   "seconds": 1
+  }
+ },
+ "apalache": {
+  "runs_seconds": {
+   "10": 297.915,
+   "7": 13.623,
+   "8": 29.802
+  },
+  "max_length": 10
+ },
+ "mutation": {
+  "total": 21,
+  "killed": 20,
+  "survivors": [
+   "L13"
+  ],
+  "strengthened_distinct_states": 16800
+ }
+}

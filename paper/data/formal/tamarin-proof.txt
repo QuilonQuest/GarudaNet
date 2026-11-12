@@ -1,0 +1,2477 @@
+theory GarudaNet
+
+begin
+
+// Function signature and definition of the equational theory E
+
+functions: adec/2, aenc/2, fst/1, h/1, kdf/3, pair/2, pk/1, sdec/2,
+           senc/2, sign/2, snd/1, true/0, verify/3
+equations:
+    adec(aenc(x.1, pk(x.2)), x.2) = x.1,
+    fst(<x.1, x.2>) = x.1,
+    sdec(senc(x.1, x.2), x.2) = x.1,
+    snd(<x.1, x.2>) = x.2,
+    verify(sign(x.1, x.2), x.1, pk(x.2)) = true
+
+restriction Equality:
+  "∀ x y #i. (Eq( x, y ) @ #i) ⇒ (x = y)"
+  // safety formula
+
+  /*
+  expanded formula:
+  "∀ x y #i. (Eq( x, y ) @ #i) ⇒ (x = y)"
+  */
+
+restriction Inequality:
+  "∀ x #i. (Neq( x, x ) @ #i) ⇒ (⊥)"
+  // safety formula
+
+  /*
+  expanded formula:
+  "∀ x #i. (Neq( x, x ) @ #i) ⇒ (⊥)"
+  */
+
+restriction UniqueSetup:
+  "∀ #i #j. ((Setup( ) @ #i) ∧ (Setup( ) @ #j)) ⇒ (#i = #j)"
+  // safety formula
+
+  /*
+  expanded formula:
+  "∀ #i #j. ((Setup( ) @ #i) ∧ (Setup( ) @ #j)) ⇒ (#i = #j)"
+  */
+
+restriction UniqueEphemeralReveal:
+  "∀ sensor_nonce #i #j.
+    ((EphemeralKeyReveal( sensor_nonce ) @ #i) ∧
+     (EphemeralKeyReveal( sensor_nonce ) @ #j)) ⇒
+    (#i = #j)"
+  // safety formula
+
+  /*
+  expanded formula:
+  "∀ sensor_nonce #i #j.
+    ((EphemeralKeyReveal( sensor_nonce ) @ #i) ∧
+     (EphemeralKeyReveal( sensor_nonce ) @ #j)) ⇒
+    (#i = #j)"
+  */
+
+restriction NoRevealAfterErasure:
+  "∀ sensor_nonce #erased #revealed.
+    ((EphemeralKeyErased( sensor_nonce ) @ #erased) ∧
+     (EphemeralKeyReveal( sensor_nonce ) @ #revealed)) ⇒
+    (#revealed < #erased)"
+  // safety formula
+
+  /*
+  expanded formula:
+  "∀ sensor_nonce #erased #revealed.
+    ((EphemeralKeyErased( sensor_nonce ) @ #erased) ∧
+     (EphemeralKeyReveal( sensor_nonce ) @ #revealed)) ⇒
+    (#revealed < #erased)"
+  */
+
+rule (modulo E) Setup:
+   [ Fr( ~pa_sk ), Fr( ~sensor_sk ), Fr( ~gateway_sk ) ]
+  --[ Setup( ) ]->
+   [
+   !PaCredential( ~pa_sk ), !PaPublicKey( pk(~pa_sk) ),
+   !SensorCredential( ~sensor_sk,
+                      <'certificate', 'sensor-01', 'sensor', pk(~sensor_sk), 'valid-from-0', 
+                       'valid-until-100'>,
+                      sign(<'certificate', 'sensor-01', 'sensor', pk(~sensor_sk), 
+                            'valid-from-0', 'valid-until-100'>,
+                           ~pa_sk)
+   ),
+   !GatewayCredential( ~gateway_sk,
+                       <'certificate', 'gateway-01', 'gateway', pk(~gateway_sk), 
+                        'valid-from-0', 'valid-until-100'>,
+                       sign(<'certificate', 'gateway-01', 'gateway', pk(~gateway_sk), 
+                             'valid-from-0', 'valid-until-100'>,
+                            ~pa_sk)
+   ),
+   Out( pk(~pa_sk) ), Out( pk(~sensor_sk) ), Out( pk(~gateway_sk) ),
+   Out( <
+         <'certificate', 'sensor-01', 'sensor', pk(~sensor_sk), 'valid-from-0', 
+          'valid-until-100'>, 
+         sign(<'certificate', 'sensor-01', 'sensor', pk(~sensor_sk), 
+               'valid-from-0', 'valid-until-100'>,
+              ~pa_sk)
+        >
+   ),
+   Out( <
+         <'certificate', 'gateway-01', 'gateway', pk(~gateway_sk), 
+          'valid-from-0', 'valid-until-100'>, 
+         sign(<'certificate', 'gateway-01', 'gateway', pk(~gateway_sk), 
+               'valid-from-0', 'valid-until-100'>,
+              ~pa_sk)
+        >
+   )
+   ]
+
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) SensorSendM1:
+   [
+   !SensorCredential( sensor_sk, sensor_cert, sensor_cert_sig ),
+   In( 'start-join' ), Fr( ~kem_sk ), Fr( ~sensor_nonce )
+   ]
+  --[
+  SensorStarted( ~sensor_nonce ),
+  SensorSentM1( ~sensor_nonce,
+                <'M1', sensor_cert, sensor_cert_sig, pk(~kem_sk), ~sensor_nonce, 
+                 'suite-0001'>
+  )
+  ]->
+   [
+   StSensorWaitM2( ~sensor_nonce, sensor_sk, ~kem_sk,
+                   <'M1', sensor_cert, sensor_cert_sig, pk(~kem_sk), ~sensor_nonce, 
+                    'suite-0001'>
+   ),
+   !EphemeralKemKey( ~sensor_nonce, ~kem_sk ),
+   Out( <'M1', sensor_cert, sensor_cert_sig, pk(~kem_sk), ~sensor_nonce, 
+         'suite-0001'>
+   )
+   ]
+
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) GatewayReceiveM1SendM2:
+   [
+   !PaPublicKey( pa_pk ),
+   !GatewayCredential( gateway_sk, gateway_cert, gateway_cert_sig ),
+   In( <'M1', 
+        <'certificate', 'sensor-01', 'sensor', sensor_pk, 'valid-from-0', 
+         'valid-until-100'>, 
+        sensor_cert_sig, ephemeral_pk, sensor_nonce, 'suite-0001'>
+   ),
+   Fr( ~shared_secret )
+   ]
+  --[
+  Eq( verify(sensor_cert_sig,
+             <'certificate', 'sensor-01', 'sensor', sensor_pk, 'valid-from-0', 
+              'valid-until-100'>,
+             pa_pk),
+      true
+  ),
+  GatewayAcceptedSuite( sensor_nonce, 'suite-0001' ),
+  GatewaySentM2( sensor_nonce,
+                 h(<'EPICWSN-v1/join-transcript', 
+                    <'M1', 
+                     <'certificate', 'sensor-01', 'sensor', sensor_pk, 'valid-from-0', 
+                      'valid-until-100'>, 
+                     sensor_cert_sig, ephemeral_pk, sensor_nonce, 'suite-0001'>, 
+                    aenc(~shared_secret, ephemeral_pk), gateway_cert, gateway_cert_sig, 
+                    'parameters', 'cluster-1', 'threshold-22', 'dimensions-4', 'suite-0001'
+                   >),
+                 kdf(~shared_secret,
+                     h(<'EPICWSN-v1/join-transcript', 
+                        <'M1', 
+                         <'certificate', 'sensor-01', 'sensor', sensor_pk, 'valid-from-0', 
+                          'valid-until-100'>, 
+                         sensor_cert_sig, ephemeral_pk, sensor_nonce, 'suite-0001'>, 
+                        aenc(~shared_secret, ephemeral_pk), gateway_cert, gateway_cert_sig, 
+                        'parameters', 'cluster-1', 'threshold-22', 'dimensions-4', 'suite-0001'
+                       >),
+                     'link-up'),
+                 kdf(~shared_secret,
+                     h(<'EPICWSN-v1/join-transcript', 
+                        <'M1', 
+                         <'certificate', 'sensor-01', 'sensor', sensor_pk, 'valid-from-0', 
+                          'valid-until-100'>, 
+                         sensor_cert_sig, ephemeral_pk, sensor_nonce, 'suite-0001'>, 
+                        aenc(~shared_secret, ephemeral_pk), gateway_cert, gateway_cert_sig, 
+                        'parameters', 'cluster-1', 'threshold-22', 'dimensions-4', 'suite-0001'
+                       >),
+                     'link-down')
+  )
+  ]->
+   [
+   StGatewayWaitM3( sensor_nonce, sensor_pk,
+                    h(<'EPICWSN-v1/join-transcript', 
+                       <'M1', 
+                        <'certificate', 'sensor-01', 'sensor', sensor_pk, 'valid-from-0', 
+                         'valid-until-100'>, 
+                        sensor_cert_sig, ephemeral_pk, sensor_nonce, 'suite-0001'>, 
+                       aenc(~shared_secret, ephemeral_pk), gateway_cert, gateway_cert_sig, 
+                       'parameters', 'cluster-1', 'threshold-22', 'dimensions-4', 'suite-0001'
+                      >),
+                    kdf(~shared_secret,
+                        h(<'EPICWSN-v1/join-transcript', 
+                           <'M1', 
+                            <'certificate', 'sensor-01', 'sensor', sensor_pk, 'valid-from-0', 
+                             'valid-until-100'>, 
+                            sensor_cert_sig, ephemeral_pk, sensor_nonce, 'suite-0001'>, 
+                           aenc(~shared_secret, ephemeral_pk), gateway_cert, gateway_cert_sig, 
+                           'parameters', 'cluster-1', 'threshold-22', 'dimensions-4', 'suite-0001'
+                          >),
+                        'link-up'),
+                    kdf(~shared_secret,
+                        h(<'EPICWSN-v1/join-transcript', 
+                           <'M1', 
+                            <'certificate', 'sensor-01', 'sensor', sensor_pk, 'valid-from-0', 
+                             'valid-until-100'>, 
+                            sensor_cert_sig, ephemeral_pk, sensor_nonce, 'suite-0001'>, 
+                           aenc(~shared_secret, ephemeral_pk), gateway_cert, gateway_cert_sig, 
+                           'parameters', 'cluster-1', 'threshold-22', 'dimensions-4', 'suite-0001'
+                          >),
+                        'link-down')
+   ),
+   Out( <'M2', aenc(~shared_secret, ephemeral_pk), gateway_cert, 
+         gateway_cert_sig, 
+         <'parameters', 'cluster-1', 'threshold-22', 'dimensions-4', 'suite-0001'
+         >, 
+         sign(h(<'EPICWSN-v1/join-transcript', 
+                 <'M1', 
+                  <'certificate', 'sensor-01', 'sensor', sensor_pk, 'valid-from-0', 
+                   'valid-until-100'>, 
+                  sensor_cert_sig, ephemeral_pk, sensor_nonce, 'suite-0001'>, 
+                 aenc(~shared_secret, ephemeral_pk), gateway_cert, gateway_cert_sig, 
+                 'parameters', 'cluster-1', 'threshold-22', 'dimensions-4', 'suite-0001'
+                >),
+              gateway_sk)
+        >
+   )
+   ]
+
+  /*
+  rule (modulo AC) GatewayReceiveM1SendM2:
+     [
+     !PaPublicKey( pa_pk ),
+     !GatewayCredential( gateway_sk, gateway_cert, gateway_cert_sig ),
+     In( <'M1', 
+          <'certificate', 'sensor-01', 'sensor', sensor_pk, 'valid-from-0', 
+           'valid-until-100'>, 
+          sensor_cert_sig, ephemeral_pk, sensor_nonce, 'suite-0001'>
+     ),
+     Fr( ~shared_secret )
+     ]
+    --[
+    Eq( z, true ), GatewayAcceptedSuite( sensor_nonce, 'suite-0001' ),
+    GatewaySentM2( sensor_nonce,
+                   h(<'EPICWSN-v1/join-transcript', 
+                      <'M1', 
+                       <'certificate', 'sensor-01', 'sensor', sensor_pk, 'valid-from-0', 
+                        'valid-until-100'>, 
+                       sensor_cert_sig, ephemeral_pk, sensor_nonce, 'suite-0001'>, 
+                      aenc(~shared_secret, ephemeral_pk), gateway_cert, gateway_cert_sig, 
+                      'parameters', 'cluster-1', 'threshold-22', 'dimensions-4', 'suite-0001'
+                     >),
+                   kdf(~shared_secret,
+                       h(<'EPICWSN-v1/join-transcript', 
+                          <'M1', 
+                           <'certificate', 'sensor-01', 'sensor', sensor_pk, 'valid-from-0', 
+                            'valid-until-100'>, 
+                           sensor_cert_sig, ephemeral_pk, sensor_nonce, 'suite-0001'>, 
+                          aenc(~shared_secret, ephemeral_pk), gateway_cert, gateway_cert_sig, 
+                          'parameters', 'cluster-1', 'threshold-22', 'dimensions-4', 'suite-0001'
+                         >),
+                       'link-up'),
+                   kdf(~shared_secret,
+                       h(<'EPICWSN-v1/join-transcript', 
+                          <'M1', 
+                           <'certificate', 'sensor-01', 'sensor', sensor_pk, 'valid-from-0', 
+                            'valid-until-100'>, 
+                           sensor_cert_sig, ephemeral_pk, sensor_nonce, 'suite-0001'>, 
+                          aenc(~shared_secret, ephemeral_pk), gateway_cert, gateway_cert_sig, 
+                          'parameters', 'cluster-1', 'threshold-22', 'dimensions-4', 'suite-0001'
+                         >),
+                       'link-down')
+    )
+    ]->
+     [
+     StGatewayWaitM3( sensor_nonce, sensor_pk,
+                      h(<'EPICWSN-v1/join-transcript', 
+                         <'M1', 
+                          <'certificate', 'sensor-01', 'sensor', sensor_pk, 'valid-from-0', 
+                           'valid-until-100'>, 
+                          sensor_cert_sig, ephemeral_pk, sensor_nonce, 'suite-0001'>, 
+                         aenc(~shared_secret, ephemeral_pk), gateway_cert, gateway_cert_sig, 
+                         'parameters', 'cluster-1', 'threshold-22', 'dimensions-4', 'suite-0001'
+                        >),
+                      kdf(~shared_secret,
+                          h(<'EPICWSN-v1/join-transcript', 
+                             <'M1', 
+                              <'certificate', 'sensor-01', 'sensor', sensor_pk, 'valid-from-0', 
+                               'valid-until-100'>, 
+                              sensor_cert_sig, ephemeral_pk, sensor_nonce, 'suite-0001'>, 
+                             aenc(~shared_secret, ephemeral_pk), gateway_cert, gateway_cert_sig, 
+                             'parameters', 'cluster-1', 'threshold-22', 'dimensions-4', 'suite-0001'
+                            >),
+                          'link-up'),
+                      kdf(~shared_secret,
+                          h(<'EPICWSN-v1/join-transcript', 
+                             <'M1', 
+                              <'certificate', 'sensor-01', 'sensor', sensor_pk, 'valid-from-0', 
+                               'valid-until-100'>, 
+                              sensor_cert_sig, ephemeral_pk, sensor_nonce, 'suite-0001'>, 
+                             aenc(~shared_secret, ephemeral_pk), gateway_cert, gateway_cert_sig, 
+                             'parameters', 'cluster-1', 'threshold-22', 'dimensions-4', 'suite-0001'
+                            >),
+                          'link-down')
+     ),
+     Out( <'M2', aenc(~shared_secret, ephemeral_pk), gateway_cert, 
+           gateway_cert_sig, 
+           <'parameters', 'cluster-1', 'threshold-22', 'dimensions-4', 'suite-0001'
+           >, 
+           sign(h(<'EPICWSN-v1/join-transcript', 
+                   <'M1', 
+                    <'certificate', 'sensor-01', 'sensor', sensor_pk, 'valid-from-0', 
+                     'valid-until-100'>, 
+                    sensor_cert_sig, ephemeral_pk, sensor_nonce, 'suite-0001'>, 
+                   aenc(~shared_secret, ephemeral_pk), gateway_cert, gateway_cert_sig, 
+                   'parameters', 'cluster-1', 'threshold-22', 'dimensions-4', 'suite-0001'
+                  >),
+                gateway_sk)
+          >
+     )
+     ]
+    variants (modulo AC)
+    1. pa_pk = pa_pk.30
+       sensor_cert_sig
+             = sensor_cert_sig.31
+       sensor_pk
+             = sensor_pk.33
+       z     = verify(sensor_cert_sig.31,
+                      <'certificate', 'sensor-01', 'sensor', sensor_pk.33, 'valid-from-0', 
+                       'valid-until-100'>,
+                      pa_pk.30)
+    
+    2. pa_pk = pk(x.520)
+       sensor_cert_sig
+             = sign(<'certificate', 'sensor-01', 'sensor', sensor_pk.265, 
+                     'valid-from-0', 'valid-until-100'>,
+                    x.520)
+       sensor_pk
+             = sensor_pk.265
+       z     = true
+  */
+
+rule (modulo E) SensorReceiveM2SendM3:
+   [
+   !PaPublicKey( pa_pk ),
+   StSensorWaitM2( sensor_nonce, sensor_sk, kem_sk, m1 ),
+   !EphemeralKemKey( sensor_nonce, kem_sk ),
+   In( <'M2', aenc(shared_secret, pk(kem_sk)), 
+        <'certificate', 'gateway-01', 'gateway', gateway_pk, 'valid-from-0', 
+         'valid-until-100'>, 
+        gateway_cert_sig, 
+        <'parameters', 'cluster-1', 'threshold-22', 'dimensions-4', 'suite-0001'
+        >, 
+        gateway_transcript_sig>
+   )
+   ]
+  --[
+  Eq( verify(gateway_cert_sig,
+             <'certificate', 'gateway-01', 'gateway', gateway_pk, 'valid-from-0', 
+              'valid-until-100'>,
+             pa_pk),
+      true
+  ),
+  Eq( verify(gateway_transcript_sig,
+             h(<'EPICWSN-v1/join-transcript', m1, aenc(shared_secret, pk(kem_sk)), 
+                <'certificate', 'gateway-01', 'gateway', gateway_pk, 'valid-from-0', 
+                 'valid-until-100'>, 
+                gateway_cert_sig, 'parameters', 'cluster-1', 'threshold-22', 
+                'dimensions-4', 'suite-0001'>),
+             gateway_pk),
+      true
+  ),
+  EphemeralKeyErased( sensor_nonce ),
+  SensorAuthenticatedGateway( sensor_nonce,
+                              h(<'EPICWSN-v1/join-transcript', m1, aenc(shared_secret, pk(kem_sk)), 
+                                 <'certificate', 'gateway-01', 'gateway', gateway_pk, 'valid-from-0', 
+                                  'valid-until-100'>, 
+                                 gateway_cert_sig, 'parameters', 'cluster-1', 'threshold-22', 
+                                 'dimensions-4', 'suite-0001'>)
+  ),
+  SensorSentM3( sensor_nonce,
+                h(<'EPICWSN-v1/join-transcript', m1, aenc(shared_secret, pk(kem_sk)), 
+                   <'certificate', 'gateway-01', 'gateway', gateway_pk, 'valid-from-0', 
+                    'valid-until-100'>, 
+                   gateway_cert_sig, 'parameters', 'cluster-1', 'threshold-22', 
+                   'dimensions-4', 'suite-0001'>),
+                kdf(shared_secret,
+                    h(<'EPICWSN-v1/join-transcript', m1, aenc(shared_secret, pk(kem_sk)), 
+                       <'certificate', 'gateway-01', 'gateway', gateway_pk, 'valid-from-0', 
+                        'valid-until-100'>, 
+                       gateway_cert_sig, 'parameters', 'cluster-1', 'threshold-22', 
+                       'dimensions-4', 'suite-0001'>),
+                    'link-up'),
+                kdf(shared_secret,
+                    h(<'EPICWSN-v1/join-transcript', m1, aenc(shared_secret, pk(kem_sk)), 
+                       <'certificate', 'gateway-01', 'gateway', gateway_pk, 'valid-from-0', 
+                        'valid-until-100'>, 
+                       gateway_cert_sig, 'parameters', 'cluster-1', 'threshold-22', 
+                       'dimensions-4', 'suite-0001'>),
+                    'link-down')
+  )
+  ]->
+   [
+   StSensorWaitM4( sensor_nonce,
+                   h(<'EPICWSN-v1/join-transcript', m1, aenc(shared_secret, pk(kem_sk)), 
+                      <'certificate', 'gateway-01', 'gateway', gateway_pk, 'valid-from-0', 
+                       'valid-until-100'>, 
+                      gateway_cert_sig, 'parameters', 'cluster-1', 'threshold-22', 
+                      'dimensions-4', 'suite-0001'>),
+                   kdf(shared_secret,
+                       h(<'EPICWSN-v1/join-transcript', m1, aenc(shared_secret, pk(kem_sk)), 
+                          <'certificate', 'gateway-01', 'gateway', gateway_pk, 'valid-from-0', 
+                           'valid-until-100'>, 
+                          gateway_cert_sig, 'parameters', 'cluster-1', 'threshold-22', 
+                          'dimensions-4', 'suite-0001'>),
+                       'link-up'),
+                   kdf(shared_secret,
+                       h(<'EPICWSN-v1/join-transcript', m1, aenc(shared_secret, pk(kem_sk)), 
+                          <'certificate', 'gateway-01', 'gateway', gateway_pk, 'valid-from-0', 
+                           'valid-until-100'>, 
+                          gateway_cert_sig, 'parameters', 'cluster-1', 'threshold-22', 
+                          'dimensions-4', 'suite-0001'>),
+                       'link-down')
+   ),
+   Out( <'M3', 
+         sign(h(<'EPICWSN-v1/join-confirmation', 
+                 h(<'EPICWSN-v1/join-transcript', m1, aenc(shared_secret, pk(kem_sk)), 
+                    <'certificate', 'gateway-01', 'gateway', gateway_pk, 'valid-from-0', 
+                     'valid-until-100'>, 
+                    gateway_cert_sig, 'parameters', 'cluster-1', 'threshold-22', 
+                    'dimensions-4', 'suite-0001'>)
+                >),
+              sensor_sk), 
+         senc(<'EPICWSN-v1/finished', 
+               h(<'EPICWSN-v1/join-transcript', m1, aenc(shared_secret, pk(kem_sk)), 
+                  <'certificate', 'gateway-01', 'gateway', gateway_pk, 'valid-from-0', 
+                   'valid-until-100'>, 
+                  gateway_cert_sig, 'parameters', 'cluster-1', 'threshold-22', 
+                  'dimensions-4', 'suite-0001'>)
+              >,
+              kdf(shared_secret,
+                  h(<'EPICWSN-v1/join-transcript', m1, aenc(shared_secret, pk(kem_sk)), 
+                     <'certificate', 'gateway-01', 'gateway', gateway_pk, 'valid-from-0', 
+                      'valid-until-100'>, 
+                     gateway_cert_sig, 'parameters', 'cluster-1', 'threshold-22', 
+                     'dimensions-4', 'suite-0001'>),
+                  'link-up'))
+        >
+   )
+   ]
+
+  /*
+  rule (modulo AC) SensorReceiveM2SendM3:
+     [
+     !PaPublicKey( pa_pk ),
+     StSensorWaitM2( sensor_nonce, sensor_sk, kem_sk, m1 ),
+     !EphemeralKemKey( sensor_nonce, kem_sk ),
+     In( <'M2', aenc(shared_secret, pk(kem_sk)), 
+          <'certificate', 'gateway-01', 'gateway', gateway_pk, 'valid-from-0', 
+           'valid-until-100'>, 
+          gateway_cert_sig, 
+          <'parameters', 'cluster-1', 'threshold-22', 'dimensions-4', 'suite-0001'
+          >, 
+          gateway_transcript_sig>
+     )
+     ]
+    --[
+    Eq( z, true ), Eq( z.1, true ), EphemeralKeyErased( sensor_nonce ),
+    SensorAuthenticatedGateway( sensor_nonce,
+                                h(<'EPICWSN-v1/join-transcript', m1, aenc(shared_secret, pk(kem_sk)), 
+                                   <'certificate', 'gateway-01', 'gateway', gateway_pk, 'valid-from-0', 
+                                    'valid-until-100'>, 
+                                   gateway_cert_sig, 'parameters', 'cluster-1', 'threshold-22', 
+                                   'dimensions-4', 'suite-0001'>)
+    ),
+    SensorSentM3( sensor_nonce,
+                  h(<'EPICWSN-v1/join-transcript', m1, aenc(shared_secret, pk(kem_sk)), 
+                     <'certificate', 'gateway-01', 'gateway', gateway_pk, 'valid-from-0', 
+                      'valid-until-100'>, 
+                     gateway_cert_sig, 'parameters', 'cluster-1', 'threshold-22', 
+                     'dimensions-4', 'suite-0001'>),
+                  kdf(shared_secret,
+                      h(<'EPICWSN-v1/join-transcript', m1, aenc(shared_secret, pk(kem_sk)), 
+                         <'certificate', 'gateway-01', 'gateway', gateway_pk, 'valid-from-0', 
+                          'valid-until-100'>, 
+                         gateway_cert_sig, 'parameters', 'cluster-1', 'threshold-22', 
+                         'dimensions-4', 'suite-0001'>),
+                      'link-up'),
+                  kdf(shared_secret,
+                      h(<'EPICWSN-v1/join-transcript', m1, aenc(shared_secret, pk(kem_sk)), 
+                         <'certificate', 'gateway-01', 'gateway', gateway_pk, 'valid-from-0', 
+                          'valid-until-100'>, 
+                         gateway_cert_sig, 'parameters', 'cluster-1', 'threshold-22', 
+                         'dimensions-4', 'suite-0001'>),
+                      'link-down')
+    )
+    ]->
+     [
+     StSensorWaitM4( sensor_nonce,
+                     h(<'EPICWSN-v1/join-transcript', m1, aenc(shared_secret, pk(kem_sk)), 
+                        <'certificate', 'gateway-01', 'gateway', gateway_pk, 'valid-from-0', 
+                         'valid-until-100'>, 
+                        gateway_cert_sig, 'parameters', 'cluster-1', 'threshold-22', 
+                        'dimensions-4', 'suite-0001'>),
+                     kdf(shared_secret,
+                         h(<'EPICWSN-v1/join-transcript', m1, aenc(shared_secret, pk(kem_sk)), 
+                            <'certificate', 'gateway-01', 'gateway', gateway_pk, 'valid-from-0', 
+                             'valid-until-100'>, 
+                            gateway_cert_sig, 'parameters', 'cluster-1', 'threshold-22', 
+                            'dimensions-4', 'suite-0001'>),
+                         'link-up'),
+                     kdf(shared_secret,
+                         h(<'EPICWSN-v1/join-transcript', m1, aenc(shared_secret, pk(kem_sk)), 
+                            <'certificate', 'gateway-01', 'gateway', gateway_pk, 'valid-from-0', 
+                             'valid-until-100'>, 
+                            gateway_cert_sig, 'parameters', 'cluster-1', 'threshold-22', 
+                            'dimensions-4', 'suite-0001'>),
+                         'link-down')
+     ),
+     Out( <'M3', 
+           sign(h(<'EPICWSN-v1/join-confirmation', 
+                   h(<'EPICWSN-v1/join-transcript', m1, aenc(shared_secret, pk(kem_sk)), 
+                      <'certificate', 'gateway-01', 'gateway', gateway_pk, 'valid-from-0', 
+                       'valid-until-100'>, 
+                      gateway_cert_sig, 'parameters', 'cluster-1', 'threshold-22', 
+                      'dimensions-4', 'suite-0001'>)
+                  >),
+                sensor_sk), 
+           senc(<'EPICWSN-v1/finished', 
+                 h(<'EPICWSN-v1/join-transcript', m1, aenc(shared_secret, pk(kem_sk)), 
+                    <'certificate', 'gateway-01', 'gateway', gateway_pk, 'valid-from-0', 
+                     'valid-until-100'>, 
+                    gateway_cert_sig, 'parameters', 'cluster-1', 'threshold-22', 
+                    'dimensions-4', 'suite-0001'>)
+                >,
+                kdf(shared_secret,
+                    h(<'EPICWSN-v1/join-transcript', m1, aenc(shared_secret, pk(kem_sk)), 
+                       <'certificate', 'gateway-01', 'gateway', gateway_pk, 'valid-from-0', 
+                        'valid-until-100'>, 
+                       gateway_cert_sig, 'parameters', 'cluster-1', 'threshold-22', 
+                       'dimensions-4', 'suite-0001'>),
+                    'link-up'))
+          >
+     )
+     ]
+    variants (modulo AC)
+    1. gateway_cert_sig
+             = gateway_cert_sig.38
+       gateway_pk
+             = gateway_pk.39
+       gateway_transcript_sig
+             = gateway_transcript_sig.40
+       kem_sk
+             = kem_sk.41
+       m1    = m1.42
+       pa_pk = pa_pk.43
+       shared_secret
+             = shared_secret.46
+       z     = verify(gateway_cert_sig.38,
+                      <'certificate', 'gateway-01', 'gateway', gateway_pk.39, 'valid-from-0', 
+                       'valid-until-100'>,
+                      pa_pk.43)
+       z.1   = verify(gateway_transcript_sig.40,
+                      h(<'EPICWSN-v1/join-transcript', m1.42, 
+                         aenc(shared_secret.46, pk(kem_sk.41)), 
+                         <'certificate', 'gateway-01', 'gateway', gateway_pk.39, 'valid-from-0', 
+                          'valid-until-100'>, 
+                         gateway_cert_sig.38, 'parameters', 'cluster-1', 'threshold-22', 
+                         'dimensions-4', 'suite-0001'>),
+                      gateway_pk.39)
+    
+    2. gateway_cert_sig
+             = gateway_cert_sig.479
+       gateway_pk
+             = pk(x.956)
+       gateway_transcript_sig
+             = sign(h(<'EPICWSN-v1/join-transcript', m1.483, 
+                       aenc(shared_secret.487, pk(kem_sk.482)), 
+                       <'certificate', 'gateway-01', 'gateway', pk(x.956), 'valid-from-0', 
+                        'valid-until-100'>, 
+                       gateway_cert_sig.479, 'parameters', 'cluster-1', 'threshold-22', 
+                       'dimensions-4', 'suite-0001'>),
+                    x.956)
+       kem_sk
+             = kem_sk.482
+       m1    = m1.483
+       pa_pk = pa_pk.484
+       shared_secret
+             = shared_secret.487
+       z     = verify(gateway_cert_sig.479,
+                      <'certificate', 'gateway-01', 'gateway', pk(x.956), 'valid-from-0', 
+                       'valid-until-100'>,
+                      pa_pk.484)
+       z.1   = true
+    
+    3. gateway_cert_sig
+             = sign(<'certificate', 'gateway-01', 'gateway', gateway_pk.463, 
+                     'valid-from-0', 'valid-until-100'>,
+                    x.923)
+       gateway_pk
+             = gateway_pk.463
+       gateway_transcript_sig
+             = gateway_transcript_sig.464
+       kem_sk
+             = kem_sk.465
+       m1    = m1.466
+       pa_pk = pk(x.923)
+       shared_secret
+             = shared_secret.470
+       z     = true
+       z.1   = verify(gateway_transcript_sig.464,
+                      h(<'EPICWSN-v1/join-transcript', m1.466, 
+                         aenc(shared_secret.470, pk(kem_sk.465)), 
+                         <'certificate', 'gateway-01', 'gateway', gateway_pk.463, 'valid-from-0', 
+                          'valid-until-100'>, 
+                         sign(<'certificate', 'gateway-01', 'gateway', gateway_pk.463, 
+                               'valid-from-0', 'valid-until-100'>,
+                              x.923), 
+                         'parameters', 'cluster-1', 'threshold-22', 'dimensions-4', 'suite-0001'
+                        >),
+                      gateway_pk.463)
+    
+    4. gateway_cert_sig
+             = sign(<'certificate', 'gateway-01', 'gateway', pk(x.856), 
+                     'valid-from-0', 'valid-until-100'>,
+                    x.857)
+       gateway_pk
+             = pk(x.856)
+       gateway_transcript_sig
+             = sign(h(<'EPICWSN-v1/join-transcript', m1.432, 
+                       aenc(shared_secret.436, pk(kem_sk.431)), 
+                       <'certificate', 'gateway-01', 'gateway', pk(x.856), 'valid-from-0', 
+                        'valid-until-100'>, 
+                       sign(<'certificate', 'gateway-01', 'gateway', pk(x.856), 'valid-from-0', 
+                             'valid-until-100'>,
+                            x.857), 
+                       'parameters', 'cluster-1', 'threshold-22', 'dimensions-4', 'suite-0001'
+                      >),
+                    x.856)
+       kem_sk
+             = kem_sk.431
+       m1    = m1.432
+       pa_pk = pk(x.857)
+       shared_secret
+             = shared_secret.436
+       z     = true
+       z.1   = true
+  */
+
+rule (modulo E) GatewayReceiveM3SendM4:
+   [
+   StGatewayWaitM3( sensor_nonce, sensor_pk, transcript, uplink_key,
+                    downlink_key
+   ),
+   In( <'M3', sensor_confirmation_sig, encrypted_finished> )
+   ]
+  --[
+  Eq( verify(sensor_confirmation_sig,
+             h(<'EPICWSN-v1/join-confirmation', transcript>), sensor_pk),
+      true
+  ),
+  Eq( sdec(encrypted_finished, uplink_key),
+      <'EPICWSN-v1/finished', transcript>
+  ),
+  GatewayCommit( sensor_nonce, transcript, uplink_key, downlink_key )
+  ]->
+   [
+   !GatewaySession( sensor_nonce, transcript, uplink_key, downlink_key ),
+   Out( <'M4', 
+         senc(<'EPICWSN-v1/roster-confirmed', transcript>, downlink_key)>
+   )
+   ]
+
+  /*
+  rule (modulo AC) GatewayReceiveM3SendM4:
+     [
+     StGatewayWaitM3( sensor_nonce, sensor_pk, transcript, uplink_key,
+                      downlink_key
+     ),
+     In( <'M3', sensor_confirmation_sig, encrypted_finished> )
+     ]
+    --[
+    Eq( z, true ), Eq( z.1, <'EPICWSN-v1/finished', transcript> ),
+    GatewayCommit( sensor_nonce, transcript, uplink_key, downlink_key )
+    ]->
+     [
+     !GatewaySession( sensor_nonce, transcript, uplink_key, downlink_key ),
+     Out( <'M4', 
+           senc(<'EPICWSN-v1/roster-confirmed', transcript>, downlink_key)>
+     )
+     ]
+    variants (modulo AC)
+    1. encrypted_finished
+             = encrypted_finished.19
+       sensor_confirmation_sig
+             = sensor_confirmation_sig.20
+       sensor_pk
+             = sensor_pk.22
+       transcript
+             = transcript.23
+       uplink_key
+             = uplink_key.24
+       z     = verify(sensor_confirmation_sig.20,
+                      h(<'EPICWSN-v1/join-confirmation', transcript.23>), sensor_pk.22)
+       z.1   = sdec(encrypted_finished.19, uplink_key.24)
+    
+    2. encrypted_finished
+             = encrypted_finished.51
+       sensor_confirmation_sig
+             = sign(h(<'EPICWSN-v1/join-confirmation', transcript.55>), x.99)
+       sensor_pk
+             = pk(x.99)
+       transcript
+             = transcript.55
+       uplink_key
+             = uplink_key.56
+       z     = true
+       z.1   = sdec(encrypted_finished.51, uplink_key.56)
+    
+    3. encrypted_finished
+             = senc(z.32, uplink_key.27)
+       sensor_confirmation_sig
+             = sensor_confirmation_sig.23
+       sensor_pk
+             = sensor_pk.25
+       transcript
+             = transcript.26
+       uplink_key
+             = uplink_key.27
+       z     = verify(sensor_confirmation_sig.23,
+                      h(<'EPICWSN-v1/join-confirmation', transcript.26>), sensor_pk.25)
+       z.1   = z.32
+    
+    4. encrypted_finished
+             = senc(z.47, uplink_key.42)
+       sensor_confirmation_sig
+             = sign(h(<'EPICWSN-v1/join-confirmation', transcript.41>), x.75)
+       sensor_pk
+             = pk(x.75)
+       transcript
+             = transcript.41
+       uplink_key
+             = uplink_key.42
+       z     = true
+       z.1   = z.47
+  */
+
+rule (modulo E) SensorReceiveM4Commit:
+   [
+   StSensorWaitM4( sensor_nonce, transcript, uplink_key, downlink_key ),
+   In( <'M4', encrypted_roster_ack> )
+   ]
+  --[
+  Eq( sdec(encrypted_roster_ack, downlink_key),
+      <'EPICWSN-v1/roster-confirmed', transcript>
+  ),
+  SensorCommit( sensor_nonce, transcript, uplink_key, downlink_key )
+  ]->
+   [ !SensorSession( sensor_nonce, transcript, uplink_key, downlink_key ) ]
+
+  /*
+  rule (modulo AC) SensorReceiveM4Commit:
+     [
+     StSensorWaitM4( sensor_nonce, transcript, uplink_key, downlink_key ),
+     In( <'M4', encrypted_roster_ack> )
+     ]
+    --[
+    Eq( z, <'EPICWSN-v1/roster-confirmed', transcript> ),
+    SensorCommit( sensor_nonce, transcript, uplink_key, downlink_key )
+    ]->
+     [ !SensorSession( sensor_nonce, transcript, uplink_key, downlink_key ) ]
+    variants (modulo AC)
+    1. downlink_key
+             = downlink_key.10
+       encrypted_roster_ack
+             = encrypted_roster_ack.11
+       z     = sdec(encrypted_roster_ack.11, downlink_key.10)
+    
+    2. downlink_key
+             = downlink_key.15
+       encrypted_roster_ack
+             = senc(z.21, downlink_key.15)
+       z     = z.21
+  */
+
+rule (modulo E) RejectSuiteDowngrade:
+   [
+   !PaPublicKey( pa_pk ),
+   In( <'M1', 
+        <'certificate', 'sensor-01', 'sensor', sensor_pk, 'valid-from-0', 
+         'valid-until-100'>, 
+        sensor_cert_sig, ephemeral_pk, sensor_nonce, proposed_suite>
+   )
+   ]
+  --[
+  Eq( verify(sensor_cert_sig,
+             <'certificate', 'sensor-01', 'sensor', sensor_pk, 'valid-from-0', 
+              'valid-until-100'>,
+             pa_pk),
+      true
+  ),
+  Neq( proposed_suite, 'suite-0001' ),
+  DowngradeRejected( sensor_nonce, proposed_suite )
+  ]->
+   [ ]
+
+  /*
+  rule (modulo AC) RejectSuiteDowngrade:
+     [
+     !PaPublicKey( pa_pk ),
+     In( <'M1', 
+          <'certificate', 'sensor-01', 'sensor', sensor_pk, 'valid-from-0', 
+           'valid-until-100'>, 
+          sensor_cert_sig, ephemeral_pk, sensor_nonce, proposed_suite>
+     )
+     ]
+    --[
+    Eq( z, true ), Neq( proposed_suite, 'suite-0001' ),
+    DowngradeRejected( sensor_nonce, proposed_suite )
+    ]->
+     [ ]
+    variants (modulo AC)
+    1. pa_pk = pa_pk.19
+       sensor_cert_sig
+             = sensor_cert_sig.21
+       sensor_pk
+             = sensor_pk.23
+       z     = verify(sensor_cert_sig.21,
+                      <'certificate', 'sensor-01', 'sensor', sensor_pk.23, 'valid-from-0', 
+                       'valid-until-100'>,
+                      pa_pk.19)
+    
+    2. pa_pk = pk(x.131)
+       sensor_cert_sig
+             = sign(<'certificate', 'sensor-01', 'sensor', sensor_pk.69, 
+                     'valid-from-0', 'valid-until-100'>,
+                    x.131)
+       sensor_pk
+             = sensor_pk.69
+       z     = true
+  */
+
+rule (modulo E) RevealProvisioningAuthority:
+   [ !PaCredential( pa_sk ) ]
+  --[ LongTermKeyReveal( 'pa' ) ]->
+   [ Out( pa_sk ) ]
+
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) RevealSensorSigningKey:
+   [ !SensorCredential( sensor_sk, sensor_cert, sensor_cert_sig ) ]
+  --[ LongTermKeyReveal( 'sensor-01' ) ]->
+   [ Out( sensor_sk ) ]
+
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) RevealGatewaySigningKey:
+   [ !GatewayCredential( gateway_sk, gateway_cert, gateway_cert_sig ) ]
+  --[ LongTermKeyReveal( 'gateway-01' ) ]->
+   [ Out( gateway_sk ) ]
+
+  /* has exactly the trivial AC variant */
+
+rule (modulo E) RevealEphemeralKemKey:
+   [ !EphemeralKemKey( sensor_nonce, kem_sk ) ]
+  --[ EphemeralKeyReveal( sensor_nonce ) ]->
+   [ Out( kem_sk ) ]
+
+  /* has exactly the trivial AC variant */
+
+lemma honest_join_is_executable:
+  exists-trace
+  "∃ sensor_nonce transcript uplink_key downlink_key #g #s.
+    ((GatewayCommit( sensor_nonce, transcript, uplink_key, downlink_key
+      ) @ #g) ∧
+     (SensorCommit( sensor_nonce, transcript, uplink_key, downlink_key
+      ) @ #s)) ∧
+    (#g < #s)"
+/*
+guarded formula characterizing all satisfying traces:
+"∃ sensor_nonce transcript uplink_key downlink_key #g #s.
+  (GatewayCommit( sensor_nonce, transcript, uplink_key, downlink_key
+   ) @ #g) ∧
+  (SensorCommit( sensor_nonce, transcript, uplink_key, downlink_key ) @ #s)
+ ∧
+  #g < #s"
+*/
+simplify
+solve( StGatewayWaitM3( sensor_nonce, pk(x), transcript, uplink_key,
+                        downlink_key
+       ) ▶₀ #g )
+  case GatewayReceiveM1SendM2
+  solve( StSensorWaitM4( sensor_nonce,
+                         h(<'EPICWSN-v1/join-transcript', 
+                            <'M1', 
+                             <'certificate', 'sensor-01', 'sensor', pk(x), 'valid-from-0', 
+                              'valid-until-100'>, 
+                             sign(<'certificate', 'sensor-01', 'sensor', pk(x), 'valid-from-0', 
+                                   'valid-until-100'>,
+                                  ~pa_sk), 
+                             ephemeral_pk, sensor_nonce, 'suite-0001'>, 
+                            aenc(~shared_secret, ephemeral_pk), 
+                            <'certificate', 'gateway-01', 'gateway', pk(~gateway_sk), 
+                             'valid-from-0', 'valid-until-100'>, 
+                            sign(<'certificate', 'gateway-01', 'gateway', pk(~gateway_sk), 
+                                  'valid-from-0', 'valid-until-100'>,
+                                 ~pa_sk), 
+                            'parameters', 'cluster-1', 'threshold-22', 'dimensions-4', 'suite-0001'
+                           >),
+                         kdf(~shared_secret,
+                             h(<'EPICWSN-v1/join-transcript', 
+                                <'M1', 
+                                 <'certificate', 'sensor-01', 'sensor', pk(x), 'valid-from-0', 
+                                  'valid-until-100'>, 
+                                 sign(<'certificate', 'sensor-01', 'sensor', pk(x), 'valid-from-0', 
+                                       'valid-until-100'>,
+                                      ~pa_sk), 
+                                 ephemeral_pk, sensor_nonce, 'suite-0001'>, 
+                                aenc(~shared_secret, ephemeral_pk), 
+                                <'certificate', 'gateway-01', 'gateway', pk(~gateway_sk), 
+                                 'valid-from-0', 'valid-until-100'>, 
+                                sign(<'certificate', 'gateway-01', 'gateway', pk(~gateway_sk), 
+                                      'valid-from-0', 'valid-until-100'>,
+                                     ~pa_sk), 
+                                'parameters', 'cluster-1', 'threshold-22', 'dimensions-4', 'suite-0001'
+                               >),
+                             'link-up'),
+                         kdf(~shared_secret,
+                             h(<'EPICWSN-v1/join-transcript', 
+                                <'M1', 
+                                 <'certificate', 'sensor-01', 'sensor', pk(x), 'valid-from-0', 
+                                  'valid-until-100'>, 
+                                 sign(<'certificate', 'sensor-01', 'sensor', pk(x), 'valid-from-0', 
+                                       'valid-until-100'>,
+                                      ~pa_sk), 
+                                 ephemeral_pk, sensor_nonce, 'suite-0001'>, 
+                                aenc(~shared_secret, ephemeral_pk), 
+                                <'certificate', 'gateway-01', 'gateway', pk(~gateway_sk), 
+                                 'valid-from-0', 'valid-until-100'>, 
+                                sign(<'certificate', 'gateway-01', 'gateway', pk(~gateway_sk), 
+                                      'valid-from-0', 'valid-until-100'>,
+                                     ~pa_sk), 
+                                'parameters', 'cluster-1', 'threshold-22', 'dimensions-4', 'suite-0001'
+                               >),
+                             'link-down')
+         ) ▶₀ #s )
+    case SensorReceiveM2SendM3
+    solve( !KU( ~sensor_nonce ) @ #vk.29 )
+      case SensorSendM1
+      solve( !KU( sign(h(<'EPICWSN-v1/join-confirmation', 
+                          h(<'EPICWSN-v1/join-transcript', 
+                             <'M1', 
+                              <'certificate', 'sensor-01', 'sensor', pk(~sensor_sk), 'valid-from-0', 
+                               'valid-until-100'>, 
+                              sign(<'certificate', 'sensor-01', 'sensor', pk(~sensor_sk), 
+                                    'valid-from-0', 'valid-until-100'>,
+                                   ~pa_sk), 
+                              pk(~kem_sk), ~sensor_nonce, 'suite-0001'>, 
+                             aenc(~shared_secret, pk(~kem_sk)), 
+                             <'certificate', 'gateway-01', 'gateway', pk(~gateway_sk), 
+                              'valid-from-0', 'valid-until-100'>, 
+                             sign(<'certificate', 'gateway-01', 'gateway', pk(~gateway_sk), 
+                                   'valid-from-0', 'valid-until-100'>,
+                                  ~pa_sk), 
+                             'parameters', 'cluster-1', 'threshold-22', 'dimensions-4', 'suite-0001'>)
+                         >),
+                       ~sensor_sk)
+             ) @ #vk.4 )
+        case SensorReceiveM2SendM3
+        solve( !KU( sign(<'certificate', 'sensor-01', 'sensor', pk(~sensor_sk), 
+                          'valid-from-0', 'valid-until-100'>,
+                         ~pa_sk)
+               ) @ #vk.32 )
+          case SensorSendM1
+          solve( !KU( sign(<'certificate', 'gateway-01', 'gateway', 
+                            pk(~gateway_sk), 'valid-from-0', 'valid-until-100'>,
+                           ~pa_sk)
+                 ) @ #vk.46 )
+            case GatewayReceiveM1SendM2
+            solve( !KU( sign(<'certificate', 'sensor-01', 'sensor', sensor_pk, 
+                              'valid-from-0', 'valid-until-100'>,
+                             ~pa_sk)
+                   ) @ #vk.63 )
+              case SensorSendM1
+              solve( !KU( sign(h(<'EPICWSN-v1/join-transcript', 
+                                  <'M1', 
+                                   <'certificate', 'sensor-01', 'sensor', pk(~sensor_sk), 'valid-from-0', 
+                                    'valid-until-100'>, 
+                                   sign(<'certificate', 'sensor-01', 'sensor', pk(~sensor_sk), 
+                                         'valid-from-0', 'valid-until-100'>,
+                                        ~pa_sk), 
+                                   pk(~kem_sk), ~sensor_nonce, 'suite-0001'>, 
+                                  aenc(~shared_secret, pk(~kem_sk)), 
+                                  <'certificate', 'gateway-01', 'gateway', pk(~gateway_sk), 
+                                   'valid-from-0', 'valid-until-100'>, 
+                                  sign(<'certificate', 'gateway-01', 'gateway', pk(~gateway_sk), 
+                                        'valid-from-0', 'valid-until-100'>,
+                                       ~pa_sk), 
+                                  'parameters', 'cluster-1', 'threshold-22', 'dimensions-4', 'suite-0001'
+                                 >),
+                               ~gateway_sk)
+                     ) @ #vk.57 )
+                case GatewayReceiveM1SendM2
+                solve( !KU( senc(<'EPICWSN-v1/finished', 
+                                  h(<'EPICWSN-v1/join-transcript', 
+                                     <'M1', 
+                                      <'certificate', 'sensor-01', 'sensor', pk(~sensor_sk), 'valid-from-0', 
+                                       'valid-until-100'>, 
+                                      sign(<'certificate', 'sensor-01', 'sensor', pk(~sensor_sk), 
+                                            'valid-from-0', 'valid-until-100'>,
+                                           ~pa_sk), 
+                                      pk(~kem_sk), ~sensor_nonce, 'suite-0001'>, 
+                                     aenc(~shared_secret, pk(~kem_sk)), 
+                                     <'certificate', 'gateway-01', 'gateway', pk(~gateway_sk), 
+                                      'valid-from-0', 'valid-until-100'>, 
+                                     sign(<'certificate', 'gateway-01', 'gateway', pk(~gateway_sk), 
+                                           'valid-from-0', 'valid-until-100'>,
+                                          ~pa_sk), 
+                                     'parameters', 'cluster-1', 'threshold-22', 'dimensions-4', 'suite-0001'>)
+                                 >,
+                                 kdf(~shared_secret,
+                                     h(<'EPICWSN-v1/join-transcript', 
+                                        <'M1', 
+                                         <'certificate', 'sensor-01', 'sensor', pk(~sensor_sk), 
+                                          'valid-from-0', 'valid-until-100'>, 
+                                         sign(<'certificate', 'sensor-01', 'sensor', pk(~sensor_sk), 
+                                               'valid-from-0', 'valid-until-100'>,
+                                              ~pa_sk), 
+                                         pk(~kem_sk), ~sensor_nonce, 'suite-0001'>, 
+                                        aenc(~shared_secret, pk(~kem_sk)), 
+                                        <'certificate', 'gateway-01', 'gateway', pk(~gateway_sk), 
+                                         'valid-from-0', 'valid-until-100'>, 
+                                        sign(<'certificate', 'gateway-01', 'gateway', pk(~gateway_sk), 
+                                              'valid-from-0', 'valid-until-100'>,
+                                             ~pa_sk), 
+                                        'parameters', 'cluster-1', 'threshold-22', 'dimensions-4', 
+                                        'suite-0001'>),
+                                     'link-up'))
+                       ) @ #vk.17 )
+                  case SensorReceiveM2SendM3
+                  solve( !KU( senc(<'EPICWSN-v1/roster-confirmed', 
+                                    h(<'EPICWSN-v1/join-transcript', 
+                                       <'M1', 
+                                        <'certificate', 'sensor-01', 'sensor', pk(~sensor_sk), 
+                                         'valid-from-0', 'valid-until-100'>, 
+                                        sign(<'certificate', 'sensor-01', 'sensor', pk(~sensor_sk), 
+                                              'valid-from-0', 'valid-until-100'>,
+                                             ~pa_sk), 
+                                        pk(~kem_sk), ~sensor_nonce, 'suite-0001'>, 
+                                       aenc(~shared_secret, pk(~kem_sk)), 
+                                       <'certificate', 'gateway-01', 'gateway', pk(~gateway_sk), 
+                                        'valid-from-0', 'valid-until-100'>, 
+                                       sign(<'certificate', 'gateway-01', 'gateway', pk(~gateway_sk), 
+                                             'valid-from-0', 'valid-until-100'>,
+                                            ~pa_sk), 
+                                       'parameters', 'cluster-1', 'threshold-22', 'dimensions-4', 'suite-0001'
+                                      >)
+                                   >,
+                                   kdf(~shared_secret,
+                                       h(<'EPICWSN-v1/join-transcript', 
+                                          <'M1', 
+                                           <'certificate', 'sensor-01', 'sensor', pk(~sensor_sk), 
+                                            'valid-from-0', 'valid-until-100'>, 
+                                           sign(<'certificate', 'sensor-01', 'sensor', pk(~sensor_sk), 
+                                                 'valid-from-0', 'valid-until-100'>,
+                                                ~pa_sk), 
+                                           pk(~kem_sk), ~sensor_nonce, 'suite-0001'>, 
+                                          aenc(~shared_secret, pk(~kem_sk)), 
+                                          <'certificate', 'gateway-01', 'gateway', pk(~gateway_sk), 
+                                           'valid-from-0', 'valid-until-100'>, 
+                                          sign(<'certificate', 'gateway-01', 'gateway', pk(~gateway_sk), 
+                                                'valid-from-0', 'valid-until-100'>,
+                                               ~pa_sk), 
+                                          'parameters', 'cluster-1', 'threshold-22', 'dimensions-4', 
+                                          'suite-0001'>),
+                                       'link-down'))
+                         ) @ #vk.24 )
+                    case GatewayReceiveM3SendM4
+                    solve( !KU( pk(~sensor_sk) ) @ #vk.34 )
+                      case SensorSendM1
+                      solve( !KU( aenc(~shared_secret, pk(~kem_sk)) ) @ #vk.50 )
+                        case GatewayReceiveM1SendM2
+                        solve( !KU( pk(~gateway_sk) ) @ #vk.53 )
+                          case Setup_case_1
+                          solve( !KU( pk(~kem_sk) ) @ #vk.43 )
+                            case SensorSendM1
+                            SOLVED // trace found
+                          qed
+                        qed
+                      qed
+                    qed
+                  qed
+                qed
+              qed
+            qed
+          qed
+        qed
+      qed
+    qed
+  qed
+qed
+
+lemma downgrade_rejection_is_executable:
+  exists-trace
+  "∃ sensor_nonce suite #i. DowngradeRejected( sensor_nonce, suite ) @ #i"
+/*
+guarded formula characterizing all satisfying traces:
+"∃ sensor_nonce suite #i.
+  (DowngradeRejected( sensor_nonce, suite ) @ #i)"
+*/
+simplify
+solve( !PaPublicKey( pk(x) ) ▶₀ #i )
+  case Setup
+  solve( !KU( sign(<'certificate', 'sensor-01', 'sensor', sensor_pk, 
+                    'valid-from-0', 'valid-until-100'>,
+                   ~pa_sk)
+         ) @ #vk.15 )
+    case SensorSendM1
+    solve( !KU( pk(~sensor_sk) ) @ #vk.11 )
+      case SensorSendM1
+      SOLVED // trace found
+    qed
+  qed
+qed
+
+lemma gateway_authenticates_sensor:
+  all-traces
+  "∀ sensor_nonce transcript uplink_key downlink_key #i.
+    (GatewayCommit( sensor_nonce, transcript, uplink_key, downlink_key
+     ) @ #i) ⇒
+    (((∃ #j.
+        (SensorSentM3( sensor_nonce, transcript, uplink_key, downlink_key
+         ) @ #j) ∧
+        (#j < #i)) ∨
+      (∃ #r. (LongTermKeyReveal( 'sensor-01' ) @ #r) ∧ (#r < #i))) ∨
+     (∃ #r. (LongTermKeyReveal( 'pa' ) @ #r) ∧ (#r < #i)))"
+/*
+guarded formula characterizing all counter-examples:
+"∃ sensor_nonce transcript uplink_key downlink_key #i.
+  (GatewayCommit( sensor_nonce, transcript, uplink_key, downlink_key
+   ) @ #i)
+ ∧
+  (∀ #j.
+    (SensorSentM3( sensor_nonce, transcript, uplink_key, downlink_key ) @ #j)
+   ⇒
+    ¬(#j < #i)) ∧
+  (∀ #r. (LongTermKeyReveal( 'sensor-01' ) @ #r) ⇒ ¬(#r < #i)) ∧
+  (∀ #r. (LongTermKeyReveal( 'pa' ) @ #r) ⇒ ¬(#r < #i))"
+*/
+simplify
+solve( StGatewayWaitM3( sensor_nonce, pk(x), transcript, uplink_key,
+                        downlink_key
+       ) ▶₀ #i )
+  case GatewayReceiveM1SendM2
+  solve( !KU( sign(h(<'EPICWSN-v1/join-confirmation', 
+                      h(<'EPICWSN-v1/join-transcript', 
+                         <'M1', 
+                          <'certificate', 'sensor-01', 'sensor', pk(x), 'valid-from-0', 
+                           'valid-until-100'>, 
+                          sign(<'certificate', 'sensor-01', 'sensor', pk(x), 'valid-from-0', 
+                                'valid-until-100'>,
+                               ~pa_sk), 
+                          ephemeral_pk, sensor_nonce, 'suite-0001'>, 
+                         aenc(~shared_secret, ephemeral_pk), 
+                         <'certificate', 'gateway-01', 'gateway', pk(~gateway_sk), 
+                          'valid-from-0', 'valid-until-100'>, 
+                         sign(<'certificate', 'gateway-01', 'gateway', pk(~gateway_sk), 
+                               'valid-from-0', 'valid-until-100'>,
+                              ~pa_sk), 
+                         'parameters', 'cluster-1', 'threshold-22', 'dimensions-4', 'suite-0001'>)
+                     >),
+                   x)
+         ) @ #vk.3 )
+    case SensorReceiveM2SendM3
+    by contradiction /* from formulas */
+  next
+    case c_sign
+    solve( !KU( h(<'EPICWSN-v1/join-confirmation', 
+                   h(<'EPICWSN-v1/join-transcript', 
+                      <'M1', 
+                       <'certificate', 'sensor-01', 'sensor', pk(x), 'valid-from-0', 
+                        'valid-until-100'>, 
+                       sign(<'certificate', 'sensor-01', 'sensor', pk(x), 'valid-from-0', 
+                             'valid-until-100'>,
+                            ~pa_sk), 
+                       ephemeral_pk, sensor_nonce, 'suite-0001'>, 
+                      aenc(~shared_secret, ephemeral_pk), 
+                      <'certificate', 'gateway-01', 'gateway', pk(~gateway_sk), 
+                       'valid-from-0', 'valid-until-100'>, 
+                      sign(<'certificate', 'gateway-01', 'gateway', pk(~gateway_sk), 
+                            'valid-from-0', 'valid-until-100'>,
+                           ~pa_sk), 
+                      'parameters', 'cluster-1', 'threshold-22', 'dimensions-4', 'suite-0001'>)
+                  >)
+           ) @ #vk.26 )
+      case c_h
+      solve( !KU( h(<'EPICWSN-v1/join-transcript', 
+                     <'M1', 
+                      <'certificate', 'sensor-01', 'sensor', pk(x), 'valid-from-0', 
+                       'valid-until-100'>, 
+                      sign(<'certificate', 'sensor-01', 'sensor', pk(x), 'valid-from-0', 
+                            'valid-until-100'>,
+                           ~pa_sk), 
+                      ephemeral_pk, sensor_nonce, 'suite-0001'>, 
+                     aenc(~shared_secret, ephemeral_pk), 
+                     <'certificate', 'gateway-01', 'gateway', pk(~gateway_sk), 
+                      'valid-from-0', 'valid-until-100'>, 
+                     sign(<'certificate', 'gateway-01', 'gateway', pk(~gateway_sk), 
+                           'valid-from-0', 'valid-until-100'>,
+                          ~pa_sk), 
+                     'parameters', 'cluster-1', 'threshold-22', 'dimensions-4', 'suite-0001'>)
+             ) @ #vk.30 )
+        case c_h
+        solve( !KU( sign(<'certificate', 'sensor-01', 'sensor', pk(x), 
+                          'valid-from-0', 'valid-until-100'>,
+                         ~pa_sk)
+               ) @ #vk.25 )
+          case SensorSendM1
+          solve( !KU( ~sensor_sk ) @ #vk.37 )
+            case RevealSensorSigningKey
+            by contradiction /* from formulas */
+          qed
+        next
+          case Setup
+          solve( !KU( ~sensor_sk ) @ #vk.37 )
+            case RevealSensorSigningKey
+            by contradiction /* from formulas */
+          qed
+        next
+          case c_sign
+          solve( !KU( ~pa_sk ) @ #vk.54 )
+            case RevealProvisioningAuthority
+            by contradiction /* from formulas */
+          qed
+        qed
+      qed
+    qed
+  qed
+qed
+
+lemma sensor_authenticates_gateway:
+  all-traces
+  "∀ sensor_nonce transcript uplink_key downlink_key #i.
+    (SensorCommit( sensor_nonce, transcript, uplink_key, downlink_key
+     ) @ #i) ⇒
+    ((((∃ #j.
+         (GatewayCommit( sensor_nonce, transcript, uplink_key, downlink_key
+          ) @ #j) ∧
+         (#j < #i)) ∨
+       (∃ #r. (LongTermKeyReveal( 'gateway-01' ) @ #r) ∧ (#r < #i))) ∨
+      (∃ #r. (LongTermKeyReveal( 'pa' ) @ #r) ∧ (#r < #i))) ∨
+     (∃ #r. (EphemeralKeyReveal( sensor_nonce ) @ #r) ∧ (#r < #i)))"
+/*
+guarded formula characterizing all counter-examples:
+"∃ sensor_nonce transcript uplink_key downlink_key #i.
+  (SensorCommit( sensor_nonce, transcript, uplink_key, downlink_key ) @ #i)
+ ∧
+  (∀ #j.
+    (GatewayCommit( sensor_nonce, transcript, uplink_key, downlink_key
+     ) @ #j)
+   ⇒
+    ¬(#j < #i)) ∧
+  (∀ #r. (LongTermKeyReveal( 'gateway-01' ) @ #r) ⇒ ¬(#r < #i)) ∧
+  (∀ #r. (LongTermKeyReveal( 'pa' ) @ #r) ⇒ ¬(#r < #i)) ∧
+  (∀ #r. (EphemeralKeyReveal( sensor_nonce ) @ #r) ⇒ ¬(#r < #i))"
+*/
+simplify
+solve( StSensorWaitM4( sensor_nonce, transcript, uplink_key, downlink_key
+       ) ▶₀ #i )
+  case SensorReceiveM2SendM3
+  solve( !KU( sign(<'certificate', 'gateway-01', 'gateway', pk(x), 
+                    'valid-from-0', 'valid-until-100'>,
+                   ~pa_sk)
+         ) @ #vk.20 )
+    case GatewayReceiveM1SendM2
+    solve( !KU( sign(h(<'EPICWSN-v1/join-transcript', 
+                        <'M1', 
+                         <'certificate', 'sensor-01', 'sensor', pk(~sensor_sk), 'valid-from-0', 
+                          'valid-until-100'>, 
+                         sign(<'certificate', 'sensor-01', 'sensor', pk(~sensor_sk), 
+                               'valid-from-0', 'valid-until-100'>,
+                              ~pa_sk), 
+                         pk(~kem_sk), ~sensor_nonce, 'suite-0001'>, 
+                        aenc(shared_secret, pk(~kem_sk)), 
+                        <'certificate', 'gateway-01', 'gateway', pk(~gateway_sk), 
+                         'valid-from-0', 'valid-until-100'>, 
+                        sign(<'certificate', 'gateway-01', 'gateway', pk(~gateway_sk), 
+                              'valid-from-0', 'valid-until-100'>,
+                             ~pa_sk), 
+                        'parameters', 'cluster-1', 'threshold-22', 'dimensions-4', 'suite-0001'
+                       >),
+                     ~gateway_sk)
+           ) @ #vk.34 )
+      case GatewayReceiveM1SendM2
+      solve( !KU( sign(<'certificate', 'sensor-01', 'sensor', sensor_pk, 
+                        'valid-from-0', 'valid-until-100'>,
+                       ~pa_sk)
+             ) @ #vk.52 )
+        case SensorSendM1
+        solve( !KU( senc(<'EPICWSN-v1/roster-confirmed', 
+                          h(<'EPICWSN-v1/join-transcript', 
+                             <'M1', 
+                              <'certificate', 'sensor-01', 'sensor', pk(~sensor_sk), 'valid-from-0', 
+                               'valid-until-100'>, 
+                              sign(<'certificate', 'sensor-01', 'sensor', pk(~sensor_sk), 
+                                    'valid-from-0', 'valid-until-100'>,
+                                   ~pa_sk), 
+                              pk(~kem_sk), ~sensor_nonce, 'suite-0001'>, 
+                             aenc(~shared_secret, pk(~kem_sk)), 
+                             <'certificate', 'gateway-01', 'gateway', pk(~gateway_sk), 
+                              'valid-from-0', 'valid-until-100'>, 
+                             sign(<'certificate', 'gateway-01', 'gateway', pk(~gateway_sk), 
+                                   'valid-from-0', 'valid-until-100'>,
+                                  ~pa_sk), 
+                             'parameters', 'cluster-1', 'threshold-22', 'dimensions-4', 'suite-0001'>)
+                         >,
+                         kdf(~shared_secret,
+                             h(<'EPICWSN-v1/join-transcript', 
+                                <'M1', 
+                                 <'certificate', 'sensor-01', 'sensor', pk(~sensor_sk), 'valid-from-0', 
+                                  'valid-until-100'>, 
+                                 sign(<'certificate', 'sensor-01', 'sensor', pk(~sensor_sk), 
+                                       'valid-from-0', 'valid-until-100'>,
+                                      ~pa_sk), 
+                                 pk(~kem_sk), ~sensor_nonce, 'suite-0001'>, 
+                                aenc(~shared_secret, pk(~kem_sk)), 
+                                <'certificate', 'gateway-01', 'gateway', pk(~gateway_sk), 
+                                 'valid-from-0', 'valid-until-100'>, 
+                                sign(<'certificate', 'gateway-01', 'gateway', pk(~gateway_sk), 
+                                      'valid-from-0', 'valid-until-100'>,
+                                     ~pa_sk), 
+                                'parameters', 'cluster-1', 'threshold-22', 'dimensions-4', 'suite-0001'
+                               >),
+                             'link-down'))
+               ) @ #vk.9 )
+          case GatewayReceiveM3SendM4
+          by contradiction /* from formulas */
+        next
+          case c_senc
+          solve( !KU( kdf(~shared_secret,
+                          h(<'EPICWSN-v1/join-transcript', 
+                             <'M1', 
+                              <'certificate', 'sensor-01', 'sensor', pk(~sensor_sk), 'valid-from-0', 
+                               'valid-until-100'>, 
+                              sign(<'certificate', 'sensor-01', 'sensor', pk(~sensor_sk), 
+                                    'valid-from-0', 'valid-until-100'>,
+                                   ~pa_sk), 
+                              pk(~kem_sk), ~sensor_nonce, 'suite-0001'>, 
+                             aenc(~shared_secret, pk(~kem_sk)), 
+                             <'certificate', 'gateway-01', 'gateway', pk(~gateway_sk), 
+                              'valid-from-0', 'valid-until-100'>, 
+                             sign(<'certificate', 'gateway-01', 'gateway', pk(~gateway_sk), 
+                                   'valid-from-0', 'valid-until-100'>,
+                                  ~pa_sk), 
+                             'parameters', 'cluster-1', 'threshold-22', 'dimensions-4', 'suite-0001'
+                            >),
+                          'link-down')
+                 ) @ #vk.57 )
+            case c_kdf
+            solve( !KU( ~shared_secret ) @ #vk.60 )
+              case GatewayReceiveM1SendM2
+              solve( !KU( ~kem_sk ) @ #vk.62 )
+                case RevealEphemeralKemKey
+                by contradiction /* from formulas */
+              qed
+            qed
+          qed
+        qed
+      next
+        case Setup
+        solve( !KU( senc(<'EPICWSN-v1/roster-confirmed', 
+                          h(<'EPICWSN-v1/join-transcript', 
+                             <'M1', 
+                              <'certificate', 'sensor-01', 'sensor', pk(~sensor_sk), 'valid-from-0', 
+                               'valid-until-100'>, 
+                              sign(<'certificate', 'sensor-01', 'sensor', pk(~sensor_sk), 
+                                    'valid-from-0', 'valid-until-100'>,
+                                   ~pa_sk), 
+                              pk(~kem_sk), ~sensor_nonce, 'suite-0001'>, 
+                             aenc(~shared_secret, pk(~kem_sk)), 
+                             <'certificate', 'gateway-01', 'gateway', pk(~gateway_sk), 
+                              'valid-from-0', 'valid-until-100'>, 
+                             sign(<'certificate', 'gateway-01', 'gateway', pk(~gateway_sk), 
+                                   'valid-from-0', 'valid-until-100'>,
+                                  ~pa_sk), 
+                             'parameters', 'cluster-1', 'threshold-22', 'dimensions-4', 'suite-0001'>)
+                         >,
+                         kdf(~shared_secret,
+                             h(<'EPICWSN-v1/join-transcript', 
+                                <'M1', 
+                                 <'certificate', 'sensor-01', 'sensor', pk(~sensor_sk), 'valid-from-0', 
+                                  'valid-until-100'>, 
+                                 sign(<'certificate', 'sensor-01', 'sensor', pk(~sensor_sk), 
+                                       'valid-from-0', 'valid-until-100'>,
+                                      ~pa_sk), 
+                                 pk(~kem_sk), ~sensor_nonce, 'suite-0001'>, 
+                                aenc(~shared_secret, pk(~kem_sk)), 
+                                <'certificate', 'gateway-01', 'gateway', pk(~gateway_sk), 
+                                 'valid-from-0', 'valid-until-100'>, 
+                                sign(<'certificate', 'gateway-01', 'gateway', pk(~gateway_sk), 
+                                      'valid-from-0', 'valid-until-100'>,
+                                     ~pa_sk), 
+                                'parameters', 'cluster-1', 'threshold-22', 'dimensions-4', 'suite-0001'
+                               >),
+                             'link-down'))
+               ) @ #vk.9 )
+          case GatewayReceiveM3SendM4
+          by contradiction /* from formulas */
+        next
+          case c_senc
+          solve( !KU( kdf(~shared_secret,
+                          h(<'EPICWSN-v1/join-transcript', 
+                             <'M1', 
+                              <'certificate', 'sensor-01', 'sensor', pk(~sensor_sk), 'valid-from-0', 
+                               'valid-until-100'>, 
+                              sign(<'certificate', 'sensor-01', 'sensor', pk(~sensor_sk), 
+                                    'valid-from-0', 'valid-until-100'>,
+                                   ~pa_sk), 
+                              pk(~kem_sk), ~sensor_nonce, 'suite-0001'>, 
+                             aenc(~shared_secret, pk(~kem_sk)), 
+                             <'certificate', 'gateway-01', 'gateway', pk(~gateway_sk), 
+                              'valid-from-0', 'valid-until-100'>, 
+                             sign(<'certificate', 'gateway-01', 'gateway', pk(~gateway_sk), 
+                                   'valid-from-0', 'valid-until-100'>,
+                                  ~pa_sk), 
+                             'parameters', 'cluster-1', 'threshold-22', 'dimensions-4', 'suite-0001'
+                            >),
+                          'link-down')
+                 ) @ #vk.57 )
+            case c_kdf
+            solve( !KU( ~shared_secret ) @ #vk.60 )
+              case GatewayReceiveM1SendM2
+              solve( !KU( ~kem_sk ) @ #vk.62 )
+                case RevealEphemeralKemKey
+                by contradiction /* from formulas */
+              qed
+            qed
+          qed
+        qed
+      next
+        case c_sign
+        solve( !KU( ~pa_sk ) @ #vk.62 )
+          case RevealProvisioningAuthority
+          by contradiction /* from formulas */
+        qed
+      qed
+    next
+      case c_sign
+      solve( !KU( ~gateway_sk ) @ #vk.50 )
+        case RevealGatewaySigningKey
+        by contradiction /* from formulas */
+      qed
+    qed
+  next
+    case Setup
+    solve( !KU( sign(h(<'EPICWSN-v1/join-transcript', 
+                        <'M1', 
+                         <'certificate', 'sensor-01', 'sensor', pk(~sensor_sk), 'valid-from-0', 
+                          'valid-until-100'>, 
+                         sign(<'certificate', 'sensor-01', 'sensor', pk(~sensor_sk), 
+                               'valid-from-0', 'valid-until-100'>,
+                              ~pa_sk), 
+                         pk(~kem_sk), ~sensor_nonce, 'suite-0001'>, 
+                        aenc(shared_secret, pk(~kem_sk)), 
+                        <'certificate', 'gateway-01', 'gateway', pk(~gateway_sk), 
+                         'valid-from-0', 'valid-until-100'>, 
+                        sign(<'certificate', 'gateway-01', 'gateway', pk(~gateway_sk), 
+                              'valid-from-0', 'valid-until-100'>,
+                             ~pa_sk), 
+                        'parameters', 'cluster-1', 'threshold-22', 'dimensions-4', 'suite-0001'
+                       >),
+                     ~gateway_sk)
+           ) @ #vk.31 )
+      case GatewayReceiveM1SendM2
+      solve( !KU( senc(<'EPICWSN-v1/roster-confirmed', 
+                        h(<'EPICWSN-v1/join-transcript', 
+                           <'M1', 
+                            <'certificate', 'sensor-01', 'sensor', pk(~sensor_sk), 'valid-from-0', 
+                             'valid-until-100'>, 
+                            sign(<'certificate', 'sensor-01', 'sensor', pk(~sensor_sk), 
+                                  'valid-from-0', 'valid-until-100'>,
+                                 ~pa_sk), 
+                            pk(~kem_sk), ~sensor_nonce, 'suite-0001'>, 
+                           aenc(~shared_secret, pk(~kem_sk)), 
+                           <'certificate', 'gateway-01', 'gateway', pk(~gateway_sk), 
+                            'valid-from-0', 'valid-until-100'>, 
+                           sign(<'certificate', 'gateway-01', 'gateway', pk(~gateway_sk), 
+                                 'valid-from-0', 'valid-until-100'>,
+                                ~pa_sk), 
+                           'parameters', 'cluster-1', 'threshold-22', 'dimensions-4', 'suite-0001'>)
+                       >,
+                       kdf(~shared_secret,
+                           h(<'EPICWSN-v1/join-transcript', 
+                              <'M1', 
+                               <'certificate', 'sensor-01', 'sensor', pk(~sensor_sk), 'valid-from-0', 
+                                'valid-until-100'>, 
+                               sign(<'certificate', 'sensor-01', 'sensor', pk(~sensor_sk), 
+                                     'valid-from-0', 'valid-until-100'>,
+                                    ~pa_sk), 
+                               pk(~kem_sk), ~sensor_nonce, 'suite-0001'>, 
+                              aenc(~shared_secret, pk(~kem_sk)), 
+                              <'certificate', 'gateway-01', 'gateway', pk(~gateway_sk), 
+                               'valid-from-0', 'valid-until-100'>, 
+                              sign(<'certificate', 'gateway-01', 'gateway', pk(~gateway_sk), 
+                                    'valid-from-0', 'valid-until-100'>,
+                                   ~pa_sk), 
+                              'parameters', 'cluster-1', 'threshold-22', 'dimensions-4', 'suite-0001'
+                             >),
+                           'link-down'))
+             ) @ #vk.5 )
+        case GatewayReceiveM3SendM4
+        by contradiction /* from formulas */
+      next
+        case c_senc
+        solve( !KU( kdf(~shared_secret,
+                        h(<'EPICWSN-v1/join-transcript', 
+                           <'M1', 
+                            <'certificate', 'sensor-01', 'sensor', pk(~sensor_sk), 'valid-from-0', 
+                             'valid-until-100'>, 
+                            sign(<'certificate', 'sensor-01', 'sensor', pk(~sensor_sk), 
+                                  'valid-from-0', 'valid-until-100'>,
+                                 ~pa_sk), 
+                            pk(~kem_sk), ~sensor_nonce, 'suite-0001'>, 
+                           aenc(~shared_secret, pk(~kem_sk)), 
+                           <'certificate', 'gateway-01', 'gateway', pk(~gateway_sk), 
+                            'valid-from-0', 'valid-until-100'>, 
+                           sign(<'certificate', 'gateway-01', 'gateway', pk(~gateway_sk), 
+                                 'valid-from-0', 'valid-until-100'>,
+                                ~pa_sk), 
+                           'parameters', 'cluster-1', 'threshold-22', 'dimensions-4', 'suite-0001'
+                          >),
+                        'link-down')
+               ) @ #vk.50 )
+          case c_kdf
+          solve( !KU( ~shared_secret ) @ #vk.53 )
+            case GatewayReceiveM1SendM2
+            solve( !KU( ~kem_sk ) @ #vk.55 )
+              case RevealEphemeralKemKey
+              by contradiction /* from formulas */
+            qed
+          qed
+        qed
+      qed
+    next
+      case c_sign
+      solve( !KU( ~gateway_sk ) @ #vk.34 )
+        case RevealGatewaySigningKey
+        by contradiction /* from formulas */
+      qed
+    qed
+  next
+    case c_sign
+    solve( !KU( ~pa_sk ) @ #vk.33 )
+      case RevealProvisioningAuthority
+      by contradiction /* from formulas */
+    qed
+  qed
+qed
+
+lemma gateway_commit_is_injective:
+  all-traces
+  "∀ sensor_nonce transcript uplink_key downlink_key #i #j.
+    ((GatewayCommit( sensor_nonce, transcript, uplink_key, downlink_key
+      ) @ #i) ∧
+     (GatewayCommit( sensor_nonce, transcript, uplink_key, downlink_key
+      ) @ #j)) ⇒
+    (#i = #j)"
+/*
+guarded formula characterizing all counter-examples:
+"∃ sensor_nonce transcript uplink_key downlink_key #i #j.
+  (GatewayCommit( sensor_nonce, transcript, uplink_key, downlink_key
+   ) @ #i) ∧
+  (GatewayCommit( sensor_nonce, transcript, uplink_key, downlink_key
+   ) @ #j)
+ ∧
+  ¬(#i = #j)"
+*/
+simplify
+solve( (#i < #j)  ∥ (#j < #i) )
+  case case_1
+  solve( StGatewayWaitM3( sensor_nonce, pk(x), transcript, uplink_key,
+                          downlink_key
+         ) ▶₀ #i )
+    case GatewayReceiveM1SendM2
+    solve( StGatewayWaitM3( sensor_nonce, pk(x.1),
+                            h(<'EPICWSN-v1/join-transcript', 
+                               <'M1', 
+                                <'certificate', 'sensor-01', 'sensor', pk(x), 'valid-from-0', 
+                                 'valid-until-100'>, 
+                                sign(<'certificate', 'sensor-01', 'sensor', pk(x), 'valid-from-0', 
+                                      'valid-until-100'>,
+                                     ~pa_sk), 
+                                ephemeral_pk, sensor_nonce, 'suite-0001'>, 
+                               aenc(~shared_secret, ephemeral_pk), 
+                               <'certificate', 'gateway-01', 'gateway', pk(~gateway_sk), 
+                                'valid-from-0', 'valid-until-100'>, 
+                               sign(<'certificate', 'gateway-01', 'gateway', pk(~gateway_sk), 
+                                     'valid-from-0', 'valid-until-100'>,
+                                    ~pa_sk), 
+                               'parameters', 'cluster-1', 'threshold-22', 'dimensions-4', 'suite-0001'
+                              >),
+                            kdf(~shared_secret,
+                                h(<'EPICWSN-v1/join-transcript', 
+                                   <'M1', 
+                                    <'certificate', 'sensor-01', 'sensor', pk(x), 'valid-from-0', 
+                                     'valid-until-100'>, 
+                                    sign(<'certificate', 'sensor-01', 'sensor', pk(x), 'valid-from-0', 
+                                          'valid-until-100'>,
+                                         ~pa_sk), 
+                                    ephemeral_pk, sensor_nonce, 'suite-0001'>, 
+                                   aenc(~shared_secret, ephemeral_pk), 
+                                   <'certificate', 'gateway-01', 'gateway', pk(~gateway_sk), 
+                                    'valid-from-0', 'valid-until-100'>, 
+                                   sign(<'certificate', 'gateway-01', 'gateway', pk(~gateway_sk), 
+                                         'valid-from-0', 'valid-until-100'>,
+                                        ~pa_sk), 
+                                   'parameters', 'cluster-1', 'threshold-22', 'dimensions-4', 'suite-0001'
+                                  >),
+                                'link-up'),
+                            kdf(~shared_secret,
+                                h(<'EPICWSN-v1/join-transcript', 
+                                   <'M1', 
+                                    <'certificate', 'sensor-01', 'sensor', pk(x), 'valid-from-0', 
+                                     'valid-until-100'>, 
+                                    sign(<'certificate', 'sensor-01', 'sensor', pk(x), 'valid-from-0', 
+                                          'valid-until-100'>,
+                                         ~pa_sk), 
+                                    ephemeral_pk, sensor_nonce, 'suite-0001'>, 
+                                   aenc(~shared_secret, ephemeral_pk), 
+                                   <'certificate', 'gateway-01', 'gateway', pk(~gateway_sk), 
+                                    'valid-from-0', 'valid-until-100'>, 
+                                   sign(<'certificate', 'gateway-01', 'gateway', pk(~gateway_sk), 
+                                         'valid-from-0', 'valid-until-100'>,
+                                        ~pa_sk), 
+                                   'parameters', 'cluster-1', 'threshold-22', 'dimensions-4', 'suite-0001'
+                                  >),
+                                'link-down')
+           ) ▶₀ #j )
+      case GatewayReceiveM1SendM2
+      by contradiction /* cyclic */
+    qed
+  qed
+next
+  case case_2
+  solve( StGatewayWaitM3( sensor_nonce, pk(x), transcript, uplink_key,
+                          downlink_key
+         ) ▶₀ #i )
+    case GatewayReceiveM1SendM2
+    solve( StGatewayWaitM3( sensor_nonce, pk(x.1),
+                            h(<'EPICWSN-v1/join-transcript', 
+                               <'M1', 
+                                <'certificate', 'sensor-01', 'sensor', pk(x), 'valid-from-0', 
+                                 'valid-until-100'>, 
+                                sign(<'certificate', 'sensor-01', 'sensor', pk(x), 'valid-from-0', 
+                                      'valid-until-100'>,
+                                     ~pa_sk), 
+                                ephemeral_pk, sensor_nonce, 'suite-0001'>, 
+                               aenc(~shared_secret, ephemeral_pk), 
+                               <'certificate', 'gateway-01', 'gateway', pk(~gateway_sk), 
+                                'valid-from-0', 'valid-until-100'>, 
+                               sign(<'certificate', 'gateway-01', 'gateway', pk(~gateway_sk), 
+                                     'valid-from-0', 'valid-until-100'>,
+                                    ~pa_sk), 
+                               'parameters', 'cluster-1', 'threshold-22', 'dimensions-4', 'suite-0001'
+                              >),
+                            kdf(~shared_secret,
+                                h(<'EPICWSN-v1/join-transcript', 
+                                   <'M1', 
+                                    <'certificate', 'sensor-01', 'sensor', pk(x), 'valid-from-0', 
+                                     'valid-until-100'>, 
+                                    sign(<'certificate', 'sensor-01', 'sensor', pk(x), 'valid-from-0', 
+                                          'valid-until-100'>,
+                                         ~pa_sk), 
+                                    ephemeral_pk, sensor_nonce, 'suite-0001'>, 
+                                   aenc(~shared_secret, ephemeral_pk), 
+                                   <'certificate', 'gateway-01', 'gateway', pk(~gateway_sk), 
+                                    'valid-from-0', 'valid-until-100'>, 
+                                   sign(<'certificate', 'gateway-01', 'gateway', pk(~gateway_sk), 
+                                         'valid-from-0', 'valid-until-100'>,
+                                        ~pa_sk), 
+                                   'parameters', 'cluster-1', 'threshold-22', 'dimensions-4', 'suite-0001'
+                                  >),
+                                'link-up'),
+                            kdf(~shared_secret,
+                                h(<'EPICWSN-v1/join-transcript', 
+                                   <'M1', 
+                                    <'certificate', 'sensor-01', 'sensor', pk(x), 'valid-from-0', 
+                                     'valid-until-100'>, 
+                                    sign(<'certificate', 'sensor-01', 'sensor', pk(x), 'valid-from-0', 
+                                          'valid-until-100'>,
+                                         ~pa_sk), 
+                                    ephemeral_pk, sensor_nonce, 'suite-0001'>, 
+                                   aenc(~shared_secret, ephemeral_pk), 
+                                   <'certificate', 'gateway-01', 'gateway', pk(~gateway_sk), 
+                                    'valid-from-0', 'valid-until-100'>, 
+                                   sign(<'certificate', 'gateway-01', 'gateway', pk(~gateway_sk), 
+                                         'valid-from-0', 'valid-until-100'>,
+                                        ~pa_sk), 
+                                   'parameters', 'cluster-1', 'threshold-22', 'dimensions-4', 'suite-0001'
+                                  >),
+                                'link-down')
+           ) ▶₀ #j )
+      case GatewayReceiveM1SendM2
+      by contradiction /* cyclic */
+    qed
+  qed
+qed
+
+lemma sensor_commit_is_injective:
+  all-traces
+  "∀ sensor_nonce transcript uplink_key downlink_key #i #j.
+    ((SensorCommit( sensor_nonce, transcript, uplink_key, downlink_key
+      ) @ #i) ∧
+     (SensorCommit( sensor_nonce, transcript, uplink_key, downlink_key
+      ) @ #j)) ⇒
+    (#i = #j)"
+/*
+guarded formula characterizing all counter-examples:
+"∃ sensor_nonce transcript uplink_key downlink_key #i #j.
+  (SensorCommit( sensor_nonce, transcript, uplink_key, downlink_key
+   ) @ #i) ∧
+  (SensorCommit( sensor_nonce, transcript, uplink_key, downlink_key ) @ #j)
+ ∧
+  ¬(#i = #j)"
+*/
+simplify
+solve( (#i < #j)  ∥ (#j < #i) )
+  case case_1
+  solve( StSensorWaitM4( sensor_nonce, transcript, uplink_key, downlink_key
+         ) ▶₀ #i )
+    case SensorReceiveM2SendM3
+    solve( StSensorWaitM4( ~sensor_nonce,
+                           h(<'EPICWSN-v1/join-transcript', 
+                              <'M1', 
+                               <'certificate', 'sensor-01', 'sensor', pk(~sensor_sk), 'valid-from-0', 
+                                'valid-until-100'>, 
+                               sign(<'certificate', 'sensor-01', 'sensor', pk(~sensor_sk), 
+                                     'valid-from-0', 'valid-until-100'>,
+                                    ~pa_sk), 
+                               pk(~kem_sk), ~sensor_nonce, 'suite-0001'>, 
+                              aenc(shared_secret, pk(~kem_sk)), 
+                              <'certificate', 'gateway-01', 'gateway', pk(x), 'valid-from-0', 
+                               'valid-until-100'>, 
+                              sign(<'certificate', 'gateway-01', 'gateway', pk(x), 'valid-from-0', 
+                                    'valid-until-100'>,
+                                   ~pa_sk), 
+                              'parameters', 'cluster-1', 'threshold-22', 'dimensions-4', 'suite-0001'
+                             >),
+                           kdf(shared_secret,
+                               h(<'EPICWSN-v1/join-transcript', 
+                                  <'M1', 
+                                   <'certificate', 'sensor-01', 'sensor', pk(~sensor_sk), 'valid-from-0', 
+                                    'valid-until-100'>, 
+                                   sign(<'certificate', 'sensor-01', 'sensor', pk(~sensor_sk), 
+                                         'valid-from-0', 'valid-until-100'>,
+                                        ~pa_sk), 
+                                   pk(~kem_sk), ~sensor_nonce, 'suite-0001'>, 
+                                  aenc(shared_secret, pk(~kem_sk)), 
+                                  <'certificate', 'gateway-01', 'gateway', pk(x), 'valid-from-0', 
+                                   'valid-until-100'>, 
+                                  sign(<'certificate', 'gateway-01', 'gateway', pk(x), 'valid-from-0', 
+                                        'valid-until-100'>,
+                                       ~pa_sk), 
+                                  'parameters', 'cluster-1', 'threshold-22', 'dimensions-4', 'suite-0001'
+                                 >),
+                               'link-up'),
+                           kdf(shared_secret,
+                               h(<'EPICWSN-v1/join-transcript', 
+                                  <'M1', 
+                                   <'certificate', 'sensor-01', 'sensor', pk(~sensor_sk), 'valid-from-0', 
+                                    'valid-until-100'>, 
+                                   sign(<'certificate', 'sensor-01', 'sensor', pk(~sensor_sk), 
+                                         'valid-from-0', 'valid-until-100'>,
+                                        ~pa_sk), 
+                                   pk(~kem_sk), ~sensor_nonce, 'suite-0001'>, 
+                                  aenc(shared_secret, pk(~kem_sk)), 
+                                  <'certificate', 'gateway-01', 'gateway', pk(x), 'valid-from-0', 
+                                   'valid-until-100'>, 
+                                  sign(<'certificate', 'gateway-01', 'gateway', pk(x), 'valid-from-0', 
+                                        'valid-until-100'>,
+                                       ~pa_sk), 
+                                  'parameters', 'cluster-1', 'threshold-22', 'dimensions-4', 'suite-0001'
+                                 >),
+                               'link-down')
+           ) ▶₀ #j )
+      case SensorReceiveM2SendM3
+      by contradiction /* cyclic */
+    qed
+  qed
+next
+  case case_2
+  solve( StSensorWaitM4( sensor_nonce, transcript, uplink_key, downlink_key
+         ) ▶₀ #i )
+    case SensorReceiveM2SendM3
+    solve( StSensorWaitM4( ~sensor_nonce,
+                           h(<'EPICWSN-v1/join-transcript', 
+                              <'M1', 
+                               <'certificate', 'sensor-01', 'sensor', pk(~sensor_sk), 'valid-from-0', 
+                                'valid-until-100'>, 
+                               sign(<'certificate', 'sensor-01', 'sensor', pk(~sensor_sk), 
+                                     'valid-from-0', 'valid-until-100'>,
+                                    ~pa_sk), 
+                               pk(~kem_sk), ~sensor_nonce, 'suite-0001'>, 
+                              aenc(shared_secret, pk(~kem_sk)), 
+                              <'certificate', 'gateway-01', 'gateway', pk(x), 'valid-from-0', 
+                               'valid-until-100'>, 
+                              sign(<'certificate', 'gateway-01', 'gateway', pk(x), 'valid-from-0', 
+                                    'valid-until-100'>,
+                                   ~pa_sk), 
+                              'parameters', 'cluster-1', 'threshold-22', 'dimensions-4', 'suite-0001'
+                             >),
+                           kdf(shared_secret,
+                               h(<'EPICWSN-v1/join-transcript', 
+                                  <'M1', 
+                                   <'certificate', 'sensor-01', 'sensor', pk(~sensor_sk), 'valid-from-0', 
+                                    'valid-until-100'>, 
+                                   sign(<'certificate', 'sensor-01', 'sensor', pk(~sensor_sk), 
+                                         'valid-from-0', 'valid-until-100'>,
+                                        ~pa_sk), 
+                                   pk(~kem_sk), ~sensor_nonce, 'suite-0001'>, 
+                                  aenc(shared_secret, pk(~kem_sk)), 
+                                  <'certificate', 'gateway-01', 'gateway', pk(x), 'valid-from-0', 
+                                   'valid-until-100'>, 
+                                  sign(<'certificate', 'gateway-01', 'gateway', pk(x), 'valid-from-0', 
+                                        'valid-until-100'>,
+                                       ~pa_sk), 
+                                  'parameters', 'cluster-1', 'threshold-22', 'dimensions-4', 'suite-0001'
+                                 >),
+                               'link-up'),
+                           kdf(shared_secret,
+                               h(<'EPICWSN-v1/join-transcript', 
+                                  <'M1', 
+                                   <'certificate', 'sensor-01', 'sensor', pk(~sensor_sk), 'valid-from-0', 
+                                    'valid-until-100'>, 
+                                   sign(<'certificate', 'sensor-01', 'sensor', pk(~sensor_sk), 
+                                         'valid-from-0', 'valid-until-100'>,
+                                        ~pa_sk), 
+                                   pk(~kem_sk), ~sensor_nonce, 'suite-0001'>, 
+                                  aenc(shared_secret, pk(~kem_sk)), 
+                                  <'certificate', 'gateway-01', 'gateway', pk(x), 'valid-from-0', 
+                                   'valid-until-100'>, 
+                                  sign(<'certificate', 'gateway-01', 'gateway', pk(x), 'valid-from-0', 
+                                        'valid-until-100'>,
+                                       ~pa_sk), 
+                                  'parameters', 'cluster-1', 'threshold-22', 'dimensions-4', 'suite-0001'
+                                 >),
+                               'link-down')
+           ) ▶₀ #j )
+      case SensorReceiveM2SendM3
+      by contradiction /* cyclic */
+    qed
+  qed
+qed
+
+lemma accepted_suite_is_normative:
+  all-traces
+  "∀ sensor_nonce suite #i.
+    (GatewayAcceptedSuite( sensor_nonce, suite ) @ #i) ⇒
+    (suite = 'suite-0001')"
+/*
+guarded formula characterizing all counter-examples:
+"∃ sensor_nonce suite #i.
+  (GatewayAcceptedSuite( sensor_nonce, suite ) @ #i)
+ ∧
+  ¬(suite = 'suite-0001')"
+*/
+simplify
+by contradiction /* from formulas */
+
+lemma ephemeral_key_erased_before_m3:
+  all-traces
+  "∀ sensor_nonce transcript uplink_key downlink_key #i.
+    (SensorSentM3( sensor_nonce, transcript, uplink_key, downlink_key
+     ) @ #i) ⇒
+    (EphemeralKeyErased( sensor_nonce ) @ #i)"
+/*
+guarded formula characterizing all counter-examples:
+"∃ sensor_nonce transcript uplink_key downlink_key #i.
+  (SensorSentM3( sensor_nonce, transcript, uplink_key, downlink_key ) @ #i)
+ ∧
+  ¬(EphemeralKeyErased( sensor_nonce ) @ #i)"
+*/
+simplify
+by contradiction /* from formulas */
+
+lemma no_ephemeral_key_reveal_during_m3_m4:
+  all-traces
+  "∀ sensor_nonce transcript uplink_key downlink_key #m3 #reveal.
+    ((SensorSentM3( sensor_nonce, transcript, uplink_key, downlink_key
+      ) @ #m3) ∧
+     (EphemeralKeyReveal( sensor_nonce ) @ #reveal)) ⇒
+    (#reveal < #m3)"
+/*
+guarded formula characterizing all counter-examples:
+"∃ sensor_nonce transcript uplink_key downlink_key #m3 #reveal.
+  (SensorSentM3( sensor_nonce, transcript, uplink_key, downlink_key
+   ) @ #m3) ∧
+  (EphemeralKeyReveal( sensor_nonce ) @ #reveal)
+ ∧
+  ¬(#reveal < #m3)"
+*/
+simplify
+by contradiction /* cyclic */
+
+lemma sensor_session_keys_are_secret:
+  all-traces
+  "∀ sensor_nonce transcript uplink_key downlink_key #i.
+    (SensorCommit( sensor_nonce, transcript, uplink_key, downlink_key
+     ) @ #i) ⇒
+    (((((¬(∃ #j. K( uplink_key ) @ #j)) ∧
+        (¬(∃ #k. K( downlink_key ) @ #k))) ∨
+       (∃ #r. (LongTermKeyReveal( 'gateway-01' ) @ #r) ∧ (#r < #i))) ∨
+      (∃ #r. (LongTermKeyReveal( 'pa' ) @ #r) ∧ (#r < #i))) ∨
+     (∃ #r. EphemeralKeyReveal( sensor_nonce ) @ #r))"
+/*
+guarded formula characterizing all counter-examples:
+"∃ sensor_nonce transcript uplink_key downlink_key #i.
+  (SensorCommit( sensor_nonce, transcript, uplink_key, downlink_key ) @ #i)
+ ∧
+  (((∃ #j. (K( uplink_key ) @ #j)) ∨ (∃ #k. (K( downlink_key ) @ #k)))) ∧
+  (∀ #r. (LongTermKeyReveal( 'gateway-01' ) @ #r) ⇒ ¬(#r < #i)) ∧
+  (∀ #r. (LongTermKeyReveal( 'pa' ) @ #r) ⇒ ¬(#r < #i)) ∧
+  (∀ #r. (EphemeralKeyReveal( sensor_nonce ) @ #r) ⇒ ⊥)"
+*/
+simplify
+solve( (∃ #j. (K( uplink_key ) @ #j))  ∥
+       (∃ #k. (K( downlink_key ) @ #k)) )
+  case case_1
+  solve( StSensorWaitM4( sensor_nonce, transcript, uplink_key, downlink_key
+         ) ▶₀ #i )
+    case SensorReceiveM2SendM3
+    solve( !KU( kdf(shared_secret,
+                    h(<'EPICWSN-v1/join-transcript', 
+                       <'M1', 
+                        <'certificate', 'sensor-01', 'sensor', pk(~sensor_sk), 'valid-from-0', 
+                         'valid-until-100'>, 
+                        sign(<'certificate', 'sensor-01', 'sensor', pk(~sensor_sk), 
+                              'valid-from-0', 'valid-until-100'>,
+                             ~pa_sk), 
+                        pk(~kem_sk), ~sensor_nonce, 'suite-0001'>, 
+                       aenc(shared_secret, pk(~kem_sk)), 
+                       <'certificate', 'gateway-01', 'gateway', pk(x), 'valid-from-0', 
+                        'valid-until-100'>, 
+                       sign(<'certificate', 'gateway-01', 'gateway', pk(x), 'valid-from-0', 
+                             'valid-until-100'>,
+                            ~pa_sk), 
+                       'parameters', 'cluster-1', 'threshold-22', 'dimensions-4', 'suite-0001'
+                      >),
+                    'link-up')
+           ) @ #vk.3 )
+      case c_kdf
+      solve( !KU( h(<'EPICWSN-v1/join-transcript', 
+                     <'M1', 
+                      <'certificate', 'sensor-01', 'sensor', pk(~sensor_sk), 'valid-from-0', 
+                       'valid-until-100'>, 
+                      sign(<'certificate', 'sensor-01', 'sensor', pk(~sensor_sk), 
+                            'valid-from-0', 'valid-until-100'>,
+                           ~pa_sk), 
+                      pk(~kem_sk), ~sensor_nonce, 'suite-0001'>, 
+                     aenc(shared_secret, pk(~kem_sk)), 
+                     <'certificate', 'gateway-01', 'gateway', pk(x), 'valid-from-0', 
+                      'valid-until-100'>, 
+                     sign(<'certificate', 'gateway-01', 'gateway', pk(x), 'valid-from-0', 
+                           'valid-until-100'>,
+                          ~pa_sk), 
+                     'parameters', 'cluster-1', 'threshold-22', 'dimensions-4', 'suite-0001'>)
+             ) @ #vk.35 )
+        case c_h
+        solve( !KU( sign(<'certificate', 'gateway-01', 'gateway', pk(x), 
+                          'valid-from-0', 'valid-until-100'>,
+                         ~pa_sk)
+               ) @ #vk.26 )
+          case GatewayReceiveM1SendM2
+          solve( !KU( sign(h(<'EPICWSN-v1/join-transcript', 
+                              <'M1', 
+                               <'certificate', 'sensor-01', 'sensor', pk(~sensor_sk), 'valid-from-0', 
+                                'valid-until-100'>, 
+                               sign(<'certificate', 'sensor-01', 'sensor', pk(~sensor_sk), 
+                                     'valid-from-0', 'valid-until-100'>,
+                                    ~pa_sk), 
+                               pk(~kem_sk), ~sensor_nonce, 'suite-0001'>, 
+                              aenc(shared_secret, pk(~kem_sk)), 
+                              <'certificate', 'gateway-01', 'gateway', pk(~gateway_sk), 
+                               'valid-from-0', 'valid-until-100'>, 
+                              sign(<'certificate', 'gateway-01', 'gateway', pk(~gateway_sk), 
+                                    'valid-from-0', 'valid-until-100'>,
+                                   ~pa_sk), 
+                              'parameters', 'cluster-1', 'threshold-22', 'dimensions-4', 'suite-0001'
+                             >),
+                           ~gateway_sk)
+                 ) @ #vk.46 )
+            case GatewayReceiveM1SendM2
+            solve( !KU( ~shared_secret ) @ #vk.55 )
+              case GatewayReceiveM1SendM2
+              solve( !KU( ~kem_sk ) @ #vk.72 )
+                case RevealEphemeralKemKey
+                by contradiction /* from formulas */
+              qed
+            qed
+          next
+            case c_sign
+            solve( !KU( ~gateway_sk ) @ #vk.72 )
+              case RevealGatewaySigningKey
+              by contradiction /* from formulas */
+            qed
+          qed
+        next
+          case Setup
+          solve( !KU( sign(h(<'EPICWSN-v1/join-transcript', 
+                              <'M1', 
+                               <'certificate', 'sensor-01', 'sensor', pk(~sensor_sk), 'valid-from-0', 
+                                'valid-until-100'>, 
+                               sign(<'certificate', 'sensor-01', 'sensor', pk(~sensor_sk), 
+                                     'valid-from-0', 'valid-until-100'>,
+                                    ~pa_sk), 
+                               pk(~kem_sk), ~sensor_nonce, 'suite-0001'>, 
+                              aenc(shared_secret, pk(~kem_sk)), 
+                              <'certificate', 'gateway-01', 'gateway', pk(~gateway_sk), 
+                               'valid-from-0', 'valid-until-100'>, 
+                              sign(<'certificate', 'gateway-01', 'gateway', pk(~gateway_sk), 
+                                    'valid-from-0', 'valid-until-100'>,
+                                   ~pa_sk), 
+                              'parameters', 'cluster-1', 'threshold-22', 'dimensions-4', 'suite-0001'
+                             >),
+                           ~gateway_sk)
+                 ) @ #vk.43 )
+            case GatewayReceiveM1SendM2
+            solve( !KU( ~shared_secret ) @ #vk.49 )
+              case GatewayReceiveM1SendM2
+              solve( !KU( ~kem_sk ) @ #vk.59 )
+                case RevealEphemeralKemKey
+                by contradiction /* from formulas */
+              qed
+            qed
+          next
+            case c_sign
+            solve( !KU( ~gateway_sk ) @ #vk.59 )
+              case RevealGatewaySigningKey
+              by contradiction /* from formulas */
+            qed
+          qed
+        next
+          case c_sign
+          solve( !KU( ~pa_sk ) @ #vk.59 )
+            case RevealProvisioningAuthority
+            by contradiction /* from formulas */
+          qed
+        qed
+      qed
+    qed
+  qed
+next
+  case case_2
+  solve( StSensorWaitM4( sensor_nonce, transcript, uplink_key, downlink_key
+         ) ▶₀ #i )
+    case SensorReceiveM2SendM3
+    solve( !KU( kdf(shared_secret,
+                    h(<'EPICWSN-v1/join-transcript', 
+                       <'M1', 
+                        <'certificate', 'sensor-01', 'sensor', pk(~sensor_sk), 'valid-from-0', 
+                         'valid-until-100'>, 
+                        sign(<'certificate', 'sensor-01', 'sensor', pk(~sensor_sk), 
+                              'valid-from-0', 'valid-until-100'>,
+                             ~pa_sk), 
+                        pk(~kem_sk), ~sensor_nonce, 'suite-0001'>, 
+                       aenc(shared_secret, pk(~kem_sk)), 
+                       <'certificate', 'gateway-01', 'gateway', pk(x), 'valid-from-0', 
+                        'valid-until-100'>, 
+                       sign(<'certificate', 'gateway-01', 'gateway', pk(x), 'valid-from-0', 
+                             'valid-until-100'>,
+                            ~pa_sk), 
+                       'parameters', 'cluster-1', 'threshold-22', 'dimensions-4', 'suite-0001'
+                      >),
+                    'link-down')
+           ) @ #vk.3 )
+      case c_kdf
+      solve( !KU( h(<'EPICWSN-v1/join-transcript', 
+                     <'M1', 
+                      <'certificate', 'sensor-01', 'sensor', pk(~sensor_sk), 'valid-from-0', 
+                       'valid-until-100'>, 
+                      sign(<'certificate', 'sensor-01', 'sensor', pk(~sensor_sk), 
+                            'valid-from-0', 'valid-until-100'>,
+                           ~pa_sk), 
+                      pk(~kem_sk), ~sensor_nonce, 'suite-0001'>, 
+                     aenc(shared_secret, pk(~kem_sk)), 
+                     <'certificate', 'gateway-01', 'gateway', pk(x), 'valid-from-0', 
+                      'valid-until-100'>, 
+                     sign(<'certificate', 'gateway-01', 'gateway', pk(x), 'valid-from-0', 
+                           'valid-until-100'>,
+                          ~pa_sk), 
+                     'parameters', 'cluster-1', 'threshold-22', 'dimensions-4', 'suite-0001'>)
+             ) @ #vk.35 )
+        case c_h
+        solve( !KU( sign(<'certificate', 'gateway-01', 'gateway', pk(x), 
+                          'valid-from-0', 'valid-until-100'>,
+                         ~pa_sk)
+               ) @ #vk.26 )
+          case GatewayReceiveM1SendM2
+          solve( !KU( sign(h(<'EPICWSN-v1/join-transcript', 
+                              <'M1', 
+                               <'certificate', 'sensor-01', 'sensor', pk(~sensor_sk), 'valid-from-0', 
+                                'valid-until-100'>, 
+                               sign(<'certificate', 'sensor-01', 'sensor', pk(~sensor_sk), 
+                                     'valid-from-0', 'valid-until-100'>,
+                                    ~pa_sk), 
+                               pk(~kem_sk), ~sensor_nonce, 'suite-0001'>, 
+                              aenc(shared_secret, pk(~kem_sk)), 
+                              <'certificate', 'gateway-01', 'gateway', pk(~gateway_sk), 
+                               'valid-from-0', 'valid-until-100'>, 
+                              sign(<'certificate', 'gateway-01', 'gateway', pk(~gateway_sk), 
+                                    'valid-from-0', 'valid-until-100'>,
+                                   ~pa_sk), 
+                              'parameters', 'cluster-1', 'threshold-22', 'dimensions-4', 'suite-0001'
+                             >),
+                           ~gateway_sk)
+                 ) @ #vk.46 )
+            case GatewayReceiveM1SendM2
+            solve( !KU( ~shared_secret ) @ #vk.55 )
+              case GatewayReceiveM1SendM2
+              solve( !KU( ~kem_sk ) @ #vk.72 )
+                case RevealEphemeralKemKey
+                by contradiction /* from formulas */
+              qed
+            qed
+          next
+            case c_sign
+            solve( !KU( ~gateway_sk ) @ #vk.72 )
+              case RevealGatewaySigningKey
+              by contradiction /* from formulas */
+            qed
+          qed
+        next
+          case Setup
+          solve( !KU( sign(h(<'EPICWSN-v1/join-transcript', 
+                              <'M1', 
+                               <'certificate', 'sensor-01', 'sensor', pk(~sensor_sk), 'valid-from-0', 
+                                'valid-until-100'>, 
+                               sign(<'certificate', 'sensor-01', 'sensor', pk(~sensor_sk), 
+                                     'valid-from-0', 'valid-until-100'>,
+                                    ~pa_sk), 
+                               pk(~kem_sk), ~sensor_nonce, 'suite-0001'>, 
+                              aenc(shared_secret, pk(~kem_sk)), 
+                              <'certificate', 'gateway-01', 'gateway', pk(~gateway_sk), 
+                               'valid-from-0', 'valid-until-100'>, 
+                              sign(<'certificate', 'gateway-01', 'gateway', pk(~gateway_sk), 
+                                    'valid-from-0', 'valid-until-100'>,
+                                   ~pa_sk), 
+                              'parameters', 'cluster-1', 'threshold-22', 'dimensions-4', 'suite-0001'
+                             >),
+                           ~gateway_sk)
+                 ) @ #vk.43 )
+            case GatewayReceiveM1SendM2
+            solve( !KU( ~shared_secret ) @ #vk.49 )
+              case GatewayReceiveM1SendM2
+              solve( !KU( ~kem_sk ) @ #vk.59 )
+                case RevealEphemeralKemKey
+                by contradiction /* from formulas */
+              qed
+            qed
+          next
+            case c_sign
+            solve( !KU( ~gateway_sk ) @ #vk.59 )
+              case RevealGatewaySigningKey
+              by contradiction /* from formulas */
+            qed
+          qed
+        next
+          case c_sign
+          solve( !KU( ~pa_sk ) @ #vk.59 )
+            case RevealProvisioningAuthority
+            by contradiction /* from formulas */
+          qed
+        qed
+      qed
+    qed
+  qed
+qed
+
+lemma gateway_session_keys_are_secret:
+  all-traces
+  "∀ sensor_nonce transcript uplink_key downlink_key #i.
+    (GatewayCommit( sensor_nonce, transcript, uplink_key, downlink_key
+     ) @ #i) ⇒
+    (((((¬(∃ #j. K( uplink_key ) @ #j)) ∧
+        (¬(∃ #k. K( downlink_key ) @ #k))) ∨
+       (∃ #r. (LongTermKeyReveal( 'sensor-01' ) @ #r) ∧ (#r < #i))) ∨
+      (∃ #r. (LongTermKeyReveal( 'pa' ) @ #r) ∧ (#r < #i))) ∨
+     (∃ #r. EphemeralKeyReveal( sensor_nonce ) @ #r))"
+/*
+guarded formula characterizing all counter-examples:
+"∃ sensor_nonce transcript uplink_key downlink_key #i.
+  (GatewayCommit( sensor_nonce, transcript, uplink_key, downlink_key
+   ) @ #i)
+ ∧
+  (((∃ #j. (K( uplink_key ) @ #j)) ∨ (∃ #k. (K( downlink_key ) @ #k)))) ∧
+  (∀ #r. (LongTermKeyReveal( 'sensor-01' ) @ #r) ⇒ ¬(#r < #i)) ∧
+  (∀ #r. (LongTermKeyReveal( 'pa' ) @ #r) ⇒ ¬(#r < #i)) ∧
+  (∀ #r. (EphemeralKeyReveal( sensor_nonce ) @ #r) ⇒ ⊥)"
+*/
+simplify
+solve( (∃ #j. (K( uplink_key ) @ #j))  ∥
+       (∃ #k. (K( downlink_key ) @ #k)) )
+  case case_1
+  solve( StGatewayWaitM3( sensor_nonce, pk(x), transcript, uplink_key,
+                          downlink_key
+         ) ▶₀ #i )
+    case GatewayReceiveM1SendM2
+    solve( !KU( kdf(~shared_secret,
+                    h(<'EPICWSN-v1/join-transcript', 
+                       <'M1', 
+                        <'certificate', 'sensor-01', 'sensor', pk(x), 'valid-from-0', 
+                         'valid-until-100'>, 
+                        sign(<'certificate', 'sensor-01', 'sensor', pk(x), 'valid-from-0', 
+                              'valid-until-100'>,
+                             ~pa_sk), 
+                        ephemeral_pk, sensor_nonce, 'suite-0001'>, 
+                       aenc(~shared_secret, ephemeral_pk), 
+                       <'certificate', 'gateway-01', 'gateway', pk(~gateway_sk), 
+                        'valid-from-0', 'valid-until-100'>, 
+                       sign(<'certificate', 'gateway-01', 'gateway', pk(~gateway_sk), 
+                             'valid-from-0', 'valid-until-100'>,
+                            ~pa_sk), 
+                       'parameters', 'cluster-1', 'threshold-22', 'dimensions-4', 'suite-0001'
+                      >),
+                    'link-up')
+           ) @ #vk.5 )
+      case c_kdf
+      solve( !KU( ~shared_secret ) @ #vk.27 )
+        case GatewayReceiveM1SendM2
+        solve( !KU( h(<'EPICWSN-v1/join-transcript', 
+                       <'M1', 
+                        <'certificate', 'sensor-01', 'sensor', pk(x), 'valid-from-0', 
+                         'valid-until-100'>, 
+                        sign(<'certificate', 'sensor-01', 'sensor', pk(x), 'valid-from-0', 
+                              'valid-until-100'>,
+                             ~pa_sk), 
+                        pk(x.1), sensor_nonce, 'suite-0001'>, 
+                       aenc(~shared_secret, pk(x.1)), 
+                       <'certificate', 'gateway-01', 'gateway', pk(~gateway_sk), 
+                        'valid-from-0', 'valid-until-100'>, 
+                       sign(<'certificate', 'gateway-01', 'gateway', pk(~gateway_sk), 
+                             'valid-from-0', 'valid-until-100'>,
+                            ~pa_sk), 
+                       'parameters', 'cluster-1', 'threshold-22', 'dimensions-4', 'suite-0001'>)
+               ) @ #vk.28 )
+          case c_h
+          solve( !KU( sign(h(<'EPICWSN-v1/join-confirmation', 
+                              h(<'EPICWSN-v1/join-transcript', 
+                                 <'M1', 
+                                  <'certificate', 'sensor-01', 'sensor', pk(x), 'valid-from-0', 
+                                   'valid-until-100'>, 
+                                  sign(<'certificate', 'sensor-01', 'sensor', pk(x), 'valid-from-0', 
+                                        'valid-until-100'>,
+                                       ~pa_sk), 
+                                  pk(x.1), sensor_nonce, 'suite-0001'>, 
+                                 aenc(~shared_secret, pk(x.1)), 
+                                 <'certificate', 'gateway-01', 'gateway', pk(~gateway_sk), 
+                                  'valid-from-0', 'valid-until-100'>, 
+                                 sign(<'certificate', 'gateway-01', 'gateway', pk(~gateway_sk), 
+                                       'valid-from-0', 'valid-until-100'>,
+                                      ~pa_sk), 
+                                 'parameters', 'cluster-1', 'threshold-22', 'dimensions-4', 'suite-0001'>)
+                             >),
+                           x)
+                 ) @ #vk.7 )
+            case SensorReceiveM2SendM3
+            solve( !KU( ~kem_sk ) @ #vk.43 )
+              case RevealEphemeralKemKey
+              by contradiction /* from formulas */
+            qed
+          next
+            case c_sign
+            solve( !KU( h(<'EPICWSN-v1/join-confirmation', 
+                           h(<'EPICWSN-v1/join-transcript', 
+                              <'M1', 
+                               <'certificate', 'sensor-01', 'sensor', pk(x), 'valid-from-0', 
+                                'valid-until-100'>, 
+                               sign(<'certificate', 'sensor-01', 'sensor', pk(x), 'valid-from-0', 
+                                     'valid-until-100'>,
+                                    ~pa_sk), 
+                               pk(x.1), sensor_nonce, 'suite-0001'>, 
+                              aenc(~shared_secret, pk(x.1)), 
+                              <'certificate', 'gateway-01', 'gateway', pk(~gateway_sk), 
+                               'valid-from-0', 'valid-until-100'>, 
+                              sign(<'certificate', 'gateway-01', 'gateway', pk(~gateway_sk), 
+                                    'valid-from-0', 'valid-until-100'>,
+                                   ~pa_sk), 
+                              'parameters', 'cluster-1', 'threshold-22', 'dimensions-4', 'suite-0001'>)
+                          >)
+                   ) @ #vk.54 )
+              case c_h
+              solve( !KU( sign(<'certificate', 'sensor-01', 'sensor', pk(x), 
+                                'valid-from-0', 'valid-until-100'>,
+                               ~pa_sk)
+                     ) @ #vk.34 )
+                case SensorSendM1
+                solve( !KU( ~sensor_sk ) @ #vk.56 )
+                  case RevealSensorSigningKey
+                  by contradiction /* from formulas */
+                qed
+              next
+                case Setup
+                solve( !KU( ~sensor_sk ) @ #vk.56 )
+                  case RevealSensorSigningKey
+                  by contradiction /* from formulas */
+                qed
+              next
+                case c_sign
+                solve( !KU( ~pa_sk ) @ #vk.58 )
+                  case RevealProvisioningAuthority
+                  by contradiction /* from formulas */
+                qed
+              qed
+            qed
+          qed
+        qed
+      qed
+    qed
+  qed
+next
+  case case_2
+  solve( StGatewayWaitM3( sensor_nonce, pk(x), transcript, uplink_key,
+                          downlink_key
+         ) ▶₀ #i )
+    case GatewayReceiveM1SendM2
+    solve( !KU( kdf(~shared_secret,
+                    h(<'EPICWSN-v1/join-transcript', 
+                       <'M1', 
+                        <'certificate', 'sensor-01', 'sensor', pk(x), 'valid-from-0', 
+                         'valid-until-100'>, 
+                        sign(<'certificate', 'sensor-01', 'sensor', pk(x), 'valid-from-0', 
+                              'valid-until-100'>,
+                             ~pa_sk), 
+                        ephemeral_pk, sensor_nonce, 'suite-0001'>, 
+                       aenc(~shared_secret, ephemeral_pk), 
+                       <'certificate', 'gateway-01', 'gateway', pk(~gateway_sk), 
+                        'valid-from-0', 'valid-until-100'>, 
+                       sign(<'certificate', 'gateway-01', 'gateway', pk(~gateway_sk), 
+                             'valid-from-0', 'valid-until-100'>,
+                            ~pa_sk), 
+                       'parameters', 'cluster-1', 'threshold-22', 'dimensions-4', 'suite-0001'
+                      >),
+                    'link-down')
+           ) @ #vk.5 )
+      case c_kdf
+      solve( !KU( ~shared_secret ) @ #vk.27 )
+        case GatewayReceiveM1SendM2
+        solve( !KU( h(<'EPICWSN-v1/join-transcript', 
+                       <'M1', 
+                        <'certificate', 'sensor-01', 'sensor', pk(x), 'valid-from-0', 
+                         'valid-until-100'>, 
+                        sign(<'certificate', 'sensor-01', 'sensor', pk(x), 'valid-from-0', 
+                              'valid-until-100'>,
+                             ~pa_sk), 
+                        pk(x.1), sensor_nonce, 'suite-0001'>, 
+                       aenc(~shared_secret, pk(x.1)), 
+                       <'certificate', 'gateway-01', 'gateway', pk(~gateway_sk), 
+                        'valid-from-0', 'valid-until-100'>, 
+                       sign(<'certificate', 'gateway-01', 'gateway', pk(~gateway_sk), 
+                             'valid-from-0', 'valid-until-100'>,
+                            ~pa_sk), 
+                       'parameters', 'cluster-1', 'threshold-22', 'dimensions-4', 'suite-0001'>)
+               ) @ #vk.28 )
+          case c_h
+          solve( !KU( sign(h(<'EPICWSN-v1/join-confirmation', 
+                              h(<'EPICWSN-v1/join-transcript', 
+                                 <'M1', 
+                                  <'certificate', 'sensor-01', 'sensor', pk(x), 'valid-from-0', 
+                                   'valid-until-100'>, 
+                                  sign(<'certificate', 'sensor-01', 'sensor', pk(x), 'valid-from-0', 
+                                        'valid-until-100'>,
+                                       ~pa_sk), 
+                                  pk(x.1), sensor_nonce, 'suite-0001'>, 
+                                 aenc(~shared_secret, pk(x.1)), 
+                                 <'certificate', 'gateway-01', 'gateway', pk(~gateway_sk), 
+                                  'valid-from-0', 'valid-until-100'>, 
+                                 sign(<'certificate', 'gateway-01', 'gateway', pk(~gateway_sk), 
+                                       'valid-from-0', 'valid-until-100'>,
+                                      ~pa_sk), 
+                                 'parameters', 'cluster-1', 'threshold-22', 'dimensions-4', 'suite-0001'>)
+                             >),
+                           x)
+                 ) @ #vk.7 )
+            case SensorReceiveM2SendM3
+            solve( !KU( ~kem_sk ) @ #vk.43 )
+              case RevealEphemeralKemKey
+              by contradiction /* from formulas */
+            qed
+          next
+            case c_sign
+            solve( !KU( h(<'EPICWSN-v1/join-confirmation', 
+                           h(<'EPICWSN-v1/join-transcript', 
+                              <'M1', 
+                               <'certificate', 'sensor-01', 'sensor', pk(x), 'valid-from-0', 
+                                'valid-until-100'>, 
+                               sign(<'certificate', 'sensor-01', 'sensor', pk(x), 'valid-from-0', 
+                                     'valid-until-100'>,
+                                    ~pa_sk), 
+                               pk(x.1), sensor_nonce, 'suite-0001'>, 
+                              aenc(~shared_secret, pk(x.1)), 
+                              <'certificate', 'gateway-01', 'gateway', pk(~gateway_sk), 
+                               'valid-from-0', 'valid-until-100'>, 
+                              sign(<'certificate', 'gateway-01', 'gateway', pk(~gateway_sk), 
+                                    'valid-from-0', 'valid-until-100'>,
+                                   ~pa_sk), 
+                              'parameters', 'cluster-1', 'threshold-22', 'dimensions-4', 'suite-0001'>)
+                          >)
+                   ) @ #vk.54 )
+              case c_h
+              solve( !KU( sign(<'certificate', 'sensor-01', 'sensor', pk(x), 
+                                'valid-from-0', 'valid-until-100'>,
+                               ~pa_sk)
+                     ) @ #vk.34 )
+                case SensorSendM1
+                solve( !KU( ~sensor_sk ) @ #vk.56 )
+                  case RevealSensorSigningKey
+                  by contradiction /* from formulas */
+                qed
+              next
+                case Setup
+                solve( !KU( ~sensor_sk ) @ #vk.56 )
+                  case RevealSensorSigningKey
+                  by contradiction /* from formulas */
+                qed
+              next
+                case c_sign
+                solve( !KU( ~pa_sk ) @ #vk.58 )
+                  case RevealProvisioningAuthority
+                  by contradiction /* from formulas */
+                qed
+              qed
+            qed
+          qed
+        qed
+      qed
+    qed
+  qed
+qed
+
+/* All wellformedness checks were successful. */
+
+/*
+Generated from:
+Tamarin version 1.12.0
+Maude version 3.5.1
+Git revision: UNKNOWN, branch: UNKNOWN
+Compiled at: 2026-03-08 09:49:47.765662 UTC
+*/
+
+end
+
+==============================================================================
+summary of summaries:
+
+analyzed: security/model/garudanet.spthy
+
+  processing time: 4.28s
+  
+  honest_join_is_executable (exists-trace): verified (16 steps)
+  downgrade_rejection_is_executable (exists-trace): verified (5 steps)
+  gateway_authenticates_sensor (all-traces): verified (13 steps)
+  sensor_authenticates_gateway (all-traces): verified (32 steps)
+  gateway_commit_is_injective (all-traces): verified (8 steps)
+  sensor_commit_is_injective (all-traces): verified (8 steps)
+  accepted_suite_is_normative (all-traces): verified (2 steps)
+  ephemeral_key_erased_before_m3 (all-traces): verified (2 steps)
+  no_ephemeral_key_reveal_during_m3_m4 (all-traces): verified (2 steps)
+  sensor_session_keys_are_secret (all-traces): verified (38 steps)
+  gateway_session_keys_are_secret (all-traces): verified (32 steps)
+
+==============================================================================

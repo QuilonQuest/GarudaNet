@@ -1,0 +1,10 @@
+  processing time: 2.93s
+  post_compromise_rekey_is_executable (exists-trace): verified (17 steps)
+  sensor_authenticates_rekeyed_gateway (all-traces): verified (8 steps)
+  gateway_authenticates_rekeyed_sensor (all-traces): verified (7 steps)
+  gateway_rekey_commit_is_injective (all-traces): verified (8 steps)
+  rekey_ephemeral_key_erased_before_commit (all-traces): verified (2 steps)
+  no_rekey_ephemeral_reveal_after_sensor_commit (all-traces): verified (2 steps)
+  rekey_changes_directional_keys (all-traces): verified (4 steps)
+  sensor_post_compromise_rekey_keys_are_secret (all-traces): verified (26 steps)
+  gateway_post_compromise_rekey_keys_are_secret (all-traces): verified (24 steps)
