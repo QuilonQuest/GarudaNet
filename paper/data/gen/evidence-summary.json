@@ -18,6 +18,12 @@
   "protected_d4": 52,
   "sensor_cert": 4636
  },
+ "join_baselines": {
+  "framing": 172,
+  "classical": 556,
+  "falcon512": 6198,
+  "by_reference": 7503
+ },
  "timing_us": {
   "ml_kem_512_keygen": {
    "n": 3000,
@@ -578,6 +584,48 @@
   "survivors": [
    "L13"
   ],
-  "strengthened_distinct_states": 16800
+  "strengthened_distinct_states": 16800,
+  "universal_lemmas_falsified_by_a_mutant": 9
+ },
+ "fuzz": {
+  "executions": 6427935084,
+  "cpu_seconds": 36010,
+  "targets": {
+   "fuzz_frame_open": {
+    "executions": 178008929,
+    "edges": 140,
+    "corpus_inputs": 75,
+    "plateau_fraction": 0.9997112206363742
+   },
+   "fuzz_join_decode": {
+    "executions": 170467174,
+    "edges": 280,
+    "corpus_inputs": 448,
+    "plateau_fraction": 0.4802367304322317
+   },
+   "fuzz_fragment_reassembly": {
+    "executions": 151718037,
+    "edges": 211,
+    "corpus_inputs": 849,
+    "plateau_fraction": 0.95532092629611
+   },
+   "fuzz_journal_recover": {
+    "executions": 34959336,
+    "edges": 98,
+    "corpus_inputs": 109,
+    "plateau_fraction": 0.9918462531807293
+   },
+   "fuzz_gateway_verify": {
+    "executions": 5892781608,
+    "edges": 31,
+    "corpus_inputs": 26,
+    "plateau_fraction": 0.9999999336757005
+   }
+  }
+ },
+ "ledger": {
+  "gates": 33,
+  "pass": 23,
+  "fail": 10
  }
 }

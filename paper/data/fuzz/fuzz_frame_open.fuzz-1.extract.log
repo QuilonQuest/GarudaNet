@@ -1,0 +1,33 @@
+INFO: Running with entropic power schedule (0xFF, 100).
+INFO: Seed: 1032228434
+INFO: Loaded 1 modules   (115571 inline 8-bit counters): 115571 [0x1017a2c40, 0x1017befb3), 
+INFO: Loaded 1 PC tables (115571 PCs): 115571 [0x1017befb8,0x1019826e8), 
+INFO:       11 files found in <work>/corpus/fuzz_frame_open
+INFO: seed corpus: files: 11 min: 10b max: 76b total: 526b rss: 50Mb
+#12	INITED cov: 130 ft: 153 corp: 10/474b exec/s: 0 rss: 50Mb
+#21	NEW    cov: 132 ft: 155 corp: 11/521b lim: 76 exec/s: 0 rss: 51Mb L: 47/76 MS: 4 ChangeBit-CopyPart-ChangeByte-InsertRepeatedBytes-
+#36	REDUCE cov: 132 ft: 155 corp: 11/518b lim: 76 exec/s: 0 rss: 51Mb L: 7/76 MS: 5 ChangeByte-InsertByte-ChangeBit-CMP-EraseBytes- DE: "\377\377"-
+#95	REDUCE cov: 132 ft: 155 corp: 11/512b lim: 76 exec/s: 0 rss: 51Mb L: 43/76 MS: 4 PersAutoDict-ChangeBit-CopyPart-EraseBytes- DE: "\377\377"-
+#97	REDUCE cov: 132 ft: 155 corp: 11/504b lim: 76 exec/s: 0 rss: 51Mb L: 35/76 MS: 2 ChangeASCIIInt-EraseBytes-
+#259	NEW    cov: 133 ft: 156 corp: 12/548b lim: 76 exec/s: 0 rss: 51Mb L: 44/76 MS: 2 CopyPart-ChangeBit-
+[... 66 lines omitted ...]
+#4194304	pulse  cov: 140 ft: 217 corp: 30/5323b lim: 4096 exec/s: 24672 rss: 89Mb
+#4663569	REDUCE cov: 140 ft: 217 corp: 30/5321b lim: 4096 exec/s: 24674 rss: 92Mb L: 2092/2092 MS: 5 InsertByte-PersAutoDict-PersAutoDict-EraseBytes-CopyPart- DE: "E\000\000\000\000\000\000\000"-"\377\377"-
+#8388608	pulse  cov: 140 ft: 217 corp: 30/5321b lim: 4096 exec/s: 24385 rss: 102Mb
+#16777216	pulse  cov: 140 ft: 217 corp: 30/5321b lim: 4096 exec/s: 24420 rss: 153Mb
+#33554432	pulse  cov: 140 ft: 217 corp: 30/5321b lim: 4096 exec/s: 24385 rss: 175Mb
+#67108864	pulse  cov: 140 ft: 217 corp: 30/5321b lim: 4096 exec/s: 24573 rss: 175Mb
+#88922559	DONE   cov: 140 ft: 217 corp: 30/5321b lim: 4096 exec/s: 24693 rss: 192Mb
+###### Recommended dictionary. ######
+"\377\377" # Uses: 1613238
+"\001\000\000\000\000\000\000\034" # Uses: 1614286
+"\013\000\000\000\000\000\000\000" # Uses: 1612891
+"\000\000\000\000\000\000\0008" # Uses: 1612593
+"E\000\000\000\000\000\000\000" # Uses: 1612761
+###### End of recommended dictionary. ######
+Done 88922559 runs in 3601 second(s)
+stat::number_of_executed_units: 88922559
+stat::average_exec_per_sec:     24693
+stat::new_units_added:          65
+stat::slowest_unit_time_sec:    0
+stat::peak_rss_mb:              192

@@ -3,11 +3,11 @@
 All quantities below are produced by the test suite, the benchmark reports, the probe samples, the prover and model-checker logs or the mutation run archived with the article, and are written into the manuscript by the generator script of \cref{sec:impl:protocol}. Each is reported against the gate it feeds and with its evidence class, and a failing gate is reported as a finding. Three reading rules apply. A \hostmeasured{} timing bounds the protocol's algorithmic cost on a desktop processor; it is not a microcontroller figure and is never combined with one. A \symbolicproof{} or \modelchecked{} result is a statement about a model under stated abstractions and bounds; it is not a statement about the Rust code. And no artefact in this work carries \pendinghw{} evidence, so every gate that requires a board, a radio or an instrument fails by construction.
 
 \subsection{Claim ledger}
-Twenty-eight gates are registered (\cref{tab:ledger}). Twenty-two pass; six fail with named blockers. One failure is a finding of the mutation analysis, one is the absence of a refinement proof between models and code, one is tooling (no fuzz campaign was executed), two require physical hardware, and one is an organisational step (independent audit, known-answer tests against the pinned ACVP corpora and external review of the models) that no amount of host execution can replace. Relative to the first version of this evidence set, the symbolic gate has moved from failing to passing and has been split by theory, three model-checking and mutation gates have been added, and two host gates cover the key lifecycle and dropout recovery.
+The ledger registers \GatesTotal{} gates (\cref{tab:ledger,tab:ledger-open}), of which \GatesPass{} pass and \GatesFail{} fail with named blockers. The failures fall into four groups. Five were found by auditing each design claim against the code and concern the aggregation layer and the embedded core: pairwise seeds are not established by the artefact (G29), seeds are reused across the epochs of a rekey interval (G30), a forged share is not detected (G31), no privacy definition is stated or proved (G32), and the embedded core's buffers cannot hold a join object (G33). Two concern the models: one seeded fault survives the mutation analysis (G23) and no refinement proof connects the models to the code (G24). Two require physical hardware (G26, G27). One is an organisational step, independent audit, known-answer tests against the corpora of NIST's Automated Cryptographic Validation Protocol (ACVP) and external review of the models (G28), that host execution cannot replace. A passing gate certifies the sub-claim in its row and nothing wider; three rows carry a qualifier in the status column for that reason.
 
 \begin{table}[htbp]
 \centering
-\caption{Claim ledger. A gate marked \emph{needs hardware} permits only \pendinghw{} evidence; a gate marked \emph{mock hardware} was exercised against a software secure element and is closed for the protocol logic only; \emph{design-level} marks a proved model whose exchange is not the implemented one.}
+\caption{Claim ledger. A gate marked \emph{needs hardware} permits only \pendinghw{} evidence; a gate marked \emph{mock hardware} was exercised against a software secure element and is closed for the protocol logic only; \emph{design-level} marks a proved model whose exchange is not the implemented one; \emph{call order} marks a property that holds on the receive paths as written and is not enforced by the type of the interface; \emph{logic only} marks a mechanism whose inputs are not authenticated.}
 \label{tab:ledger}
 \scriptsize
 \begin{tabularx}{\textwidth}{@{}lX>{\raggedright\arraybackslash}p{3.0cm}>{\raggedright\arraybackslash}p{2.6cm}@{}}
@@ -17,14 +17,14 @@ Gate & Sub-claim & Status & Evidence class \\
 G1 & Mutual authenticated join M1--M4 with transcript binding & Pass & \hostverified \\
 G2 & Downgrade, revocation, role and validity-window rejection & Pass & \hostverified \\
 G3 & Single-use ephemeral ML-KEM key, erased before M3 and on abort & Pass & \hostverified \\
-G4 & AEAD failure implies no replay commit; header tamper rejected & Pass & \hostverified \\
+G4 & Replay precheck mutates nothing; receive paths commit only after the AEAD tag verifies; header tamper rejected & Pass (call order) & \hostverified \\
 G5 & Exact aggregate with and without dropouts & Pass & \hostverified \\
-G6 & Fail closed below $t$; complete-edge rule; commitment check & Pass & \hostverified \\
+G6 & Aggregator fails closed below $t$, on a roster mismatch and on a missing survivor--dropout edge; corrupted submission rejected by checksum & Pass & \hostverified \\
 G7 & Membership and adjacency witness soundness & Pass & \hostverified \\
 G8 & Gateway epoch, roster, dimension and chain policy & Pass & \hostverified \\
 G9 & Five-phase crash recovery and successor validation & Pass & \hostverified \\
 G10 & Rollback floors, journal chain and boot-recovery proof & Pass (mock hardware) & \hostverified \\
-G11 & Post-compromise ratchet and revocation & Pass & \hostverified \\
+G11 & Group-root replacement requires a fresh secret, a later epoch, the normative suite and an approval count; revoked identifier refused & Pass (logic only) & \hostverified \\
 G12 & Scale matrix correctness and timing, 5 to 64 members & Pass & \hostmeasured \\
 G13 & Dropout recovery exactness and cost at $n=32$, $t=22$ & Pass & \hostmeasured \\
 G14 & Exact object sizes and join cost & Pass & \hostmeasured \\
@@ -33,15 +33,33 @@ G16 & Adaptive policy never crosses a security floor & Pass & \hostverified, \ho
 G17 & Packet-loss liveness at 0--30\,\% with budget 4 & Pass (model) & \hostmodelled \\
 G18 & Join theory: \evTamarinMainCount{} lemmas on authentication, secrecy, suite and erasure & Pass & \symbolicproof \\
 G19 & Adversarial policy theory: \evTamarinAdvCount{} lemmas on downgrade, replay and revocation order & Pass & \symbolicproof \\
-G20 & Rekey theory: \evTamarinRekeyCount{} lemmas on post-compromise rekey & Pass (design-level) & \symbolicproof \\
+G20 & Rekey theory: \evTamarinRekeyCount{} lemmas on rekey with the old link keys disclosed & Pass (design-level) & \symbolicproof \\
 G21 & Fifteen invariants and four liveness properties on three finite profiles & Pass & \modelchecked{} (TLC, exhaustive) \\
 G22 & Fifteen invariants on the combined five-node model & Pass to length \evApalacheLength{} & \modelchecked{} (Apalache, bounded) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Claim ledger, continued: the gate closed by the fuzz campaign and the ten failing gates. G29 to G33 were opened by the audit of the design against the code.}
+\label{tab:ledger-open}
+\scriptsize
+\begin{tabularx}{\textwidth}{@{}lX>{\raggedright\arraybackslash}p{3.0cm}>{\raggedright\arraybackslash}p{2.6cm}@{}}
+\toprule
+Gate & Sub-claim & Status & Evidence class \\
+\midrule
 G23 & Every seeded model fault is rejected by a named property & Fail: \evMutantsKilled{} of \evMutantsTotal{}; boot epoch unobservable & \modelchecked, \symbolicproof \\
 G24 & Models refine the Rust implementation & Fail: no refinement proof; two divergences & -- \\
-G25 & Fuzz campaign over the five targets & Fail: not executed & -- \\
+G25 & Fuzz campaign over the five parsing targets: \evFuzzCpuHours{} processor-hours, no crash in library code & Pass (two harnesses repaired) & \hostverified \\
 G26 & Cortex-M4/M33 cycles, stack and flash via pqm4 & Fail: needs hardware & \pendinghw \\
-G27 & Energy per join and epoch; TVLA baseline & Fail: needs hardware & \pendinghw \\
+G27 & Energy per join and epoch; leakage-assessment (TVLA) baseline & Fail: needs hardware & \pendinghw \\
 G28 & Independent audit, ACVP known-answer tests, external model review & Fail: not performed & -- \\
+G29 & Pairwise mask seeds established between sensors by a post-quantum exchange & Fail: derivation implemented, never invoked; harness installs seeds & -- \\
+G30 & Mask seeds fresh in every epoch & Fail: seeds live a rekey interval and are reconstructed by the gateway & -- \\
+G31 & A forged recovery share is detected & Fail: reconstruction returns a different seed without error & -- \\
+G32 & Aggregation privacy stated as a game with a collusion bound, and proved & Fail: no definition or proof & -- \\
+G33 & Embedded core buffers admit the join objects & Fail: \num{2048}-byte bounds against a \num{9374}-byte M2 & -- \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -49,53 +67,11 @@ G28 & Independent audit, ACVP known-answer tests, external model review & Fail: 
 \subsection{Symbolic proofs}\label{sec:results:tamarin}
 The prover verifies all \evTamarinLemmas{} lemmas of the three theories, \evTamarinAll{} over all traces and \evTamarinExists{} as existence of a trace (\cref{tab:lemmas-main,tab:lemmas-adv,tab:lemmas-rekey}). The well-formedness checks pass with warnings treated as errors, no lemma is reported falsified or incomplete, and each proof log is bound to the SHA-256 digest of its theory. Proof search is automatic and fast, \SI{\evTamarinSeconds}{\second} of processing in total and at most \evTamarinMaxSteps{} proof steps for one lemma, which reflects the size of the theories and is not a measure of assurance.
 
-\begin{table}[htbp]
-\centering
-\caption{Join theory: \evTamarinMainCount{} lemmas, all verified in \SI{\evTamarinMainSeconds}{\second} (\symbolicproof{}). Q is the quantifier over traces: A for all traces, E for existence of a trace.}
-\label{tab:lemmas-main}
-\scriptsize
-\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{4.4cm}Xcr@{}}
-\toprule
-Lemma & Statement & Q & Steps \\
-\midrule
-\evLemmaMainRows
-\bottomrule
-\end{tabularx}
-\end{table}
-
 Read together, the join lemmas give the following. Against an adversary who controls every message, each endpoint that completes the handshake has a peer that ran the same handshake on the same transcript and derived the same two keys, exactly once, provided the signing key the adversary would need to impersonate that peer had not been revealed by then. The adversary learns neither link key of a completed session even if it later obtains every long-term signing key. No suite other than the normative one is accepted. The two erasure lemmas are proved in two steps each, which is what one expects of consequences of an axiom: they confirm that the theory places the erasure where the implementation places it and that the reveal rule respects it, and mutant T4 below confirms that the second of them depends on that axiom alone.
-
-\begin{table}[htbp]
-\centering
-\caption{Adversarial policy theory: \evTamarinAdvCount{} lemmas, all verified in \SI{\evTamarinAdvSeconds}{\second} (\symbolicproof{}).}
-\label{tab:lemmas-adv}
-\scriptsize
-\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{4.4cm}Xcr@{}}
-\toprule
-Lemma & Statement & Q & Steps \\
-\midrule
-\evLemmaAdvRows
-\bottomrule
-\end{tabularx}
-\end{table}
 
 The policy theory contributes seven existence lemmas and six universal statements. The existence lemmas matter here more than usual: a rejection rule that could never fire would make the corresponding universal lemma vacuous, and each of the six rejection paths (request and response downgrade, replay of M3 and of M4, revoked sensor and revoked gateway) is shown reachable. The two revocation-ordering lemmas are the only place in the evidence set where revocation is treated as an event in time rather than as a set consulted by a test, and the lemma for the gateway credential is the longest proof in the suite.
 
-\begin{table}[htbp]
-\centering
-\caption{Rekey theory: \evTamarinRekeyCount{} lemmas, all verified in \SI{\evTamarinRekeySeconds}{\second} (\symbolicproof{}; design-level, see \cref{sec:formal:gaps}).}
-\label{tab:lemmas-rekey}
-\scriptsize
-\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{4.4cm}Xcr@{}}
-\toprule
-Lemma & Statement & Q & Steps \\
-\midrule
-\evLemmaRekeyRows
-\bottomrule
-\end{tabularx}
-\end{table}
-
-The rekey theory proves post-compromise security for one rekey: with both old link keys in the adversary's hands, the new keys of a completed rekey are secret unless a signing key was revealed before the commit or the rekey's ephemeral key was revealed. Gate G20 is marked design-level because the three-message exchange it models is not the exchange the implementation runs.
+The rekey theory proves, for one rekey, independence of the new session from the old keys: with both old link keys in the adversary's hands, the new keys of a completed rekey are secret unless a signing key was revealed before the commit or the rekey's ephemeral key was revealed. Gate G20 is marked design-level because the three-message exchange it models is not the exchange the implementation runs.
 
 \subsection{Model checking}\label{sec:results:tla}
 TLC completes all three finite profiles without error (\cref{tab:tlc}). The three-node lifecycle profile has \evTlcLThreeDistinct{} distinct states and a state graph of depth \evTlcLThreeDepth{}; all fifteen invariants hold in every state and all four liveness properties hold under the stated fairness. The replay profile, the largest, has \evTlcRThreeDistinct{} distinct states after symmetry reduction, generated from \evTlcRThreeGenerated{} transitions, in every one of which no packet identifier is accepted twice and every accepted packet was authenticated first, whatever the interleaving of loss, duplication, reordering and replay. The five-node profile has \evTlcLFiveDistinct{} distinct states at depth \evTlcLFiveDepth{}. The state counts are identical to those of the run archived in the implementation checkout, and the checker's estimate of the probability of a fingerprint collision is below $10^{-6}$ for each profile.
@@ -119,34 +95,47 @@ Apalache type-checks the specification and reports no violation of the fifteen i
 \subsection{Mutation analysis and the findings it produced}\label{sec:results:mutation}
 \Cref{tab:mutation} reports the mutation run. The unmodified models verify, and \evMutantsKilled{} of the \evMutantsTotal{} mutants are rejected: twelve by a named safety invariant, two by liveness properties, and all six Tamarin mutants by falsification of the expected lemmas with an attack trace. Twelve of the fifteen invariants are shown to fail under some single-guard fault; the three that no mutant targets are the counter-history invariant and the two configuration-floor invariants, whose firmware-side analogues are exercised. Three results deserve discussion.
 
-\begin{table}[htbp]
-\centering
-\caption{Mutation analysis. Each mutant removes or weakens one guard of the state-machine specification (L) or one check of a Tamarin theory (T). ``Detected by'' names the property that the checker or prover reports as violated.}
-\label{tab:mutation}
-\scriptsize
-\begin{tabularx}{\textwidth}{@{}lXl>{\raggedright\arraybackslash}p{5.6cm}@{}}
-\toprule
-ID & Seeded fault & Model & Detected by \\
-\midrule
-\evMutationRows
-\bottomrule
-\end{tabularx}
-\end{table}
-
-\emph{The surviving mutant: the booted epoch is not observable.} Mutant L13 removes the guard that prevents a restart from the old slot once the hardware counter has moved past it. This is precisely an epoch rollback, the attack the monotonic counter exists to stop, and no invariant detects it; the mutant even has the same number of distinct states as the original. The reason is an abstraction: the specification records which firmware and configuration versions were booted, and has invariants over them, but it does not record which epoch was booted, and in the model the state reached by the illegal restart coincides with the state reached by the legal roll-forward. The guard is present and the implementation tests it (a rollback is rejected with a replay error), but the model cannot express the property the guard protects. We confirmed the diagnosis constructively: adding two history fields, the epoch of the slot booted and the counter value at that boot, and the invariant that the former is never below the latter, gives a strengthened specification that still verifies on the lifecycle profile (\evStrengthenedDistinct{} distinct states, safety and liveness) and rejects L13. The change is archived as a patch for the specification's maintainers. Gate G23 fails on this mutant, and the failure is the most useful output of the analysis.
+\emph{The surviving mutant: the booted epoch is not observable.} Mutant L13 removes the guard that prevents a restart from the old slot once the hardware counter has moved past it. This is precisely an epoch rollback, the attack the monotonic counter exists to stop, and no invariant detects it; the mutant even has the same number of distinct states as the original. The reason is an abstraction: the specification records which firmware and configuration versions were booted, and has invariants over them, but it does not record which epoch was booted, and in the model the state reached by the illegal restart coincides with the state reached by the legal roll-forward. The guard is present and the implementation tests it (a rollback is rejected with a replay error), but the model cannot express the property the guard protects. We confirmed the diagnosis constructively: adding two history fields, the epoch of the slot booted and the counter value at that boot, and the invariant that the former is never below the latter, gives a strengthened specification that still verifies on the lifecycle profile (\evStrengthenedDistinct{} distinct states, safety and liveness) and rejects L13. The change is archived as a patch for the specification's maintainers. Gate G23 fails on this mutant.
 
 \emph{Fail-closed recovery keeps safety and loses liveness.} Mutant L15 restricts the roll-forward restart to the phase after key erasure, which reproduces in the model what the implementation's unified-state recovery function does after a crash in the \emph{counter advanced} phase (\cref{sec:formal:gaps}). All fifteen invariants still hold. Three liveness properties fail: the node never becomes operational again, so the pending epoch never settles and the durably prepared rekey never commits. The implementation's rule is therefore safe, and its cost is exactly a node that stays down until it is re-provisioned after a power loss in one narrow window. Whether that cost is acceptable is a deployment decision; what the model adds is that the roll-forward alternative has been checked to be safe as well, so fail-closed is not required for safety at this point.
 
 \emph{Liveness rests on the fairness assumption, and erasure on its axiom.} Removing strong fairness from the recovery steps (L14) falsifies all four liveness properties, as it must, and removing the erasure restriction (T4) falsifies the lemma that no ephemeral-key reveal follows M3. Neither is a defect. Both make visible an assumption that the corresponding passing result depends on, which a reader of a table of verified properties would otherwise have to find in the model source.
 
-\subsection{End-to-end transaction and object sizes}
-The two-node transaction releases the aggregate $[45,115]$ for readings $[21,55]$ and $[24,60]$ after three authenticated joins (two sensors and one rekey), two 768-byte ML-KEM ciphertexts, two 69-byte Ascon frames, one rejected tampered frame, one rejected replay and two verified witnesses. The five-witness transaction releases $[114,272]$ with six joins and a survivor bitmap of $0b11111$; the benchmark binary timed it between \evBenchTxnMin{} and \SI{\evBenchTxnMax}{\milli\second} across ten process runs, with a median of \SI{\evBenchTxnMed}{\milli\second}. Both are integration tests, so a regression in any layer fails the build.
+\emph{Coverage of the symbolic lemmas is partial.} The six symbolic mutants falsify nine of the \evTamarinAll{} universal lemmas. The other fourteen were not targeted, so for them the only evidence of non-vacuity is the \evTamarinExists{} existence lemmas, which show that the protocol runs and that the named rejections are reachable. Several of the untargeted lemmas hold for structural reasons that a reader should weigh accordingly: the accepted suite is a literal in the gateway rule, the ordering of revocation and acceptance follows from a linear fact that revocation consumes, and each theory instantiates one sensor and one gateway identity, so attacks by a second certified insider are outside the model.
 
-\Cref{tab:sizes} gives the exact size of every protocol object. The data plane is cheap: a four-dimensional reading costs \num{77} bytes on the wire including the 12-byte header and 16-byte tag, which fits one radio frame, and the protected CBOR object for the same payload costs \num{52} bytes. The join is not. The four messages total \num{17351} bytes, of which \num{15611} bytes, or \SI{90}{\percent}, are ML-DSA verifying keys and signatures (\cref{fig:wire}b): the sensor certificate carries a 1312-byte ML-DSA-44 key and a 3309-byte ML-DSA-65 PA signature, the gateway certificate a 1952-byte key and a 3309-byte signature, and the gateway's transcript signature is another 3309 bytes. The ML-KEM material, 800 bytes of encapsulation key and 768 bytes of ciphertext, is a tenth of the total. At 64-byte fragments a join is \num{272} fragments, and at the 250\,kbit/s physical rate of IEEE 802.15.4 with 127-byte frames its airtime is on the order of a second. The design absorbs this by amortisation: at the normative rekey interval of \num{1024} epochs a join costs \num{17} bytes per epoch against \num{77} bytes of data, so credentials are \SI{18}{\percent} of steady-state uplink. The operational-limits document bounds concurrent joins at four for the same reason. The level asymmetry is visible in the numbers: moving the sensor to ML-DSA-65 would add \num{640} bytes of key and \num{889} bytes of signature to M1 and M3 and multiply its median signing time by \evSignRatio{}.
+\subsection{Fuzz campaign}\label{sec:results:fuzz}
+Gate G25 was open in the previous evidence set because no campaign had been run. Running one produced two results.
+
+\emph{Two of the five harnesses were defective.} At the pinned commit the journal-recovery target does not compile: it drops a binding that is already out of scope. The fragment-reassembly target compiles and then panics in its own code, not in the library, on any input whose final chunk is a single byte, because it slices two bytes of offset from a chunk it has not checked; the fuzzer reaches that input within its first few dozen executions. The fuzz package ships no lockfile, so an unpinned build resolves later releases of the ML-KEM and Ascon crates than the gateway links, and the campaign command recorded in the provenance file names no target and passes an option the tool does not accept. None of these is a defect of the protocol code. Together they show that the targets had not been executed before, which is what the failing gate recorded. The repair is archived as a patch against the fuzz package; the implementation repository is unchanged.
+
+\emph{The campaign found no crash in library code.} \Cref{tab:fuzz} reports the campaign of \cref{sec:impl:fuzz}: \evFuzzCpuHours{} processor-hours across the five targets. The execution counts differ by two orders of magnitude and should not be added: the gateway-policy harness rejects every input after a few branches and accounts for \evFuzzExecsShallowWords{} executions, while the four targets that parse structured objects account for \evFuzzExecsDeepWords{}. No process crashed, no sanitizer report, timeout or out-of-memory condition occurred, and every process ran to its budget. Edge coverage stopped growing well inside the budget: in every process at least \SI{\evFuzzPlateauMinPercent}{\percent} of the executions came after the last new edge was found, and for four of the five targets more than \SI{95}{\percent} did. Measured on the final corpora, the inputs execute between \SI{\evFuzzRegionCovMin}{\percent} and \SI{\evFuzzRegionCovMax}{\percent} of the code regions of the library functions each harness reaches.
 
 \begin{table}[htbp]
 \centering
-\caption{Exact wire sizes of protocol objects on the reference implementation (\hostmeasured{}). The sizes are unchanged by the key-lifecycle hardening.}
+\caption{Fuzz campaign (\hostverified{}): \evFuzzJobs{} libFuzzer processes per target, \SI{\evFuzzSecondsPerJob}{\second} each, AddressSanitizer and debug assertions enabled. \emph{Edges} is libFuzzer's edge-coverage counter over the whole binary; \emph{Funct.} is the number of library functions the final corpus enters and \emph{Reg.} the share of their code regions it executes; \emph{Plateau} is the least share, over the processes of a target, of executions that came after the last new edge.}
+\label{tab:fuzz}
+\scriptsize\setlength{\tabcolsep}{3.5pt}
+\begin{tabularx}{\textwidth}{@{}Xrrrrrrrrr@{}}
+\toprule
+Target & Seeds & Exec.\ ($10^{6}$) & Exec./s & Edges & Corpus & Funct. & Reg.\ (\%) & Plateau (\%) & Crashes \\
+\midrule
+\evFuzzRows
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\emph{What the pass covers.} The gate is closed for panic-freedom and memory safety of the five parsing surfaces under the stated budget. It is not evidence of functional correctness, and three properties of the harnesses limit its depth. The gateway-policy target supplies a verifier that rejects every signature, so the code after a valid attestation is never entered. The fragment target takes the expected digest from one input byte, so a successful reassembly is unreachable. The frame target uses one fixed key; the seeded frames authenticate under it, and a mutated frame almost never does. The budget of two processor-hours per target is six times the twenty processor-minutes of the project's own criterion and is far below the day-long campaigns used to compare fuzzers~\cite{manes2021fuzzing}; the plateau suggests that these small parsers are exhausted within it, and a harness that reached deeper would be worth more than a longer run. Both crates forbid unsafe code, so AddressSanitizer here is a check on the dependencies.
+
+\subsection{End-to-end transaction and object sizes}\label{sec:results:sizes}
+The two-node transaction releases the aggregate $[45,115]$ for readings $[21,55]$ and $[24,60]$ after three authenticated joins (two sensors and one rekey), two 768-byte ML-KEM ciphertexts, two 69-byte Ascon frames, one rejected tampered frame, one rejected replay and two verified witnesses. The five-node transaction releases $[114,272]$ with six joins and a survivor bitmap of $0b11111$; the benchmark binary timed it between \evBenchTxnMin{} and \SI{\evBenchTxnMax}{\milli\second} across ten process runs, with a median of \SI{\evBenchTxnMed}{\milli\second}. Both are integration tests, so a regression in any layer fails the build.
+
+\Cref{tab:sizes} gives the exact size of every protocol object. A reading frame is cheap: a four-dimensional reading costs \num{77} bytes on the wire including the 12-byte header and 16-byte tag, which fits one radio frame, and the protected CBOR object for the same payload costs \num{52} bytes. The join is not, and neither is the recovery material of an epoch, which \cref{sec:results:dropout} treats. The four messages total \num{17351} bytes, of which \num{15611} bytes, or \SI{90}{\percent}, are ML-DSA verifying keys and signatures (\cref{fig:wire}b): the sensor certificate carries a 1312-byte ML-DSA-44 key and a 3309-byte ML-DSA-65 PA signature, the gateway certificate a 1952-byte key and a 3309-byte signature, and the gateway's transcript signature is another 3309 bytes. The ML-KEM material, 800 bytes of encapsulation key and 768 bytes of ciphertext, is a tenth of the total. Fragmented message by message at 64 bytes, a join is \num{273} fragments, and its payload alone occupies \SI{0.56}{\second} at the 250\,kbit/s rate of the 2.4\,GHz physical layer of IEEE 802.15.4, before frame headers, acknowledgements and channel access, none of which this article models. The design absorbs the join by amortisation: at the normative rekey interval of \num{1024} epochs a join costs \num{17} bytes per epoch against \num{77} bytes for a reading, so credentials are \SI{18}{\percent} of the reading traffic. That ratio excludes recovery shares, which the artefact computes and does not transport: with no dropout at all the survivors' self-seed shares are \evDropShareBytesZero{} bytes per epoch for the cluster, about nine times the readings they protect. The design's operational limits bound concurrent joins at four because of the join's size.
+
+\emph{The cost of the post-quantum suite, against a classical join of the same structure.} The implementation has no classical suite to measure, so the comparison is computed and carries the class \hostmodelled{}: the measured message structure is kept and published parameter sizes are substituted. Of the \num{17351} bytes, \num{15611} are ML-DSA keys and signatures and \num{1568} are ML-KEM key and ciphertext, which leaves \evJoinFramingBytes{} bytes of identifiers, nonces, parameters and confirmation tags. With X25519 and Ed25519 the same two certificates, two transcript signatures and one key agreement occupy \evJoinClassicalCryptoBytes{} bytes, so a classical join of this structure is \evJoinClassicalBytes{} bytes and the post-quantum suite multiplies the join by \evJoinPqFactor{}. With Falcon-512 parameter sizes (897-byte keys, 666-byte signatures) in place of ML-DSA the join would be \evJoinFalconBytes{} bytes, at the price of floating-point signing on the sensor. The two certificates are \num{9912} of the \num{17351} bytes although both are issued by the provisioning authority; a join that referred to pre-provisioned certificates by digest would be \evJoinByRefBytes{} bytes, and that variant, like the others in this paragraph, is not implemented. The level asymmetry is visible in the numbers: moving the sensor to ML-DSA-65 would add \num{640} bytes of key and \num{889} bytes of signature to M1 and M3 and multiply its median signing time by \evSignRatio{}.
+
+\begin{table}[htbp]
+\centering
+\caption{Exact wire sizes of protocol objects on the reference implementation (\hostmeasured{}).}
 \label{tab:sizes}
 \footnotesize
 \begin{tabular}{@{}lrlr@{}}
@@ -170,8 +159,15 @@ Join total & \num{17351} & Revocation list, $k$ entries & $12+2k$ \\
 \end{tabular}
 \end{table}
 
+\begin{figure}[htbp]
+\centering
+\input{figures/fig-wire}
+\caption{Wire costs (\hostmeasured{}). (a) One four-dimensional envelope under the JSON control plane, canonical CBOR, CoAP with CBOR payload, and the Ascon-protected object. (b) Composition of the four join messages: ML-DSA keys and signatures account for \num{15611} of \num{17351} bytes.}
+\label{fig:wire}
+\end{figure}
+
 \subsection{Host timings of primitives and the join}
-\Cref{tab:timings} reports the host cost of each primitive and of a complete join. The ML-KEM-512 operations cost about \SI{20}{\micro\second} each; decapsulate-and-erase, which includes dropping and zeroising the key, is \SI{\evKemDecapsUs}{\micro\second}, so the lifecycle hardening has no measurable cost against the handshake. ML-DSA-44 signing is about \evKemVsSmallSign{} times a decapsulation and has a heavy right tail, a 95th percentile more than three times its median, because the number of rejection-sampling iterations varies with the message; ML-DSA-65 signing is \evSignRatio{} times dearer again. Verification is cheap and tight at both levels. A complete join has a pooled median of \SI{\evJoinMs}{\milli\second} and a 95th percentile of \SI{\evJoinPninetyfiveMs}{\milli\second}. Its three per-process medians span \evJoinRunMinMs{} to \SI{\evJoinRunMaxMs}{\milli\second}, wider than the bootstrap interval, and the reason is structural: a join contains four signing operations, two at each level, and one at each level is the key-possession self-check, which signs a fixed challenge whose rejection path is fixed for a given key, so each process, having drawn fresh identities, pays a different constant. These figures are \hostmeasured{} on a desktop core with an unaudited pure-Rust implementation; the operational-limits document estimates two to three orders of magnitude more on a Cortex-M4 at \SI{80}{\mega\hertz}, and that estimate is \pendinghw{} until the pinned pqm4 harness produces it. Ascon sealing of a protected object is \SI{\evAsconSealUs}{\micro\second}, about one hundredth of the cheapest lattice operation, which places the entire steady-state data plane far below the cost of key establishment.
+\Cref{tab:timings} reports the host cost of each primitive and of a complete join. The ML-KEM-512 operations cost about \SI{20}{\micro\second} each; decapsulate-and-erase, which includes dropping and zeroising the key, is \SI{\evKemDecapsUs}{\micro\second}, so erasure has no measurable cost against the handshake. ML-DSA-44 signing is about \evKemVsSmallSign{} times a decapsulation and has a heavy right tail, a 95th percentile more than three times its median, because the number of rejection-sampling iterations varies with the message; ML-DSA-65 signing is \evSignRatio{} times dearer again. Verification is cheap and tight at both levels. A complete join has a pooled median of \SI{\evJoinMs}{\milli\second} and a 95th percentile of \SI{\evJoinPninetyfiveMs}{\milli\second}. Its three per-process medians span \evJoinRunMinMs{} to \SI{\evJoinRunMaxMs}{\milli\second}, wider than the bootstrap interval, and the reason is structural: a join contains four signing operations, two at each level, and one at each level is the key-possession self-check, which signs a fixed challenge whose rejection path is fixed for a given key, so each process, having drawn fresh identities, pays a different constant. These figures are \hostmeasured{} on a desktop core with an unaudited pure-Rust implementation; the operational limits distributed with the implementation estimate two to three orders of magnitude more on a Cortex-M4 at \SI{80}{\mega\hertz}, and that estimate is \pendinghw{} until the pinned pqm4 harness produces it. Ascon sealing of a protected object is \SI{\evAsconSealUs}{\micro\second}, about one hundredth of the cheapest lattice operation, which places the entire steady-state data plane far below the cost of key establishment.
 
 \begin{table}[htbp]
 \centering
@@ -191,29 +187,6 @@ Operation & Median & 95\,\% CI & p95 & Per-process medians \\
 The probe exercises the ephemeral-key discipline on the real primitives in each of its three runs: the key is reported erased once the confirmation message exists; an aborted join erases it; a first decapsulation succeeds and a second on the same adapter is rejected; and a request for the public key after erasure is rejected. With the unit tests of \cref{sec:impl}, including the three against a mock protected store, this closes gate G3 for the protocol logic. It does not show that a particular secure element erases what it says it erases; that is part of the hardware evidence pack.
 
 The benchmark's ten security cases (\cref{tab:cases}) pass in each of the ten process runs, and each is a specific rejection rather than an absence of failure: a valid range attestation is accepted while an out-of-range reading cannot even be attested and a corrupted attestation does not verify; unauthenticated telemetry cannot select a policy; a ratchet proposal with a non-normative suite is a downgrade error; a committed ratchet changes every node key; a revoked node cannot derive a key; every crash phase recovers the stable or the candidate state except the one after the counter advance, which fails closed; a manifest binds every fragment to the full vector; and coordinate trimming removes an extreme shard without touching an individual reading. We note the cases that are deliberately \emph{not} claimed: a sensor whose attestor is compromised can sign a false bound, and a physical sensor can report a fabricated reading that is within bounds; both fall under the first non-goal of \cref{sec:model} and are stated as open.
-
-\begin{table}[htbp]
-\centering
-\caption{Negative security cases executed by the benchmark (\hostverified{}). All ten pass in all ten archived runs.}
-\label{tab:cases}
-\footnotesize
-\begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
-\toprule
-Case & What is exercised & Expected and observed \\
-\midrule
-attested\_range & Range attestation over a private reading within public bounds & Accepted \\
-out\_of\_range & Reading 101 against bound 100 & Attestation refused \\
-corrupt\_attestation & One flipped signature byte & Verification fails \\
-telemetry\_auth & Policy selection from unauthenticated telemetry & Rejected \\
-downgrade & Ratchet proposal with suite 0x0000 & Downgrade error \\
-post\_compromise & Commit with fresh 32-byte secret & Every node key changes \\
-revocation & Key derivation for revoked node & Authentication error \\
-crash\_consistency & Five crash phases of a rekey transition & Old/new recovered; counter-advanced phase fails closed \\
-vector\_consistency & Manifest over four-word reading in 8-byte fragments & Full vector recovered; flipped fragment rejected \\
-byzantine\_shard & Trimmed mean over five shards with one extreme & $[10,11]$ recovered \\
-\bottomrule
-\end{tabularx}
-\end{table}
 
 \subsection{Scale}
 \Cref{tab:scale} and \cref{fig:scale}a report one masking round, mask and unmask, at $d=4$ over a complete pairwise graph for seven cluster sizes. The aggregate is exact in every one of the 600 rounds at each size. The cost grows as the number of edges, $n(n-1)/2$, each requiring one XOF expansion per epoch per endpoint: the median rises from \SI{\evMaskFiveUs}{\micro\second} at $n=5$ to \SI{\evMaskSixtyFourMs}{\milli\second} at $n=64$, a factor of \evMaskTimeRatio{} for a factor of \evMaskEdgeRatio{} in edges. A log--log fit over $n\ge 16$ gives an exponent of \evMaskExponent{}, and $\evMaskCoef\,n^{2}$ microseconds matches the medians at $n\ge 32$ within \SI{\evMaskCoefDevPercent}{\percent}. The benchmark binary's independent measurement of the same round, across ten process runs, agrees: its median at $n=32$ ranges from \evBenchThirtyTwoMin{} to \SI{\evBenchThirtyTwoMax}{\micro\second}. Pairwise seed storage is 32 bytes per edge: \num{15872} bytes at the normative $n=32$ and \num{64512} bytes at $n=64$, which on a 64-kilobyte sensor is the entire memory. This is the clearest scaling limit of the design and the scalability analysis shipped with the implementation names its remedies: a sparse seed graph in the manner of Bell et al.~\cite{bell2020} (496 to 160 seeds at $n=32$ with degree five), PRF-derived masks from a per-sensor key and the topology digest (zero stored seeds), or hierarchical sub-clusters of eight (496 to 112). The default keeps the complete graph for $n\le 64$ because it needs no protocol change and the 64-bit survivor bitmap already caps the cluster.
@@ -265,51 +238,16 @@ Dropouts & Survivors & Seeds rebuilt & Shares & Share bytes & Median & 95\,\% CI
 \label{fig:dropout}
 \end{figure}
 
-\subsection{Wire profile and adaptive policy}
-The canonical CBOR envelope of a four-dimensional reading is \num{30} bytes against \num{111} bytes of JSON for the same structure, a reduction of \SI{72.97}{\percent}; the CoAP datagram adds nine bytes and the protected object, which carries the 16-byte tag and six bytes of key identifier and partial IV, is \num{52} bytes (\cref{fig:wire}a). The comparison is against the gateway's own JSON control plane, not against a competing constrained encoding, and its purpose is to show that the authenticated object semantics survive the move to a sensor-sized encoding: the canonical form round-trips, re-encodes to identical bytes, and a protected object opened under the wrong epoch fails.
-
-The adaptive-policy case feeds authenticated telemetry of \SI{22}{\percent} battery, \SI{20}{\percent} loss, \SI{50}{\percent} compromise risk and \SI{40}{\percent} congestion through the default floor (\cref{tab:policy}). High risk wins the rekey decision (four epochs, the floor's ceiling being 64); loss raises redundancy to three, lowers fragments to 48 bytes and raises the retransmission budget to four; the constrained battery raises the batch size to eight; and the threshold under \cref{eq:threshold} is $17$ of $32$. The modelled energy proxy is \num{360} units against the benchmark's fixed-policy reference of \num{420}, a reduction of \SI{14}{\percent} that is a property of the model and not of any measured device. The property test confirms that across sixteen combinations of battery and loss every emitted policy keeps the suite, stays at or below the rekey ceiling, at or above the redundancy floor and above half the membership.
-
-\begin{table}[htbp]
-\centering
-\caption{Authenticated adaptive policy selected under the benchmark telemetry, against the security floor it must respect and the benchmark's fixed-policy energy reference (\hostverified{} for the floor properties; \hostmodelled{} for the energy proxy).}
-\label{tab:policy}
-\footnotesize
-\begin{tabular}{@{}lcc@{}}
-\toprule
-Parameter & Security floor or fixed reference & Adaptive policy \\
-\midrule
-Suite & must equal 0x01 & 0x01 \\
-Rekey interval (epochs) & at most 64 & 4 \\
-Batch size & -- & 8 \\
-Fragment bytes & at most 64 & 48 \\
-Redundancy & at least 1 & 3 \\
-Retransmission budget & -- & 4 \\
-Threshold $t$ of $n=32$ & at least $\lceil 0.5001\,n\rceil=17$ & 17 \\
-Energy proxy (model units) & 420 (fixed-policy reference) & 360 \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-The packet-loss model evaluates the delivery probability $1-p^{b+1}$ for loss $p$ and retransmission budget $b=4$: \num{1.0000} at \SI{0}{\percent} and \SI{5}{\percent}, \num{0.9999} at \SI{15}{\percent} and \num{0.9976} at \SI{30}{\percent}, all above the liveness criterion. This is a deterministic model of independent losses; it is \hostmodelled{} and says nothing about correlated fading, interference or the energy of retransmission, which only the radio gate can answer.
-
-\begin{figure}[htbp]
-\centering
-\input{figures/fig-wire}
-\caption{Wire costs (\hostmeasured{}). (a) One four-dimensional envelope under the JSON control plane, canonical CBOR, CoAP with CBOR payload, and the Ascon-protected object. (b) Composition of the four join messages: ML-DSA keys and signatures account for \num{15611} of \num{17351} bytes.}
-\label{fig:wire}
-\end{figure}
-
 \subsection{Recovery communication budget at the normative profile}\label{sec:results:budget}
-The share accounting at $n=32$, $t=22$ is fixed by the construction, is checked by a test and is reproduced by the probe. With the maximum ten dropouts, the 22 survivors release $22\cdot 22=484$ self-seed shares and $22\cdot 10\cdot 22=\num{4840}$ pairwise shares; at 33 bytes per share that is \num{175692} bytes of share traffic for the epoch and \num{7986} bytes of uplink per survivor, before fragmentation and frame overhead. At 250\,kbit/s the payload alone occupies about \SI{5.6}{\second} of a 300-second epoch, or \SI{1.9}{\percent}, against a regulatory duty-cycle envelope of one to five percent in the 2.4\,GHz band; the design document's tighter estimate of \SI{4.2}{\second} assumes batched edge tuples. Set against \cref{sec:results:dropout}, the picture is unambiguous: the gateway spends under seven milliseconds computing a worst-case recovery and the radio spends seconds carrying it. The point of the accounting is that the worst case is bounded and known in advance, which is what allows the early-abort rule in the scalability analysis: if the projected recovery airtime exceeds the remaining epoch fraction the epoch fails immediately rather than spending the energy and failing later. The complete-edge rule makes this a correctness property rather than a performance one, since an epoch that cannot afford all its edges cannot be finalised at all.
+The share accounting at $n=32$, $t=22$ is fixed by the construction, is checked by a test and is reproduced by the probe. With the maximum ten dropouts, the 22 survivors release $22\cdot 22=484$ self-seed shares and $22\cdot 10\cdot 22=\num{4840}$ pairwise shares; at 33 bytes per share that is \num{175692} bytes of share traffic for the epoch and \num{7986} bytes of uplink per survivor, before fragmentation and frame overhead. At 250\,kbit/s the payload alone occupies about \SI{5.6}{\second} of a 300-second epoch, or \SI{1.9}{\percent} of it, before frame headers, acknowledgements and channel access. For scale, the duty-cycle limits of \SIrange{0.1}{10}{\percent} that apply to the European sub-gigahertz bands, where IEEE 802.15.4 rates are far lower, would be a binding constraint on this traffic; the 2.4\,GHz band, to which the 250\,kbit/s rate belongs, is not governed by those limits, and the constraints there are energy and coexistence. Set against \cref{sec:results:dropout}, the gateway spends under seven milliseconds computing a worst-case recovery and the radio spends seconds carrying it. The point of the accounting is that the worst case is bounded and known in advance, which is what allows the early-abort rule in the scalability analysis: if the projected recovery airtime exceeds the remaining epoch fraction the epoch fails immediately rather than spending the energy and failing later. The complete-edge rule makes this a correctness property rather than a performance one, since an epoch that cannot afford all its edges cannot be finalised at all.
 
 \subsection{Synthesis}
-\emph{The data plane is free and the control plane is not.} A protected reading costs \num{77} bytes and a fraction of a microsecond; a join costs \num{17351} bytes and \SI{\evJoinMs}{\milli\second} on the host. The design is viable because joins are rare and amortised, and the operational limits, the rekey interval and the concurrent-join cap are all consequences of that single ratio. The asymmetry of security levels, ML-DSA-44 at the sensor and ML-DSA-65 at the authority and gateway, is the correct lever: it keeps the sensor's signing time low while the certificates it must verify carry the larger key.
+\emph{Reading frames are cheap; joins and recovery are not.} A protected reading costs \num{77} bytes and a fraction of a microsecond; a join costs \num{17351} bytes, \evJoinPqFactor{} times a classical join of the same structure, and \SI{\evJoinMs}{\milli\second} on the host; and the recovery shares of a fault-free epoch are about nine times the readings. Joins are rare and amortised, and the operational limits, the rekey interval and the concurrent-join cap follow from that. Shares are owed every epoch, which makes share transport, and not the join, the dominant steady-state cost of the design once it is implemented. The asymmetry of security levels, ML-DSA-44 at the sensor and ML-DSA-65 at the authority and gateway, keeps the sensor's signing time low while the certificates it must verify carry the larger key.
 
-\emph{The two formal layers find different things, and the mutation analysis finds what both miss.} The symbolic theories establish what an active adversary cannot do to the handshake given the checks the theories model, including after compromise of long-term and old session keys. The state-machine model establishes that no interleaving of crashes, revocations, updates and replays in its finite instances breaks an invariant. Neither result says whether the stated properties are the right ones. Mutation did: it showed that twelve of the fifteen invariants reject a concrete fault, exposed the one protection the model could not see, and turned an informal disagreement between model and code about recovery into a checked statement about safety and liveness.
+\emph{The two formal layers find different things, and the mutation analysis finds what both miss.} The symbolic theories establish what an active adversary cannot do to the handshake given the checks the theories model and one honest identity per role. The state-machine model establishes that no interleaving of crashes, revocations, updates and replays in its finite instances breaks an invariant. Neither result says whether the stated properties constrain the behaviour they name. Mutation addresses that question: it showed that twelve of the fifteen invariants reject a concrete fault, exposed the one protection the model could not see, and turned an informal disagreement between model and code about recovery into a checked statement about safety and liveness.
 
-\emph{Fail-closed rules convert performance questions into correctness ones, at a price that can now be stated.} The single-use key, the non-mutating precheck, the signed roster, the complete-edge rule and the monotonic floors each remove a case in which a less careful design would produce a wrong answer quietly, and every one of them is a test that passes by asserting an error. The recovery rule after the counter advance is the one place where failing closed has a measured alternative: rolling forward is as safe and keeps the node alive.
+\emph{Fail-closed rules convert performance questions into correctness ones, at a price that can now be stated.} The single-use key, the non-mutating precheck, the signed roster, the complete-edge rule and the monotonic floors each remove a case in which the protocol would otherwise produce a wrong answer quietly. The audit found the boundary of that discipline: it stops at the aggregator state machine. Beneath it a forged share or an incomplete edge set produces a wrong value without an error, and two unit tests whose names promise rejection assert exactly that. The recovery rule after the counter advance is the one place where failing closed has a measured alternative: rolling forward is as safe and keeps the node alive.
 
 \emph{The pairwise graph is the scaling limit, and recovery is paid for in airtime.} At $n=64$ the seeds alone fill a small sensor's memory and the masking round is a millisecond on a desktop; a worst-case recovery at $n=32$ is seven milliseconds of computation and \num{176} kilobytes of shares. The sparse-graph and PRF-mask remedies are known and compatible with the round structure.
 
-\emph{What the ledger does not close is the contribution's boundary.} Six gates fail. The mutation gate fails on a model gap with a known repair; the refinement gate records that the proofs are about models; the fuzz targets exist and were not run; the cycle, energy and side-channel gates cannot be closed without a board; and the audit gate cannot be closed by the authors. Reporting them as failures with blockers, rather than omitting them, is what makes the twenty-two passes meaningful.
+\emph{The failing gates bound the contribution.} Of the \GatesFail{} failures, the five found by the audit matter most, because they separate what the artefact demonstrates, post-quantum authenticated transport, exact fail-closed aggregation arithmetic and crash-consistent state, from what its design describes, private aggregation. Closing G29 to G31 is implementation work with published constructions to follow; closing G32 is a proof. The mutation gate fails on a model gap with a known repair, the refinement gate records that the proofs are about models, the cycle, energy and side-channel gates cannot be closed without a board, and the audit gate cannot be closed by the authors.

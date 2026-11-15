@@ -1,0 +1,33 @@
+INFO: Running with entropic power schedule (0xFF, 100).
+INFO: Seed: 1032246615
+INFO: Loaded 1 modules   (115683 inline 8-bit counters): 115683 [0x1016c2ec0, 0x1016df2a3), 
+INFO: Loaded 1 PC tables (115683 PCs): 115683 [0x1016df2a8,0x1018a30d8), 
+INFO:        3 files found in <work>/corpus/fuzz_fragment_reassembly
+INFO: seed corpus: files: 3 min: 136b max: 268b total: 540b rss: 49Mb
+#4	INITED cov: 142 ft: 209 corp: 3/540b exec/s: 0 rss: 50Mb
+#5	NEW    cov: 146 ft: 223 corp: 4/677b lim: 268 exec/s: 0 rss: 50Mb L: 137/268 MS: 1 InsertByte-
+#10	NEW    cov: 148 ft: 229 corp: 5/924b lim: 268 exec/s: 0 rss: 51Mb L: 247/268 MS: 5 ChangeASCIIInt-ShuffleBytes-ChangeASCIIInt-ChangeASCIIInt-InsertRepeatedBytes-
+#14	NEW    cov: 148 ft: 233 corp: 6/1175b lim: 268 exec/s: 0 rss: 51Mb L: 251/268 MS: 4 ChangeBit-ChangeBit-ShuffleBytes-InsertRepeatedBytes-
+#19	NEW    cov: 148 ft: 239 corp: 7/1336b lim: 268 exec/s: 0 rss: 51Mb L: 161/268 MS: 5 InsertRepeatedBytes-ChangeByte-CopyPart-CopyPart-EraseBytes-
+#21	NEW    cov: 148 ft: 240 corp: 8/1444b lim: 268 exec/s: 0 rss: 51Mb L: 108/268 MS: 2 ChangeBinInt-EraseBytes-
+[... 1260 lines omitted ...]
+"\377\002" # Uses: 87185
+"\376\377\377\367" # Uses: 79130
+"\377\377\377\377\377\377\377\003" # Uses: 78703
+"D\000" # Uses: 76491
+"\014\000\000\000\000\000\000\000" # Uses: 72818
+"\000\000\000\260" # Uses: 72768
+"\000\000\000\003" # Uses: 70157
+"\377\377\377\377\377\377\000\213" # Uses: 67101
+"\377\377\000\177\377\260\276R" # Uses: 66531
+"\004\377\377\377\377\377\377\377" # Uses: 61722
+"y\361\275\377/\001\000\000" # Uses: 48041
+"\000\000\000\000\000\000\000\031" # Uses: 8442
+"\000\000\000\000\000\000\000\013" # Uses: 222
+###### End of recommended dictionary. ######
+Done 74831349 runs in 3601 second(s)
+stat::number_of_executed_units: 74831349
+stat::average_exec_per_sec:     20780
+stat::new_units_added:          1178
+stat::slowest_unit_time_sec:    0
+stat::peak_rss_mb:              329

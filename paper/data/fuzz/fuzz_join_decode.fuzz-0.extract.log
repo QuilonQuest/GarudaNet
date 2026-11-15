@@ -1,0 +1,33 @@
+INFO: Running with entropic power schedule (0xFF, 100).
+INFO: Seed: 1032220561
+INFO: Loaded 1 modules   (115590 inline 8-bit counters): 115590 [0x1009dec40, 0x1009fafc6), 
+INFO: Loaded 1 PC tables (115590 PCs): 115590 [0x1009fafc8,0x100bbe828), 
+INFO:        7 files found in <work>/corpus/fuzz_join_decode
+INFO: seed corpus: files: 7 min: 12b max: 9374b total: 27275b rss: 50Mb
+#8	INITED cov: 145 ft: 159 corp: 7/26Kb exec/s: 0 rss: 51Mb
+	NEW_FUNC[1/1]: 0x000100246938 in _RINvNtCs4Etoi2s8gff_4core3ptr9drop_glueNtNtCs6CZbWi1RIzd_9garudanet4join17DeviceCertificateEBF_+0x0 (fuzz_join_decode:arm64+0x10004a938)
+#9	NEW    cov: 154 ft: 168 corp: 8/31Kb lim: 9374 exec/s: 0 rss: 53Mb L: 5329/9374 MS: 1 InsertRepeatedBytes-
+	NEW_FUNC[1/1]: 0x000100232188 in _RINvNtCs4Etoi2s8gff_4core3ptr9drop_glueINtNtCs3gMUvsoDHeY_5alloc3vec3VechEECs6CZbWi1RIzd_9garudanet+0x0 (fuzz_join_decode:arm64+0x100036188)
+#19	NEW    cov: 161 ft: 177 corp: 9/40Kb lim: 9374 exec/s: 0 rss: 53Mb L: 9033/9374 MS: 5 ChangeASCIIInt-ChangeASCIIInt-ChangeBit-ChangeASCIIInt-CopyPart-
+#20	NEW    cov: 163 ft: 179 corp: 10/40Kb lim: 9374 exec/s: 0 rss: 53Mb L: 12/9374 MS: 1 ChangeBinInt-
+[... 667 lines omitted ...]
+"\013\000\000\000\000\000\000\000" # Uses: 208452
+"+\004\330\211" # Uses: 190115
+"\017\004" # Uses: 176586
+",\004" # Uses: 176380
+"\027\000\000\000\000\000\000\000" # Uses: 101154
+"\000\000\000\000\000\000\001\001" # Uses: 87624
+"\005," # Uses: 44403
+"\006\004\000\000" # Uses: 43857
+"\001\000\000\000\000\000 \003" # Uses: 39822
+"Y\322&\267" # Uses: 29829
+"\022\004" # Uses: 22248
+"\330\000/\251" # Uses: 12172
+"\377\377\377\377\377\377\0263" # Uses: 11629
+###### End of recommended dictionary. ######
+Done 85330643 runs in 3601 second(s)
+stat::number_of_executed_units: 85330643
+stat::average_exec_per_sec:     23696
+stat::new_units_added:          615
+stat::slowest_unit_time_sec:    0
+stat::peak_rss_mb:              398

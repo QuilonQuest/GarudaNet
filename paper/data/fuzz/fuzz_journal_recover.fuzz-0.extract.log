@@ -1,0 +1,33 @@
+INFO: Running with entropic power schedule (0xFF, 100).
+INFO: Seed: 1032075419
+INFO: Loaded 1 modules   (724 inline 8-bit counters): 724 [0x1023f5810, 0x1023f5ae4), 
+INFO: Loaded 1 PC tables (724 PCs): 724 [0x1023f5ae8,0x1023f8828), 
+INFO:        3 files found in <work>/corpus/fuzz_journal_recover
+INFO: seed corpus: files: 3 min: 109b max: 412b total: 771b rss: 46Mb
+#4	INITED cov: 81 ft: 108 corp: 3/771b exec/s: 0 rss: 46Mb
+#6	NEW    cov: 85 ft: 112 corp: 4/877b lim: 412 exec/s: 0 rss: 47Mb L: 106/412 MS: 2 CopyPart-EraseBytes-
+#7	NEW    cov: 89 ft: 116 corp: 5/1289b lim: 412 exec/s: 0 rss: 47Mb L: 412/412 MS: 1 ChangeByte-
+#11	NEW    cov: 90 ft: 117 corp: 6/1701b lim: 412 exec/s: 0 rss: 47Mb L: 412/412 MS: 4 ChangeBit-ChangeByte-ShuffleBytes-ChangeBinInt-
+#17	REDUCE cov: 90 ft: 117 corp: 6/1562b lim: 412 exec/s: 0 rss: 47Mb L: 273/412 MS: 1 EraseBytes-
+#38	NEW    cov: 91 ft: 118 corp: 7/1974b lim: 412 exec/s: 0 rss: 47Mb L: 412/412 MS: 1 CrossOver-
+[... 202 lines omitted ...]
+#14093345	REDUCE cov: 98 ft: 232 corp: 28/21Kb lim: 4096 exec/s: 4779 rss: 458Mb L: 340/3662 MS: 1 EraseBytes-
+#15787987	REDUCE cov: 98 ft: 232 corp: 28/21Kb lim: 4096 exec/s: 4817 rss: 458Mb L: 857/3662 MS: 1 EraseBytes-
+#15840094	REDUCE cov: 98 ft: 232 corp: 28/21Kb lim: 4096 exec/s: 4820 rss: 458Mb L: 1835/3662 MS: 1 EraseBytes-
+#16777216	pulse  cov: 98 ft: 232 corp: 28/21Kb lim: 4096 exec/s: 4837 rss: 458Mb
+#17261576	REDUCE cov: 98 ft: 232 corp: 28/21Kb lim: 4096 exec/s: 4851 rss: 458Mb L: 3505/3662 MS: 1 EraseBytes-
+#17486142	DONE   cov: 98 ft: 232 corp: 28/21Kb lim: 4096 exec/s: 4855 rss: 458Mb
+###### Recommended dictionary. ######
+"\377\377\377\377\377\377\377\317" # Uses: 239337
+"/\000\000\000\000\000\000\000" # Uses: 239535
+"0\000\000\000" # Uses: 244871
+"\377\377" # Uses: 256921
+"\000\000\000\250" # Uses: 244826
+"\376\377\377\243" # Uses: 231125
+###### End of recommended dictionary. ######
+Done 17486142 runs in 3601 second(s)
+stat::number_of_executed_units: 17486142
+stat::average_exec_per_sec:     4855
+stat::new_units_added:          191
+stat::slowest_unit_time_sec:    0
+stat::peak_rss_mb:              458

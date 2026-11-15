@@ -1,0 +1,33 @@
+INFO: Running with entropic power schedule (0xFF, 100).
+INFO: Seed: 1032075027
+INFO: Loaded 1 modules   (724 inline 8-bit counters): 724 [0x10042d810, 0x10042dae4), 
+INFO: Loaded 1 PC tables (724 PCs): 724 [0x10042dae8,0x100430828), 
+INFO:        3 files found in <work>/corpus/fuzz_journal_recover
+INFO: seed corpus: files: 3 min: 109b max: 412b total: 771b rss: 46Mb
+#4	INITED cov: 81 ft: 108 corp: 3/771b exec/s: 0 rss: 46Mb
+#5	NEW    cov: 85 ft: 112 corp: 4/1183b lim: 412 exec/s: 0 rss: 47Mb L: 412/412 MS: 1 ChangeASCIIInt-
+#6	NEW    cov: 89 ft: 116 corp: 5/1434b lim: 412 exec/s: 0 rss: 47Mb L: 251/412 MS: 1 InsertByte-
+#7	NEW    cov: 90 ft: 117 corp: 6/1525b lim: 412 exec/s: 0 rss: 47Mb L: 91/412 MS: 1 EraseBytes-
+#17	NEW    cov: 91 ft: 118 corp: 7/1635b lim: 412 exec/s: 0 rss: 47Mb L: 110/412 MS: 5 InsertByte-CopyPart-ShuffleBytes-ChangeBit-ChangeByte-
+#18	NEW    cov: 91 ft: 125 corp: 8/2047b lim: 412 exec/s: 0 rss: 47Mb L: 412/412 MS: 1 ChangeBit-
+[... 192 lines omitted ...]
+#12363803	REDUCE cov: 98 ft: 232 corp: 29/21Kb lim: 4096 exec/s: 4724 rss: 455Mb L: 1972/3645 MS: 3 ShuffleBytes-ChangeBit-EraseBytes-
+#14065046	REDUCE cov: 98 ft: 232 corp: 29/21Kb lim: 4096 exec/s: 4775 rss: 469Mb L: 816/3645 MS: 1 CrossOver-
+#14262979	REDUCE cov: 98 ft: 232 corp: 29/21Kb lim: 4096 exec/s: 4786 rss: 469Mb L: 1226/3645 MS: 1 EraseBytes-
+#14646691	REDUCE cov: 98 ft: 232 corp: 29/21Kb lim: 4096 exec/s: 4797 rss: 469Mb L: 942/3645 MS: 1 EraseBytes-
+#15160177	REDUCE cov: 98 ft: 232 corp: 29/21Kb lim: 4096 exec/s: 4796 rss: 469Mb L: 1063/3645 MS: 1 EraseBytes-
+#16735952	REDUCE cov: 98 ft: 232 corp: 29/21Kb lim: 4096 exec/s: 4834 rss: 469Mb L: 1062/3645 MS: 2 ShuffleBytes-EraseBytes-
+#16777216	pulse  cov: 98 ft: 232 corp: 29/21Kb lim: 4096 exec/s: 4834 rss: 469Mb
+#17473194	DONE   cov: 98 ft: 232 corp: 29/21Kb lim: 4096 exec/s: 4852 rss: 469Mb
+###### Recommended dictionary. ######
+"\3779" # Uses: 418903
+"\001\000\000\002" # Uses: 415335
+"\003\000\000\000\000\000\000\000" # Uses: 408982
+"\377\377\377\205" # Uses: 302754
+###### End of recommended dictionary. ######
+Done 17473194 runs in 3601 second(s)
+stat::number_of_executed_units: 17473194
+stat::average_exec_per_sec:     4852
+stat::new_units_added:          185
+stat::slowest_unit_time_sec:    0
+stat::peak_rss_mb:              469

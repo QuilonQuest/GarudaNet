@@ -1,0 +1,16 @@
+# fuzz_fragment_reassembly, unmodified harness, seeded, first crash
+#4	INITED cov: 142 ft: 209 corp: 3/540b exec/s: 0 rss: 50Mb
+thread '<unnamed>' (6346559) panicked at fuzz_targets/fuzz_fragment_reassembly.rs:23:25:
+range start index 2 out of range for slice of length 1
+             at <work>/src/fuzz/fuzz_targets/fuzz_fragment_reassembly.rs:23:25
+==86858== ERROR: libFuzzer: deadly signal
+    #17 0x000104632ca0 in _RNvNvCs1ScITbjHuRn_24fuzz_fragment_reassembly1__19___libfuzzer_sys_run fuzz_fragment_reassembly.rs:23
+artifact_prefix='./'; Test unit written to ./crash-b677de955d41e862edc29c4853e802f3cb20f6db
+Base64: CYAAXAAAAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQAACQkJCQkJCQkJCQkJCQkJCQkmCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQk=
+stat::number_of_executed_units: 8
+# crashing input (hex)
+00000000: 0980 005c 0000 0101 0101 0101 0101 0101  ...\............
+00000010: 0101 0101 0101 0101 0101 0101 0101 0101  ................
+00000020: 0101 0101 0101 0101 0101 0101 0101 0101  ................
+00000030: 0101 0101 0101 0101 0101 0101 0101 0101  ................
+length:      137 bytes; (length - 4) mod 66 = 1

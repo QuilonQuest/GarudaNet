@@ -1,0 +1,151 @@
+\appendix
+
+\section{Lemmas of the symbolic theories}\label{app:lemmas}
+\Cref{tab:lemmas-main,tab:lemmas-adv,tab:lemmas-rekey} list every lemma of the three Tamarin theories with its kind, the number of proof steps and the mechanism it abstracts. \Cref{tab:rules} gives the correspondence between the rules of the join theory and the Rust functions they abstract.
+
+\begin{table}[!htbp]
+\centering
+\caption{Join theory: \evTamarinMainCount{} lemmas, all verified in \SI{\evTamarinMainSeconds}{\second} (\symbolicproof{}). Q is the quantifier over traces: A for all traces, E for existence of a trace.}
+\label{tab:lemmas-main}
+\scriptsize
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{4.4cm}Xcr@{}}
+\toprule
+Lemma & Statement & Q & Steps \\
+\midrule
+\evLemmaMainRows
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[!htbp]
+\centering
+\caption{Adversarial policy theory: \evTamarinAdvCount{} lemmas, all verified in \SI{\evTamarinAdvSeconds}{\second} (\symbolicproof{}).}
+\label{tab:lemmas-adv}
+\scriptsize
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{4.4cm}Xcr@{}}
+\toprule
+Lemma & Statement & Q & Steps \\
+\midrule
+\evLemmaAdvRows
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[!htbp]
+\centering
+\caption{Rekey theory: \evTamarinRekeyCount{} lemmas, all verified in \SI{\evTamarinRekeySeconds}{\second} (\symbolicproof{}; design-level, see \cref{sec:formal:gaps}).}
+\label{tab:lemmas-rekey}
+\scriptsize
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{4.4cm}Xcr@{}}
+\toprule
+Lemma & Statement & Q & Steps \\
+\midrule
+\evLemmaRekeyRows
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[!htbp]
+\centering
+\caption{Correspondence between the rules of the join theory and the Rust operations they abstract.}
+\label{tab:rules}
+\scriptsize
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{4.6cm}X@{}}
+\toprule
+Model rule & Rust operation & Checks before the next state \\
+\midrule
+\code{SensorSendM1} & \code{SensorJoin::begin} & Sensor role; PA-signed credential; fresh ephemeral ML-KEM key and nonce; requested suite \\
+\code{GatewayReceiveM1SendM2} & \code{gateway\_accept\_request} & PA signature on the sensor certificate; role; suite; encapsulation; signature over the full transcript \\
+\code{SensorReceiveM2SendM3} & \code{SensorJoin::handle\_response} & PA signature on the gateway certificate; role; suite and parameters; gateway transcript signature; decapsulation and erasure; uplink \emph{finished} \\
+\code{GatewayReceiveM3SendM4} & \code{GatewayPendingJoin::} \code{handle\_confirmation} & Sensor signature over the confirmation transcript; \emph{finished} opens under the uplink key \\
+\code{SensorReceiveM4Commit} & \code{SensorPendingJoin::} \code{handle\_roster\_ack} & Roster acknowledgement opens under the downlink key \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Seeded model faults}\label{app:mutants}
+\Cref{tab:mutation} lists the twenty-one mutants of \cref{sec:formal:mutation} and the property that detects each.
+
+\begin{table}[!htbp]
+\centering
+\caption{Mutation analysis. Each mutant removes or weakens one guard of the state-machine specification (L) or one check of a Tamarin theory (T). ``Detected by'' names the property that the checker or prover reports as violated.}
+\label{tab:mutation}
+\scriptsize
+\begin{tabularx}{\textwidth}{@{}lXl>{\raggedright\arraybackslash}p{5.6cm}@{}}
+\toprule
+ID & Seeded fault & Model & Detected by \\
+\midrule
+\evMutationRows
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Negative security cases and adaptive-policy output}\label{app:cases}
+\Cref{tab:cases} lists the negative cases executed by the benchmark, and \cref{tab:policy} the policy emitted for the telemetry of \cref{sec:results:policy}.
+
+\begin{table}[!htbp]
+\centering
+\caption{Negative security cases executed by the benchmark (\hostverified{}). All ten pass in all ten archived runs.}
+\label{tab:cases}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+\toprule
+Case & What is exercised & Expected and observed \\
+\midrule
+attested\_range & Range attestation over a private reading within public bounds & Accepted \\
+out\_of\_range & Reading 101 against bound 100 & Attestation refused \\
+corrupt\_attestation & One flipped signature byte & Verification fails \\
+telemetry\_auth & Policy selection from unauthenticated telemetry & Rejected \\
+downgrade & Ratchet proposal with suite 0x0000 & Downgrade error \\
+post\_compromise & Commit with fresh 32-byte secret & Every node key changes \\
+revocation & Key derivation for revoked node & Authentication error \\
+crash\_consistency & Five crash phases of a rekey transition & Old/new recovered; counter-advanced phase fails closed \\
+vector\_consistency & Manifest over four-word reading in 8-byte fragments & Full vector recovered; flipped fragment rejected \\
+byzantine\_shard & Trimmed mean over five shards with one extreme & $[10,11]$ recovered \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[!htbp]
+\centering
+\caption{Authenticated adaptive policy selected under the benchmark telemetry, against the security floor it must respect and the benchmark's fixed-policy energy reference (\hostverified{} for the floor properties; \hostmodelled{} for the energy proxy).}
+\label{tab:policy}
+\footnotesize
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Parameter & Security floor or fixed reference & Adaptive policy \\
+\midrule
+Suite & must equal 0x01 & 0x01 \\
+Rekey interval (epochs) & at most 64 & 4 \\
+Batch size & -- & 8 \\
+Fragment bytes & at most 64 & 48 \\
+Redundancy & at least 1 & 3 \\
+Retransmission budget & -- & 4 \\
+Threshold $t$ of $n=32$ & at least $\lceil 0.5001\,n\rceil=17$ & 17 \\
+Energy proxy (model units) & 420 (fixed-policy reference) & 360 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Extensions: constrained wire profile, adaptive policy and attested bounds}\label{app:ext}
+This appendix specifies three extensions of the design and reports their results. They feed gates G15 to G17.
+
+\subsection{Constrained wire profile}\label{sec:design:wire}
+The gateway's JSON control plane is not the sensor's wire format. Sensors carry a canonical CBOR~\cite{rfc8949} envelope with six fixed integer keys in ascending order and shortest-form integers, so that one envelope has exactly one encoding and a receiver can reject any non-canonical variant; the envelope is carried as the payload of a confirmable CoAP~\cite{rfc7252} POST datagram with a four-byte token. For protection the encoded envelope is sealed as an object in the style of OSCORE~\cite{rfc8613}: the key identifier and partial initialisation vector are the associated data, the nonce is the structured nonce of \cref{eq:nonce} with the sequence as the partial IV, and the epoch is supplied by the receiver's context rather than carried, so an object replayed into a different epoch does not open.
+
+\subsection{Authenticated adaptive policy with security floors}\label{sec:design:policy}
+A node that lowers its rekey rate or its retransmission budget to save energy must not be able to do so on the strength of forged telemetry. The adaptive policy therefore consumes only authenticated telemetry (battery, packet loss, compromise risk, congestion, each in basis points) and a security floor (required suite, maximum rekey interval, minimum redundancy, minimum threshold fraction, maximum fragment size). Unauthenticated telemetry, an out-of-range value or a floor with the wrong suite is rejected. The threshold is
+\begin{equation}\label{eq:threshold}
+  t = \max\Big(\Big\lceil \tfrac{n\cdot \theta_{\min}}{10^4}\Big\rceil,\ \lfloor n/2\rfloor + 1\Big),
+\end{equation}
+so it can never fall to or below half the membership. High compromise risk forces a four-epoch rekey; a constrained battery or congested channel allows the floor's maximum; a lossy channel raises redundancy to three, lowers fragments to 48 bytes and raises the retransmission budget to four. The energy proxy $1000/\mathit{batch} + 25\cdot\mathit{redundancy} + 640/\mathit{rekey}$ is a model, labelled as such, whose only role is to show that the policy moves in the intended direction without crossing a floor; a property test sweeps battery and loss and asserts that every emitted policy respects the suite, rekey ceiling, redundancy floor and $2t>n$.
+
+\subsection{Attested bounds, vector manifests and robust shards}\label{sec:design:research}
+Three further mechanisms address integrity against a malicious minority. An \emph{attested range proof} is a signature by the sensor's isolated attestor over node, epoch, dimension count, public bounds, a commitment to the private reading and the commitment to the masked vector; the gateway verifies it against the masked commitment it received. It hides the reading on the wire but trusts the attestor's isolation boundary, and it is explicitly not a zero-knowledge range proof of the Bulletproofs kind~\cite{bunz2018bulletproofs}. A \emph{vector manifest} binds a reading's dimension count, total bytes, object digest and every fragment digest, so a contribution whose fragments are individually valid but jointly inconsistent is rejected. Finally, \emph{coordinate-wise trimmed mean}~\cite{yin2018byzantine} is applied only across already-private shard aggregates, never across individual readings, so robustness does not come at the price of the privacy that the masking provides.
+
+\subsection{Results: wire profile and adaptive policy}\label{sec:results:policy}
+The canonical CBOR envelope of a four-dimensional reading is \num{30} bytes against \num{111} bytes of JSON for the same structure, a reduction of \SI{73}{\percent}; the CoAP datagram adds nine bytes and the protected object, which carries the 16-byte tag and six bytes of key identifier and partial IV, is \num{52} bytes (\cref{fig:wire}a). The comparison is against the gateway's own JSON control plane, not against a competing constrained encoding, and its purpose is to show that the authenticated object semantics survive the move to a sensor-sized encoding: the canonical form round-trips, re-encodes to identical bytes, and a protected object opened under the wrong epoch fails.
+
+The adaptive-policy case feeds authenticated telemetry of \SI{22}{\percent} battery, \SI{20}{\percent} loss, \SI{50}{\percent} compromise risk and \SI{40}{\percent} congestion through the default floor (\cref{tab:policy}). High risk wins the rekey decision (four epochs, the floor's ceiling being 64); loss raises redundancy to three, lowers fragments to 48 bytes and raises the retransmission budget to four; the constrained battery raises the batch size to eight; and the threshold under \cref{eq:threshold} is $17$ of $32$. That floor is the implementation's correctness condition $2t>n$. It is below the normative $t=22$ and below the two-thirds regime that the secure-aggregation literature requires against an active server, so a policy that lowers the threshold this far trades privacy margin for liveness, and the floor should be read as the least value the code accepts and not as a recommended setting. The modelled energy proxy is \num{360} units against the benchmark's fixed-policy reference of \num{420}, a reduction of \SI{14}{\percent} that is a property of the model and not of any measured device. The property test confirms that across sixteen combinations of battery and loss every emitted policy keeps the suite, stays at or below the rekey ceiling, at or above the redundancy floor and above half the membership.
+
+The packet-loss model evaluates the delivery probability $1-p^{b+1}$ for loss $p$ and retransmission budget $b=4$: \num{1.0000} at \SI{0}{\percent} and \SI{5}{\percent}, \num{0.9999} at \SI{15}{\percent} and \num{0.9976} at \SI{30}{\percent}, all above the liveness criterion. This is a deterministic model of independent losses; it is \hostmodelled{} and says nothing about correlated fading, interference or the energy of retransmission, which only the radio gate can answer.

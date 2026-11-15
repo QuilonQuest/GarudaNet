@@ -37,3 +37,19 @@ Changes to the measurement protocol since the first version of the article
   newer dependency versions under the default release profile), signs a different message on every
   iteration (ML-DSA signing time depends on the number of rejection-sampling iterations), records raw
   samples, and is run as three independent processes. All timings were re-measured.
+
+Fuzz campaign (revision 3, 2026-11-15)
+--------------------------------------
+Toolchain for the fuzz build only (sanitizer and coverage flags are nightly-only):
+  rustc 1.102.0-nightly (5f4effd57 2026-11-13), cargo 1.102.0-nightly (ede6cefea 2026-11-11),
+  cargo-fuzz 0.13.2, libfuzzer-sys 0.4.13, llvm-cov from the same toolchain (llvm-tools-preview).
+  The toolchain was installed into a scratch RUSTUP_HOME; the stable toolchain used for every
+  other result was not changed.
+Build: cargo-fuzz defaults (release, AddressSanitizer, debug assertions, sancov edge coverage),
+  fuzz/Cargo.lock seeded from the workspace Cargo.lock (ml-kem 0.3.2, ml-dsa 0.1.1, ascon-aead 0.6.0).
+  An unpinned fuzz build resolved ml-kem 0.3.3 and ascon-aead 0.6.1.
+Source: a clone of the implementation at 6efa496 with data/fuzz/harness-fix.patch applied to
+  fuzz/fuzz_targets only. The implementation checkout was not modified.
+Commands: scripts/run_fuzz_campaign.sh <checkout> <work> 3600 2
+          scripts/fuzz_summary.py <work>/out data/fuzz
+Exact versions and timestamps of the archived run: data/fuzz/versions.txt.

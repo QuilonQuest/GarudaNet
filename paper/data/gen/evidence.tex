@@ -2,6 +2,12 @@
 \newcommand{\evTestsTotal}{61}
 \newcommand{\evTestsBackend}{51}
 \newcommand{\evTestsCore}{10}
+\newcommand{\evJoinFramingBytes}{172}
+\newcommand{\evJoinClassicalCryptoBytes}{384}
+\newcommand{\evJoinClassicalBytes}{556}
+\newcommand{\evJoinPqFactor}{31}
+\newcommand{\evJoinFalconBytes}{6\,198}
+\newcommand{\evJoinByRefBytes}{7\,503}
 \newcommand{\evKemKeygenUs}{16.42}
 \newcommand{\evKemEncapsUs}{17.46}
 \newcommand{\evKemDecapsUs}{21.96}
@@ -71,6 +77,7 @@ Complete join M1--M4, both parties & 1\,643.5 & 1\,607.2--1\,676.9 & 2\,507.3 & 
 \newcommand{\evDropTenMs}{6.69}
 \newcommand{\evDropPerSeedUs}{27.5}
 \newcommand{\evDropRatio}{7.3}
+\newcommand{\evDropShareBytesZero}{23\,232}
 \newcommand{\evDropSlopePlot}{0.027526}
 \newcommand{\evDropInterceptPlot}{0.035090}
 \newcommand{\evBenchTxnMin}{11}
@@ -165,3 +172,18 @@ T6 & Sensor does not verify the gateway rekey signature & rekey & falsified: \em
 \newcommand{\evMutantsTotal}{21}
 \newcommand{\evMutantsKilled}{20}
 \newcommand{\evStrengthenedDistinct}{16\,800}
+\newcommand{\evFuzzRows}{Frame open & 6 & 178.0 & 49\,432 & 140 & 75 & 5 & 99 & 100.0 & 0 \\
+Join and configuration decode & 7 & 170.5 & 47\,338 & 280 & 448 & 16 & 97 & 48.0 & 0 \\
+Fragment reassembly & 3 & 151.7 & 42\,131 & 211 & 849 & 4 & 96 & 95.5 & 0 \\
+Journal recovery & 3 & 35.0 & 9\,707 & 98 & 109 & 4 & 91 & 99.2 & 0 \\
+Gateway policy & 4 & 5\,892.8 & 1\,636\,428 & 31 & 26 & 2 & 65 & 100.0 & 0 \\}
+\newcommand{\evFuzzExecsTotal}{6\,427\,935\,084}
+\newcommand{\evFuzzExecsWords}{6.4 billion}
+\newcommand{\evFuzzCpuHours}{10}
+\newcommand{\evFuzzSecondsPerJob}{3600}
+\newcommand{\evFuzzJobs}{2}
+\newcommand{\evFuzzExecsDeepWords}{535 million}
+\newcommand{\evFuzzExecsShallowWords}{5.9 billion}
+\newcommand{\evFuzzPlateauMinPercent}{48}
+\newcommand{\evFuzzRegionCovMin}{65}
+\newcommand{\evFuzzRegionCovMax}{99}

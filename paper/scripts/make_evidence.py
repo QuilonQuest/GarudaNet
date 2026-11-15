@@ -50,6 +50,19 @@ expect_sizes = {"m1": 5475, "m2": 9374, "m3": 2459, "m4": 43, "join_total": 1735
 assert sizes == expect_sizes, sizes
 assert all(all(r["ephemeral_key_lifecycle"].values()) for r in runs)
 summary["sizes"] = sizes
+# Computed (host-modelled) baselines: the measured message structure with published parameter sizes substituted.
+mldsa_bytes = sizes["mldsa44_pk"] + sizes["mldsa65_pk"] + 3 * sizes["mldsa65_sig"] + sizes["mldsa44_sig"]
+kem_bytes = sizes["kem_pk"] + sizes["kem_ct"]
+framing = sizes["join_total"] - mldsa_bytes - kem_bytes
+classical_crypto = 2 * 32 + 4 * 64 + 2 * 32          # two Ed25519 keys, four Ed25519 signatures, two X25519 shares
+classical = framing + classical_crypto
+falcon = framing + kem_bytes + 2 * 897 + 4 * 666      # Falcon-512 keys and padded signatures in place of ML-DSA
+by_ref = sizes["join_total"] - sizes["sensor_cert"] - sizes["gateway_cert"] + 2 * 32
+assert (mldsa_bytes, kem_bytes, framing, classical, falcon, by_ref) == (15611, 1568, 172, 556, 6198, 7503)
+assert sum(-(-sizes[k] // 64) for k in ("m1", "m2", "m3", "m4")) == 273
+m("JoinFramingBytes", num(framing)); m("JoinClassicalCryptoBytes", num(classical_crypto)); m("JoinClassicalBytes", num(classical))
+m("JoinPqFactor", num(sizes["join_total"] / classical, 0)); m("JoinFalconBytes", num(falcon)); m("JoinByRefBytes", num(by_ref))
+summary["join_baselines"] = {"framing": framing, "classical": classical, "falcon512": falcon, "by_reference": by_ref}
 
 def pooled(section_get):
     return [x for r in runs for x in section_get(r)]
@@ -140,6 +153,7 @@ summary["dropout"] = {"per_d": drop, "us_per_reconstructed_seed": float(ps), "in
 assert drop[10]["shares"] == 5324 and drop[10]["share_bytes"] == 175692 and drop[10]["seeds"] == 242 and drop[0]["shares"] == 704
 m("DropZeroMs", num(drop[0]["median"], 2)); m("DropTenMs", num(drop[10]["median"], 2)); m("DropPerSeedUs", num(ps, 1))
 m("DropRatio", num(drop[10]["median"] / drop[0]["median"], 1))
+assert drop[0]["share_bytes"] == 23232; m("DropShareBytesZero", num(drop[0]["share_bytes"]))
 m("DropSlopePlot", f"{ps / 1e3:.6f}"); m("DropInterceptPlot", f"{pi / 1e3:.6f}")
 
 # ------------------------------------------------------------------ benchmark binary, ten process runs
@@ -279,6 +293,45 @@ assert (total, killed, survivors) == (21, 20, ["L13"]) and s0["clean"] and s13["
 m("MutationRows", "\n".join(rows)); m("MutantsTotal", total); m("MutantsKilled", killed)
 m("StrengthenedDistinct", num(s0["distinct_states"]))
 summary["mutation"] = {"total": total, "killed": killed, "survivors": survivors, "strengthened_distinct_states": s0["distinct_states"]}
+
+falsified = {(r["theory"], k) for r in mut["tamarin"] for k, v in r["lemmas"].items() if v.startswith("falsified")}
+assert len(falsified) == 9
+summary["mutation"]["universal_lemmas_falsified_by_a_mutant"] = len(falsified)
+
+# ---------------- fuzz campaign ----------------
+fz = json.load(open(os.path.join(DATA, "fuzz", "fuzz-summary.json")))
+FUZZ = [("fuzz_frame_open", "Frame open"), ("fuzz_join_decode", "Join and configuration decode"),
+        ("fuzz_fragment_reassembly", "Fragment reassembly"), ("fuzz_journal_recover", "Journal recovery"),
+        ("fuzz_gateway_verify", "Gateway policy")]
+assert fz["versions"]["implementation_commit"].startswith("6efa496") and int(fz["versions"]["seconds_per_job"]) >= 3600
+rows, execs, cpu, plateau, regcov = [], 0, 0, [], []
+for key, label in FUZZ:
+    t = fz["targets"][key]
+    # the gate: every job ran to its time budget and exited cleanly, nothing was written to the artifact directory
+    assert t["artifacts"] == [] and t["crash_markers"] == 0 and t["driver_exit_code"] == 0, key
+    assert len(t["jobs"]) == int(fz["versions"]["jobs_per_target"]) and all(c == 0 for c in t["job_exit_codes"]), key
+    assert all(j["seconds"] >= int(fz["versions"]["seconds_per_job"]) for j in t["jobs"]), key
+    c = t["coverage"]; rc = 100 * c["regions_hit_in_reached_functions"] / c["regions_in_reached_functions"]
+    execs += t["executions"]; cpu += t["cpu_seconds"]; plateau.append(t["plateau_fraction"]); regcov.append(rc)
+    rows.append(f"{label} & {t['seed_inputs']} & {num(t['executions'] / 1e6, 1)} & {num(t['exec_per_s'])} & {t['edges']} & {num(t['corpus_inputs'])} & "
+                f"{c['library_functions_reached']} & {num(rc, 0)} & {num(100 * t['plateau_fraction'], 1)} & 0 \\\\")
+m("FuzzRows", "\n".join(rows)); m("FuzzExecsTotal", num(execs))
+m("FuzzExecsWords", f"{execs / 1e9:.1f} billion" if execs >= 1e9 else f"{execs / 1e6:.0f} million")
+m("FuzzCpuHours", num(cpu / 3600, 0)); m("FuzzSecondsPerJob", int(fz["versions"]["seconds_per_job"])); m("FuzzJobs", fz["versions"]["jobs_per_target"])
+deep = execs - fz["targets"]["fuzz_gateway_verify"]["executions"]
+m("FuzzExecsDeepWords", f"{deep / 1e6:.0f} million"); m("FuzzExecsShallowWords", f"{(execs - deep) / 1e9:.1f} billion")
+m("FuzzPlateauMinPercent", num(100 * min(plateau), 0)); m("FuzzRegionCovMin", num(min(regcov), 0)); m("FuzzRegionCovMax", num(max(regcov), 0))
+summary["fuzz"] = {"executions": execs, "cpu_seconds": cpu, "targets": {k: {x: fz["targets"][k][x] for x in ("executions", "edges", "corpus_inputs", "plateau_fraction")} for k, _ in FUZZ}}
+
+# ---------------- claim ledger totals ----------------
+WORDS = {33: "thirty-three", 23: "twenty-three", 10: "ten"}
+ledger = re.findall(r"^G(\d+) & .*? & (Pass|Fail)[^&]*& [^&]*\\\\$", open(os.path.join(HERE, "..", "sections", "07-results.tex")).read(), re.M)
+assert [int(g) for g, _ in ledger] == list(range(1, 34)), ledger
+n_pass = sum(1 for _, st in ledger if st == "Pass"); n_fail = len(ledger) - n_pass
+main_tex = open(os.path.join(HERE, "..", "main.tex")).read()
+for macro, value in (("GatesTotal", len(ledger)), ("GatesPass", n_pass), ("GatesFail", n_fail)):
+    assert f"\\newcommand{{\\{macro}}}{{{WORDS[value]}}}" in main_tex, (macro, value)
+summary["ledger"] = {"gates": len(ledger), "pass": n_pass, "fail": n_fail}
 
 open(os.path.join(GEN, "evidence.tex"), "w").write("% Generated by scripts/make_evidence.py -- do not edit by hand.\n" + "\n".join(macros) + "\n")
 json.dump(summary, open(os.path.join(GEN, "evidence-summary.json"), "w"), indent=1, default=float)

@@ -1,0 +1,33 @@
+INFO: Running with entropic power schedule (0xFF, 100).
+INFO: Seed: 1032214400
+INFO: Loaded 1 modules   (115571 inline 8-bit counters): 115571 [0x10280ec40, 0x10282afb3), 
+INFO: Loaded 1 PC tables (115571 PCs): 115571 [0x10282afb8,0x1029ee6e8), 
+INFO:        6 files found in <work>/corpus/fuzz_frame_open
+INFO: seed corpus: files: 6 min: 36b max: 76b total: 336b rss: 49Mb
+#7	INITED cov: 114 ft: 137 corp: 6/336b exec/s: 0 rss: 50Mb
+#8	NEW    cov: 120 ft: 143 corp: 7/396b lim: 76 exec/s: 0 rss: 50Mb L: 60/76 MS: 1 ChangeBit-
+#9	NEW    cov: 126 ft: 149 corp: 8/445b lim: 76 exec/s: 0 rss: 51Mb L: 49/76 MS: 1 CrossOver-
+#17	REDUCE cov: 126 ft: 149 corp: 8/429b lim: 76 exec/s: 0 rss: 51Mb L: 36/76 MS: 3 ShuffleBytes-ChangeBinInt-EraseBytes-
+#19	NEW    cov: 128 ft: 151 corp: 9/504b lim: 76 exec/s: 0 rss: 51Mb L: 75/76 MS: 2 ShuffleBytes-CopyPart-
+#22	NEW    cov: 129 ft: 152 corp: 10/514b lim: 76 exec/s: 0 rss: 51Mb L: 10/76 MS: 3 ShuffleBytes-CrossOver-CrossOver-
+[... 93 lines omitted ...]
+#16777216	pulse  cov: 140 ft: 217 corp: 30/4801b lim: 4096 exec/s: 24600 rss: 151Mb
+#33554432	pulse  cov: 140 ft: 217 corp: 30/4801b lim: 4096 exec/s: 24456 rss: 159Mb
+#67108864	pulse  cov: 140 ft: 217 corp: 30/4801b lim: 4096 exec/s: 24636 rss: 159Mb
+#89086370	DONE   cov: 140 ft: 217 corp: 30/4801b lim: 4096 exec/s: 24739 rss: 182Mb
+###### Recommended dictionary. ######
+"\001\000\000\000\000\000\000\014" # Uses: 1017561
+"\001\000" # Uses: 1026984
+"\377\377\377\377\377\377\377\033" # Uses: 1017439
+"\001\000\000\000" # Uses: 1020253
+"\007\000\000\000\000\000\000\000" # Uses: 1018629
+"\017h)\222~`\000\000" # Uses: 1015188
+"\377\377\377\377\377\377\377\377" # Uses: 1017599
+"\011\000\000\000\000\000\000\000" # Uses: 1014509
+###### End of recommended dictionary. ######
+Done 89086370 runs in 3601 second(s)
+stat::number_of_executed_units: 89086370
+stat::average_exec_per_sec:     24739
+stat::new_units_added:          90
+stat::slowest_unit_time_sec:    0
+stat::peak_rss_mb:              182

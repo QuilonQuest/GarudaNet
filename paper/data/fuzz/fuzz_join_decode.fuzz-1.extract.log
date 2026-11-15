@@ -1,0 +1,33 @@
+INFO: Running with entropic power schedule (0xFF, 100).
+INFO: Seed: 1032228386
+INFO: Loaded 1 modules   (115590 inline 8-bit counters): 115590 [0x100e76c40, 0x100e92fc6), 
+INFO: Loaded 1 PC tables (115590 PCs): 115590 [0x100e92fc8,0x101056828), 
+INFO:        7 files found in <work>/corpus/fuzz_join_decode
+INFO: seed corpus: files: 7 min: 12b max: 9374b total: 27275b rss: 50Mb
+#8	INITED cov: 145 ft: 159 corp: 7/26Kb exec/s: 0 rss: 51Mb
+	NEW_FUNC[1/1]: 0x0001006ca188 in _RINvNtCs4Etoi2s8gff_4core3ptr9drop_glueINtNtCs3gMUvsoDHeY_5alloc3vec3VechEECs6CZbWi1RIzd_9garudanet+0x0 (fuzz_join_decode:arm64+0x100036188)
+#9	NEW    cov: 153 ft: 169 corp: 8/31Kb lim: 9374 exec/s: 0 rss: 52Mb L: 5476/9374 MS: 1 InsertByte-
+#25	NEW    cov: 155 ft: 171 corp: 9/31Kb lim: 9374 exec/s: 0 rss: 52Mb L: 12/9374 MS: 1 ChangeBinInt-
+	NEW_FUNC[1/1]: 0x0001006de938 in _RINvNtCs4Etoi2s8gff_4core3ptr9drop_glueNtNtCs6CZbWi1RIzd_9garudanet4join17DeviceCertificateEBF_+0x0 (fuzz_join_decode:arm64+0x10004a938)
+#42	NEW    cov: 164 ft: 180 corp: 10/37Kb lim: 9374 exec/s: 0 rss: 52Mb L: 5277/9374 MS: 2 ShuffleBytes-InsertByte-
+[... 637 lines omitted ...]
+"\374\377\377\377\377\377\377\377" # Uses: 238644
+"\242\027\000\000\000\000\000\000" # Uses: 238460
+"\001\000\000\000\000\000\003\006" # Uses: 236785
+"\001\000\000\000\000\000\000\013" # Uses: 235831
+"\000\000\000\000\000\000\000\266" # Uses: 234479
+"\000\020\000\005" # Uses: 232083
+"\001\000\004\373" # Uses: 210988
+"\001\000\000\000\000\000\000\000" # Uses: 178056
+"\001\000\377\377" # Uses: 178528
+"\377\377\003\000" # Uses: 157134
+"\017\000\000\000\000\000\000\000" # Uses: 110943
+"\002\204{\377\017\000\000\000" # Uses: 31416
+"1\000\000\377" # Uses: 6953
+###### End of recommended dictionary. ######
+Done 85136531 runs in 3601 second(s)
+stat::number_of_executed_units: 85136531
+stat::average_exec_per_sec:     23642
+stat::new_units_added:          590
+stat::slowest_unit_time_sec:    0
+stat::peak_rss_mb:              395

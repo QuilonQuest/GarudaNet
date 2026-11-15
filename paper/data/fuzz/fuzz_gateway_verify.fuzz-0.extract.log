@@ -1,0 +1,33 @@
+INFO: Running with entropic power schedule (0xFF, 100).
+INFO: Seed: 1032073094
+INFO: Loaded 1 modules   (419 inline 8-bit counters): 419 [0x1022bd600, 0x1022bd7a3), 
+INFO: Loaded 1 PC tables (419 PCs): 419 [0x1022bd7a8,0x1022bf1d8), 
+INFO:        4 files found in <work>/corpus/fuzz_gateway_verify
+INFO: seed corpus: files: 4 min: 72b max: 72b total: 288b rss: 46Mb
+#5	INITED cov: 27 ft: 27 corp: 1/72b exec/s: 0 rss: 46Mb
+#6	REDUCE cov: 27 ft: 27 corp: 1/57b lim: 72 exec/s: 0 rss: 46Mb L: 57/57 MS: 1 EraseBytes-
+#9	REDUCE cov: 27 ft: 27 corp: 1/50b lim: 72 exec/s: 0 rss: 46Mb L: 50/50 MS: 3 ChangeByte-ChangeBit-EraseBytes-
+#12	REDUCE cov: 27 ft: 27 corp: 1/42b lim: 72 exec/s: 0 rss: 46Mb L: 42/42 MS: 3 CMP-InsertByte-EraseBytes- DE: "\376\377\377\377\377\377\377\377"-
+#69	REDUCE cov: 27 ft: 27 corp: 1/24b lim: 72 exec/s: 0 rss: 46Mb L: 24/24 MS: 2 InsertByte-CrossOver-
+#115	REDUCE cov: 27 ft: 27 corp: 1/22b lim: 72 exec/s: 0 rss: 46Mb L: 22/22 MS: 1 EraseBytes-
+[... 11 lines omitted ...]
+#8388608	pulse  cov: 31 ft: 31 corp: 3/18b lim: 4096 exec/s: 932067 rss: 556Mb
+#16777216	pulse  cov: 31 ft: 31 corp: 3/18b lim: 4096 exec/s: 798915 rss: 561Mb
+#33554432	pulse  cov: 31 ft: 31 corp: 3/18b lim: 4096 exec/s: 818400 rss: 569Mb
+#67108864	pulse  cov: 31 ft: 31 corp: 3/18b lim: 4096 exec/s: 818400 rss: 579Mb
+#134217728	pulse  cov: 31 ft: 31 corp: 3/18b lim: 4096 exec/s: 833650 rss: 581Mb
+#268435456	pulse  cov: 31 ft: 31 corp: 3/18b lim: 4096 exec/s: 820903 rss: 584Mb
+#536870912	pulse  cov: 31 ft: 31 corp: 3/18b lim: 4096 exec/s: 822160 rss: 586Mb
+#1073741824	pulse  cov: 31 ft: 31 corp: 3/18b lim: 4096 exec/s: 817155 rss: 586Mb
+#2147483648	pulse  cov: 31 ft: 31 corp: 3/18b lim: 4096 exec/s: 815293 rss: 586Mb
+#2940098898	DONE   cov: 31 ft: 31 corp: 3/18b lim: 4096 exec/s: 816467 rss: 586Mb
+###### Recommended dictionary. ######
+"\376\377\377\377\377\377\377\377" # Uses: 125630171
+"\000\000\000\000\000\000\000\000" # Uses: 125639398
+###### End of recommended dictionary. ######
+Done 2940098898 runs in 3601 second(s)
+stat::number_of_executed_units: 2940098898
+stat::average_exec_per_sec:     816467
+stat::new_units_added:          14
+stat::slowest_unit_time_sec:    0
+stat::peak_rss_mb:              586

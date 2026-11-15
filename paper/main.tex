@@ -64,6 +64,10 @@
 
 % ---------- Evidence macros generated from data/ by scripts/make_evidence.py ----------
 \input{data/gen/evidence}
+% Claim-ledger totals; scripts/make_evidence.py asserts them against the rows of the ledger table.
+\newcommand{\GatesTotal}{thirty-three}
+\newcommand{\GatesPass}{twenty-three}
+\newcommand{\GatesFail}{ten}
 \newcommand{\Zmod}{\mathbb{Z}_{2^{32}}}
 \newcommand{\mask}{\mathsf{M}}
 \newcommand{\Hash}{\mathsf{H}}
@@ -88,10 +92,10 @@
 
 \begin{abstract}
 \noindent
-Wireless sensor networks that report aggregates face two threats that secure-aggregation designs rarely address together: an archive adversary who records traffic for a future quantum computer, and a physical adversary who interrupts or rolls back a node between epochs. We present \gn{}, a Rust reference implementation that composes a certificate-authenticated ML-KEM-512/ML-DSA join with a single-use ephemeral key erased before confirmation, Ascon-AEAD128 frames with a non-mutating replay window, pairwise-masked aggregation over $\mathbb{Z}_{2^{32}}$ with Shamir recovery, a chained Merkle accumulator, and a hardware-authenticated journal with atomic slots and monotonic floors. The design is analysed at two layers. Three Tamarin theories prove \evTamarinLemmas{} lemmas on authentication, key secrecy, downgrade, replay, revocation ordering and post-compromise rekeying; a TLA\textsuperscript{+} model of the epoch, replay, rekey, persistence and update machines is checked exhaustively by TLC on three finite profiles of up to \evTlcRThreeDistinct{} distinct states and symbolically by Apalache to length \evApalacheLength{}. A mutation analysis rejects \evMutantsKilled{} of \evMutantsTotal{} seeded faults; the survivor exposes an unobservable boot epoch, which a strengthened model closes. On a host reference all \evTestsTotal{} tests pass, the aggregate is exact up to 64 members and under ten dropouts, a join costs \num{17351} bytes (\SI{90}{\percent} ML-DSA material) and \SI{\evJoinMs}{\milli\second}, and a protected reading costs \num{77} bytes. Every quantity carries one of six evidence classes. Six of twenty-eight claim gates fail and are reported with named blockers: mutation adequacy, model-to-code refinement, fuzzing, Cortex-M cycles, energy and side channels, and independent audit. No host or model result is relabelled as hardware evidence.
+Wireless sensor networks that report aggregates face an archive adversary who records traffic for a future quantum computer and a physical adversary who interrupts or rolls back a node. We present \gn{}, a Rust reference implementation composing an ML-KEM-512/ML-DSA join whose ephemeral key is erased before confirmation, Ascon-AEAD128 frames with a non-mutating replay precheck, pairwise-masked aggregation with Shamir recovery, a chained Merkle accumulator, and an authenticated journal with atomic slots and monotonic floors. Three Tamarin theories prove \evTamarinLemmas{} lemmas on authentication, key secrecy, suite enforcement, key erasure and revocation ordering; a TLA\textsuperscript{+} model of the epoch, replay, rekey, persistence and update machines is checked exhaustively by TLC on three finite profiles. Mutation analysis rejects \evMutantsKilled{} of \evMutantsTotal{} seeded model faults; the survivor exposes an unobservable boot epoch. A fuzz campaign of \evFuzzCpuHours{} processor-hours over five parsing surfaces finds no library crash after two defective harnesses were repaired. On a host, all \evTestsTotal{} tests pass, the aggregate is exact up to 64 members and with ten of 32 dropped, and a join costs \num{17351} bytes (\SI{90}{\percent} ML-DSA material; \evJoinPqFactor{} times a classical join of the same structure) and \SI{\evJoinMs}{\milli\second}. Of \GatesTotal{} evidence-classed claim gates, \GatesFail{} fail with named blockers. Five were found by auditing the design against the code: pairwise mask seeds are assumed, seeds are reused across epochs, shares are unverifiable, no privacy definition is proved, and the embedded core cannot hold a join. The article therefore claims aggregation correctness, not input privacy, and it presents no hardware evidence.
 \end{abstract}
 
-\noindent\textbf{Keywords:} Post-quantum cryptography, Secure aggregation, Wireless sensor networks, Formal verification, Tamarin prover, TLA\textsuperscript{+}, Crash consistency, Evidence-classed verification
+\noindent\textbf{Keywords:} Post-quantum cryptography, Secure aggregation, Wireless sensor networks, Formal verification, Model checking, Fuzzing, Crash consistency
 
 \input{sections/01-introduction}
 \input{sections/02-related-work}
@@ -105,4 +109,8 @@ Wireless sensor networks that report aggregates face two threats that secure-agg
 \input{sections/10-declarations}
 
 \printbibliography
+
+\input{sections/A-appendix}
+
+
 \end{document}

@@ -1,0 +1,369 @@
+{
+ "versions": {
+  "implementation_commit": "6efa49651fa965b4e6a1649291cb7df49f2ad672",
+  "harness_patch_sha256": "7d4c21f0f96eb4917b58745adc8310efb491de9b45f48cb3c5f2e3b6482d18f6",
+  "rustc": "rustc 1.102.0-nightly (5f4effd57 2026-11-13)",
+  "cargo": "cargo 1.102.0-nightly (ede6cefea 2026-11-11)",
+  "cargo_fuzz": "cargo-fuzz 0.13.2",
+  "host_triple": "aarch64-apple-darwin",
+  "seconds_per_job": "3600",
+  "jobs_per_target": "2",
+  "sanitizer": "address; debug_assertions: on",
+  "started_utc": "2026-11-15T15:22:47Z",
+  "dep_ml-kem": "0.3.2",
+  "dep_ml-dsa": "0.1.1",
+  "dep_ascon-aead": "0.6.0",
+  "dep_libfuzzer-sys": "0.4.13",
+  "finished_utc": "2026-11-15T16:23:17Z"
+ },
+ "targets": {
+  "fuzz_frame_open": {
+   "seed_inputs": 6,
+   "jobs": [
+    {
+     "log": "fuzz-0.log",
+     "executions": 89086370,
+     "seconds": 3601,
+     "exec_per_s": 24739,
+     "new_units": 90,
+     "peak_rss_mb": 182,
+     "slowest_unit_s": 0,
+     "cov_inited": 114,
+     "cov_final": 140,
+     "ft_final": 217,
+     "corpus_final": 30,
+     "last_cov_gain_exec": 11802,
+     "crash_markers": 0
+    },
+    {
+     "log": "fuzz-1.log",
+     "executions": 88922559,
+     "seconds": 3601,
+     "exec_per_s": 24693,
+     "new_units": 65,
+     "peak_rss_mb": 192,
+     "slowest_unit_s": 0,
+     "cov_inited": 130,
+     "cov_final": 140,
+     "ft_final": 217,
+     "corpus_final": 30,
+     "last_cov_gain_exec": 25679,
+     "crash_markers": 0
+    }
+   ],
+   "job_exit_codes": [
+    0,
+    0
+   ],
+   "driver_exit_code": 0,
+   "executions": 178008929,
+   "cpu_seconds": 7202,
+   "exec_per_s": 49432,
+   "edges": 140,
+   "features": 217,
+   "corpus_inputs": 75,
+   "corpus_bytes": 10608,
+   "corpus_sha256": "f9ed9dc76bacaf63680a479d28afcd367942a934e327c401e1efe607330afeed",
+   "artifacts": [],
+   "crash_markers": 0,
+   "plateau_fraction": 0.9997112206363742,
+   "peak_rss_mb": 192,
+   "slowest_unit_s": 0,
+   "coverage": {
+    "files": {
+     "backend/src/crypto.rs": {
+      "lines_covered": 20,
+      "lines": 76,
+      "functions_covered": 2,
+      "functions": 10
+     },
+     "backend/src/frame.rs": {
+      "lines_covered": 42,
+      "lines": 200,
+      "functions_covered": 3,
+      "functions": 11
+     }
+    },
+    "library_functions_reached": 5,
+    "regions_in_reached_functions": 75,
+    "regions_hit_in_reached_functions": 74
+   }
+  },
+  "fuzz_join_decode": {
+   "seed_inputs": 7,
+   "jobs": [
+    {
+     "log": "fuzz-0.log",
+     "executions": 85330643,
+     "seconds": 3601,
+     "exec_per_s": 23696,
+     "new_units": 615,
+     "peak_rss_mb": 398,
+     "slowest_unit_s": 0,
+     "cov_inited": 145,
+     "cov_final": 280,
+     "ft_final": 353,
+     "corpus_final": 93,
+     "last_cov_gain_exec": 44351734,
+     "crash_markers": 0
+    },
+    {
+     "log": "fuzz-1.log",
+     "executions": 85136531,
+     "seconds": 3601,
+     "exec_per_s": 23642,
+     "new_units": 590,
+     "peak_rss_mb": 395,
+     "slowest_unit_s": 0,
+     "cov_inited": 145,
+     "cov_final": 280,
+     "ft_final": 353,
+     "corpus_final": 90,
+     "last_cov_gain_exec": 44241523,
+     "crash_markers": 0
+    }
+   ],
+   "job_exit_codes": [
+    0,
+    0
+   ],
+   "driver_exit_code": 0,
+   "executions": 170467174,
+   "cpu_seconds": 7202,
+   "exec_per_s": 47338,
+   "edges": 280,
+   "features": 353,
+   "corpus_inputs": 448,
+   "corpus_bytes": 1374041,
+   "corpus_sha256": "be9447ab61b931e951c784fa268381caf471a715728989057aa06c88966a10da",
+   "artifacts": [],
+   "crash_markers": 0,
+   "plateau_fraction": 0.4802367304322317,
+   "peak_rss_mb": 398,
+   "slowest_unit_s": 0,
+   "coverage": {
+    "files": {
+     "backend/src/config.rs": {
+      "lines_covered": 41,
+      "lines": 71,
+      "functions_covered": 2,
+      "functions": 5
+     },
+     "backend/src/join.rs": {
+      "lines_covered": 100,
+      "lines": 337,
+      "functions_covered": 14,
+      "functions": 38
+     }
+    },
+    "library_functions_reached": 16,
+    "regions_in_reached_functions": 191,
+    "regions_hit_in_reached_functions": 185
+   }
+  },
+  "fuzz_fragment_reassembly": {
+   "seed_inputs": 3,
+   "jobs": [
+    {
+     "log": "fuzz-0.log",
+     "executions": 76886688,
+     "seconds": 3601,
+     "exec_per_s": 21351,
+     "new_units": 1017,
+     "peak_rss_mb": 277,
+     "slowest_unit_s": 0,
+     "cov_inited": 142,
+     "cov_final": 211,
+     "ft_final": 601,
+     "corpus_final": 123,
+     "last_cov_gain_exec": 3435226,
+     "crash_markers": 0
+    },
+    {
+     "log": "fuzz-1.log",
+     "executions": 74831349,
+     "seconds": 3601,
+     "exec_per_s": 20780,
+     "new_units": 1178,
+     "peak_rss_mb": 329,
+     "slowest_unit_s": 0,
+     "cov_inited": 142,
+     "cov_final": 211,
+     "ft_final": 601,
+     "corpus_final": 124,
+     "last_cov_gain_exec": 3322613,
+     "crash_markers": 0
+    }
+   ],
+   "job_exit_codes": [
+    0,
+    0
+   ],
+   "driver_exit_code": 0,
+   "executions": 151718037,
+   "cpu_seconds": 7202,
+   "exec_per_s": 42131,
+   "edges": 211,
+   "features": 601,
+   "corpus_inputs": 849,
+   "corpus_bytes": 1484109,
+   "corpus_sha256": "77436ad26dd795dcad10599453c8b47009189da0b608b50283cf71d33d145faf",
+   "artifacts": [],
+   "crash_markers": 0,
+   "plateau_fraction": 0.95532092629611,
+   "peak_rss_mb": 329,
+   "slowest_unit_s": 0,
+   "coverage": {
+    "files": {
+     "backend/src/crypto.rs": {
+      "lines_covered": 6,
+      "lines": 76,
+      "functions_covered": 1,
+      "functions": 10
+     },
+     "backend/src/fragment.rs": {
+      "lines_covered": 38,
+      "lines": 55,
+      "functions_covered": 3,
+      "functions": 5
+     }
+    },
+    "library_functions_reached": 4,
+    "regions_in_reached_functions": 47,
+    "regions_hit_in_reached_functions": 45
+   }
+  },
+  "fuzz_journal_recover": {
+   "seed_inputs": 3,
+   "jobs": [
+    {
+     "log": "fuzz-0.log",
+     "executions": 17486142,
+     "seconds": 3601,
+     "exec_per_s": 4855,
+     "new_units": 191,
+     "peak_rss_mb": 458,
+     "slowest_unit_s": 0,
+     "cov_inited": 81,
+     "cov_final": 98,
+     "ft_final": 232,
+     "corpus_final": 28,
+     "last_cov_gain_exec": 137629,
+     "crash_markers": 0
+    },
+    {
+     "log": "fuzz-1.log",
+     "executions": 17473194,
+     "seconds": 3601,
+     "exec_per_s": 4852,
+     "new_units": 185,
+     "peak_rss_mb": 469,
+     "slowest_unit_s": 0,
+     "cov_inited": 81,
+     "cov_final": 98,
+     "ft_final": 232,
+     "corpus_final": 29,
+     "last_cov_gain_exec": 142472,
+     "crash_markers": 0
+    }
+   ],
+   "job_exit_codes": [
+    0,
+    0
+   ],
+   "driver_exit_code": 0,
+   "executions": 34959336,
+   "cpu_seconds": 7202,
+   "exec_per_s": 9707,
+   "edges": 98,
+   "features": 232,
+   "corpus_inputs": 109,
+   "corpus_bytes": 125146,
+   "corpus_sha256": "19a9515eb5641ef2d266c8db07b556ee9da349460fa767bb4b4b09309bbaae22",
+   "artifacts": [],
+   "crash_markers": 0,
+   "plateau_fraction": 0.9918462531807293,
+   "peak_rss_mb": 469,
+   "slowest_unit_s": 0,
+   "coverage": {
+    "files": {
+     "backend/src/persistence.rs": {
+      "lines_covered": 62,
+      "lines": 65,
+      "functions_covered": 4,
+      "functions": 4
+     }
+    },
+    "library_functions_reached": 4,
+    "regions_in_reached_functions": 80,
+    "regions_hit_in_reached_functions": 73
+   }
+  },
+  "fuzz_gateway_verify": {
+   "seed_inputs": 4,
+   "jobs": [
+    {
+     "log": "fuzz-0.log",
+     "executions": 2940098898,
+     "seconds": 3601,
+     "exec_per_s": 816467,
+     "new_units": 14,
+     "peak_rss_mb": 586,
+     "slowest_unit_s": 0,
+     "cov_inited": 27,
+     "cov_final": 31,
+     "ft_final": 31,
+     "corpus_final": 3,
+     "last_cov_gain_exec": 195,
+     "crash_markers": 0
+    },
+    {
+     "log": "fuzz-1.log",
+     "executions": 2952682710,
+     "seconds": 3601,
+     "exec_per_s": 819961,
+     "new_units": 16,
+     "peak_rss_mb": 587,
+     "slowest_unit_s": 0,
+     "cov_inited": 27,
+     "cov_final": 31,
+     "ft_final": 31,
+     "corpus_final": 3,
+     "last_cov_gain_exec": 148,
+     "crash_markers": 0
+    }
+   ],
+   "job_exit_codes": [
+    0,
+    0
+   ],
+   "driver_exit_code": 0,
+   "executions": 5892781608,
+   "cpu_seconds": 7202,
+   "exec_per_s": 1636428,
+   "edges": 31,
+   "features": 31,
+   "corpus_inputs": 26,
+   "corpus_bytes": 840,
+   "corpus_sha256": "b290d6f2f30fb9e9490f3f5a5ba85491be7c27316de3761a02f18767d725f94a",
+   "artifacts": [],
+   "crash_markers": 0,
+   "plateau_fraction": 0.9999999336757005,
+   "peak_rss_mb": 587,
+   "slowest_unit_s": 0,
+   "coverage": {
+    "files": {
+     "backend/src/protocol.rs": {
+      "lines_covered": 32,
+      "lines": 66,
+      "functions_covered": 2,
+      "functions": 3
+     }
+    },
+    "library_functions_reached": 2,
+    "regions_in_reached_functions": 43,
+    "regions_hit_in_reached_functions": 28
+   }
+  }
+ }
+}
