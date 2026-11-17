@@ -1,28 +1,31 @@
-% Epoch state machine and masked-aggregation data flow
+% Epoch state machine and double-masked aggregation data flow
 \begin{tikzpicture}[font=\footnotesize, >={Latex[length=2mm]},
-  st/.style={draw, rounded corners=3pt, fill=blue!6, minimum width=2.0cm, minimum height=0.7cm, align=center},
-  fail/.style={draw, rounded corners=3pt, fill=red!10, minimum width=2.0cm, minimum height=0.7cm, align=center},
+  st/.style={draw, rounded corners=3pt, fill=blue!6, minimum width=1.75cm, minimum height=0.7cm, align=center},
+  fail/.style={draw, rounded corners=3pt, fill=red!10, minimum width=1.75cm, minimum height=0.7cm, align=center},
   dat/.style={draw, fill=green!8, rounded corners=2pt, align=center, inner sep=3pt, font=\scriptsize},
   lbl/.style={font=\scriptsize, align=center}]
   % state machine row
   \node[st] (idle) {Idle};
-  \node[st, right=1.9cm of idle] (coll) {Collecting};
-  \node[st, right=1.9cm of coll] (ros) {Roster\\Committed};
-  \node[st, right=1.9cm of ros] (unm) {Unmasking};
-  \node[st, right=1.9cm of unm] (fin) {Finalized};
-  \node[fail, below=1.1cm of ros] (failed) {Failed};
-  \draw[->] (idle) -- node[lbl, above] {advertise$(E)$,\\$E>E_{\text{last}}$} (coll);
+  \node[st, right=1.55cm of idle] (deal) {Advertised};
+  \node[st, right=1.55cm of deal] (coll) {Collecting};
+  \node[st, right=1.55cm of coll] (ros) {Roster\\Committed};
+  \node[st, right=1.55cm of ros] (unm) {Unmasking};
+  \node[st, right=1.55cm of unm] (fin) {Finalized};
+  \node[fail, below=1.1cm of coll] (failed) {Failed};
+  \draw[->] (idle) -- node[lbl, above] {advertise $E$,\\$E>E_{\text{last}}$} (deal);
+  \draw[->] (deal) -- node[lbl, above] {close deals,\\$|\mathcal{P}|\ge t$} (coll);
   \draw[->] (coll) -- node[lbl, above] {freeze roster,\\$|\mathcal{S}|\ge t$, sign} (ros);
-  \draw[->] (ros) -- node[lbl, above] {all $|\mathcal{S}|\,|\mathcal{D}|$\\edges present} (unm);
-  \draw[->] (unm) -- node[lbl, above] {attest,\\$\mathrm{Sig}_{G}$} (fin);
-  \draw[->] (coll.south) |- node[lbl, pos=0.75, above] {$|\mathcal{S}|<t$: fail closed} (failed.west);
-  \draw[->] (ros) -- node[lbl, right] {roster\\mismatch} (failed);
-  \draw[->] (fin.north) to[bend right=22] node[lbl, above] {next epoch} (idle.north);
-  \draw[->] (failed.east) -- ++(1.1,0) |- node[lbl, pos=0.25, right] {journal\\\code{EpochFailed}} ($(fin.south)+(0,-0.45)$) -| (idle.south);
+  \draw[->] (ros) -- node[lbl, above] {first verified\\release} (unm);
+  \draw[->] (unm) -- node[lbl, above] {$t$ shares per\\secret; attest} (fin);
+  \draw[->] (deal.south) |- node[lbl, pos=0.78, above] {$|\mathcal{P}|<t$} (failed.west);
+  \draw[->] (coll) -- node[lbl, right] {$|\mathcal{S}|<t$} (failed);
+  \draw[->] (unm.south) |- node[lbl, pos=0.78, above] {commitment mismatch} (failed.east);
+  \draw[->] (fin.north) -- ++(0,1.05) -| node[lbl, pos=0.25, above] {next epoch} (idle.north);
   % data flow row
-  \node[dat, below=2.4cm of idle.south west, anchor=north west, text width=3.05cm, xshift=-2mm] (mask) {\textbf{Sensor $i$ (R1)}\\$\mathbf{y}_i=\mathbf{x}_i+\sum_{j<i}\mask_{ij}-\sum_{j>i}\mask_{ij}+\mask_{ii}$\\$c_i=\Hash(\text{``commit''}\|E\|i\|\mathbf{y}_i)$\\sealed in one Ascon frame};
-  \node[dat, right=0.45cm of mask, text width=3.0cm] (shares) {\textbf{Recovery shares (R2/R3)}\\Shamir$(t,n)$ over $\mathrm{GF}(2^8)$:\\self seed $s_{ii}$ of every survivor;\\pairwise seed $s_{ij}$ for every\\survivor--dropout edge};
-  \node[dat, right=0.45cm of shares, text width=3.0cm] (unmask) {\textbf{Gateway unmask}\\$\mathbf{a}=\sum_{i\in\mathcal{S}}\mathbf{y}_i-\sum_{i\in\mathcal{S}}\mask_{ii}$\\$\mp\sum_{(i,j)\in\mathcal{S}\times\mathcal{D}}\mask_{ij}$\\commitment check per $\mathbf{y}_i$};
-  \node[dat, right=0.45cm of unmask, text width=3.7cm] (acc) {\textbf{Accumulator}\\leaves $\Hash(\text{``leaf''}\|E\|i\|c_i)$, root $\rho_E$,\\chain $\chi_E=\Hash(\text{``chain''}\|\chi_{E-1}\|E\|\rho_E\|b_E)$};
-  \draw[->] (mask) -- (shares); \draw[->] (shares) -- (unmask); \draw[->] (unmask) -- (acc);
+  \node[dat, below=2.5cm of idle.south west, anchor=north west, text width=3.25cm, xshift=-2mm] (dealb) {\textbf{R1 deal (sensor $i$)}\\fresh $b_i$, $a_i$; Shamir$(t,n)$ over $\mathrm{GF}(2^8)$;\\shares sealed under keys from $r_{ij}$;\\commitments; hints $k_{ij}\oplus\mathrm{pad}(a_i)$};
+  \node[dat, right=0.35cm of dealb, text width=3.2cm] (mask) {\textbf{R2 mask (sensor $i$)}\\$\mathbf{y}_i=\mathbf{x}_i+\sum_{j<i}\mask(k_{ij})$\\$-\sum_{j>i}\mask(k_{ij})+\mask(b_i)$\\one Ascon frame, once per epoch};
+  \node[dat, right=0.35cm of mask, text width=3.2cm] (echo) {\textbf{R3 echo, R4 release}\\echo roster under pairwise keys;\\with $t$ echoes release share of\\$b_v$ ($v\in\mathcal{S}$), of $a_u$ ($u\in\mathcal{D}$)};
+  \node[dat, right=0.35cm of echo, text width=3.2cm] (unmask) {\textbf{Aggregator unmask}\\verify shares, reconstruct,\\check secret commitments;\\$\mathbf{a}=\sum_{\mathcal{S}}\mathbf{y}_i-\sum_{\mathcal{S}}\mask(b_i)\mp\sum\mask(k_{ij})$};
+  \node[dat, right=0.35cm of unmask, text width=2.7cm] (acc) {\textbf{Accumulator}\\leaves $\Hash(\text{``leaf''}\|E\|i\|c_i)$,\\root $\rho_E$, chain $\chi_E$};
+  \draw[->] (dealb) -- (mask); \draw[->] (mask) -- (echo); \draw[->] (echo) -- (unmask); \draw[->] (unmask) -- (acc);
 \end{tikzpicture}

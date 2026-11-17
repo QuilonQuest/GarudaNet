@@ -1,0 +1,33 @@
+INFO: Running with entropic power schedule (0xFF, 100).
+INFO: Seed: 1824621205
+INFO: Loaded 1 modules   (131826 inline 8-bit counters): 131826 [0x103542570, 0x103562862), 
+INFO: Loaded 1 PC tables (131826 PCs): 131826 [0x103562868,0x103765788), 
+INFO:        9 files found in <work>/corpus/fuzz_secagg_decode
+INFO: seed corpus: files: 9 min: 20b max: 3970b total: 11363b rss: 50Mb
+#10	INITED cov: 1187 ft: 1500 corp: 9/11363b exec/s: 0 rss: 53Mb
+#11	NEW    cov: 1189 ft: 1526 corp: 10/11391b lim: 3970 exec/s: 0 rss: 53Mb L: 28/3970 MS: 1 CrossOver-
+#12	NEW    cov: 1189 ft: 1547 corp: 11/11604b lim: 3970 exec/s: 0 rss: 53Mb L: 213/3970 MS: 1 InsertRepeatedBytes-
+#14	NEW    cov: 1190 ft: 1554 corp: 12/14873b lim: 3970 exec/s: 0 rss: 53Mb L: 3269/3970 MS: 2 ChangeASCIIInt-InsertByte-
+#29	NEW    cov: 1191 ft: 1555 corp: 13/18Kb lim: 3970 exec/s: 0 rss: 53Mb L: 3575/3970 MS: 5 CopyPart-ChangeBinInt-ChangeASCIIInt-ChangeBit-CrossOver-
+#36	REDUCE cov: 1191 ft: 1555 corp: 13/17Kb lim: 3970 exec/s: 0 rss: 53Mb L: 3522/3970 MS: 2 CopyPart-EraseBytes-
+[... 2217 lines omitted ...]
+"\002\000\000\000\000\000\000\000" # Uses: 37374
+"\001\000\000\000\000\000\0003" # Uses: 37387
+"\377\377\377\377\377\377\245\222" # Uses: 37104
+"\302\303\303\303\303\303\303\003" # Uses: 37332
+"\376\377\377\377\377\377\377\377" # Uses: 37215
+"\001\000\000\000\000\000\000\015" # Uses: 37111
+"\000\000\000\000\000\000\000-" # Uses: 36163
+"\017\000\000\000\000\000\000\000" # Uses: 36130
+"\001\000\000\000\000\000\003\370" # Uses: 36072
+"\371\377\377\377\377\377\377\177" # Uses: 36116
+"\000\000\000\000\000\000\000@" # Uses: 35357
+"@\377\377\377\377\377\377\377" # Uses: 34985
+"\377\377\377\377\377\377\377\011" # Uses: 25220
+###### End of recommended dictionary. ######
+Done 25014864 runs in 3601 second(s)
+stat::number_of_executed_units: 25014864
+stat::average_exec_per_sec:     6946
+stat::new_units_added:          2049
+stat::slowest_unit_time_sec:    0
+stat::peak_rss_mb:              493

@@ -23,13 +23,13 @@
 \draw[arr, <->] (api) -- (ui);
 % ---- Evidence plane ----
 \node[ev, right=38mm of pa.north east, anchor=north west] (tests) {\textbf{\evTestsTotal{} workspace tests}\\unit, wire round-trip, negative, integration};
-\node[ev, below=of tests] (bench) {\textbf{Benchmark and probe}\\10 security cases; scale to 64 members;\\dropout recovery; wire sizes; policy};
+\node[ev, below=of tests] (bench) {\textbf{Benchmark and probe}\\13 security cases; scale to 64 members;\\epochs with dropouts; wire sizes; policy};
 \node[fm, below=of bench] (tam) {\textbf{Tamarin: 3 theories, \evTamarinLemmas{} lemmas}\\join, adversarial policy, rekey; \symbolicproof{}};
-\node[fm, below=of tam] (tla) {\textbf{TLA\textsuperscript{+}: 15 invariants, 4 liveness}\\TLC exhaustive on 3 profiles;\\Apalache to length \evApalacheLength{}; \modelchecked{}};
-\node[fm, below=of tla] (mut) {\textbf{Mutation analysis}\\\evMutantsTotal{} seeded faults, \evMutantsKilled{} rejected};
-\node[ev, below=of mut] (fuzz) {\textbf{Fuzz campaign, 5 targets}\\no library crash; 2 harnesses repaired};
+\node[fm, below=of tam] (tla) {\textbf{TLA\textsuperscript{+}: lifecycle and release rules}\\TLC exhaustive on 3 and 6 profiles;\\Apalache to length \evApalacheLength{}; \modelchecked{}};
+\node[fm, below=of tla] (mut) {\textbf{Mutation analysis}\\\evMutantsTotal{}+6 seeded faults, \evMutantsKilled{}+6 rejected};
+\node[ev, below=of mut] (fuzz) {\textbf{Fuzz campaign, 7 targets}\\no crash, no violated property};
 \node[pend, below=of fuzz] (hw) {\textbf{pqm4 / power analyser / TVLA}\\\pendinghw{}; fields stay null};
-\node[ev, below=of hw, fill=orange!25] (ledger) {\textbf{Claim ledger}: 33 gates\\one evidence class per quantity;\\failures name their blockers};
+\node[ev, below=of hw, fill=orange!25] (ledger) {\textbf{Claim ledger}: 36 gates\\one evidence class per quantity;\\failures name their blockers};
 \foreach \a/\b in {tests/bench, bench/tam, tam/tla, tla/mut, mut/fuzz, fuzz/hw, hw/ledger} {\draw[arr] (\a) -- (\b);}
 \begin{scope}[on background layer]
   \node[fill=blue!3, draw=black!30, rounded corners=3pt, fit=(pa)(sensor)(gw)(api)(ui), inner sep=6pt, label={[font=\scriptsize\bfseries]above:Protocol plane (EPIC-PQ-WSN-2026-DD01)}] {};

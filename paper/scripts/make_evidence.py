@@ -36,9 +36,14 @@ def stats(samples, scale):
 tests = open(os.path.join(DATA, "test-summary.txt")).read()
 passed = [int(x) for x in re.findall(r"test result: ok\. (\d+) passed; 0 failed", tests)]
 assert "TEST_EXIT=0" in tests and "FAILED" not in tests
-total_tests = sum(passed); backend_tests, core_tests = max(passed), sorted(passed)[-2]
-assert (total_tests, backend_tests, core_tests) == (61, 51, 10), (total_tests, backend_tests, core_tests)
-m("TestsTotal", total_tests); m("TestsBackend", backend_tests); m("TestsCore", core_tests)
+total_tests = sum(passed)
+nonzero = [x for x in passed if x]
+# cargo prints the backend library first, then its integration suite, then the core
+assert nonzero == [94, 11, 15] and total_tests == 120, passed
+backend_tests, interop_tests, core_tests = nonzero
+no_pqc = int(re.search(r"NO_PQC_PASSED=(\d+)", tests).group(1)); assert no_pqc == 62
+m("TestsTotal", total_tests); m("TestsBackend", backend_tests); m("TestsInterop", interop_tests); m("TestsCore", core_tests)
+m("TestsNoPqc", no_pqc)
 
 # ------------------------------------------------------------------ probe
 runs = [json.load(open(p)) for p in sorted(glob.glob(os.path.join(DATA, "probe", "run-*.json")))]
@@ -49,7 +54,16 @@ expect_sizes = {"m1": 5475, "m2": 9374, "m3": 2459, "m4": 43, "join_total": 1735
                 "mldsa65_pk": 1952, "mldsa65_sig": 3309, "cbor_d4": 30, "coap_d4": 39, "protected_d4": 52, "json_d4": 111}
 assert sizes == expect_sizes, sizes
 assert all(all(r["ephemeral_key_lifecycle"].values()) for r in runs)
-summary["sizes"] = sizes
+assert all(r["probe_version"] == 3 for r in runs)
+core = runs[0]["core"]; assert all(r["core"] == core for r in runs)
+assert all(core[k] for k in ("host_m1_fits", "host_m2_fits", "host_m3_fits", "host_m4_fits"))
+assert (core["max_join_request_bytes"], core["max_join_response_bytes"], core["max_join_confirmation_bytes"],
+        core["join_roster_ack_bytes"], core["max_join_fragments"], core["max_certificate_bytes"]) == (5475, 9374, 2459, 43, 147, 5276)
+core_static = core["join_object_buffer_bytes"] + core["sensor_join_state_bytes"] + core["max_join_confirmation_bytes"]
+assert core_static < 16 * 1024
+m("CoreJoinBufferBytes", num(core["join_object_buffer_bytes"])); m("CoreJoinStateBytes", num(core["sensor_join_state_bytes"]))
+m("CoreJoinStaticBytes", num(core_static))
+summary["sizes"] = sizes; summary["core"] = core
 # Computed (host-modelled) baselines: the measured message structure with published parameter sizes substituted.
 mldsa_bytes = sizes["mldsa44_pk"] + sizes["mldsa65_pk"] + 3 * sizes["mldsa65_sig"] + sizes["mldsa44_sig"]
 kem_bytes = sizes["kem_pk"] + sizes["kem_ct"]
@@ -78,6 +92,12 @@ LABELS = [("ml_kem_512_keygen", "ML-KEM-512 key generation", "KemKeygen"),
           ("ml_dsa_65_verify", "ML-DSA-65 verify", "DsaLargeVerify"),
           ("shamir_split_t22_n32", "Shamir split, $t=22$, $n=32$, one 32-byte seed", "ShamirSplit"),
           ("shamir_reconstruct_t22", "Shamir reconstruct, $t=22$, one seed", "ShamirRecon"),
+          ("shamir_reconstruct_verified_t22", "Verified reconstruct, $t=22$, one seed", "ShamirVerified"),
+          ("secagg_deal_n32_t22", "Share deal, one sensor, $n=32$, $t=22$", "Deal"),
+          ("secagg_receive_31_shares", "Open and check 31 share pairs, one sensor", "Receive"),
+          ("secagg_mask_n32_d4", "Mask one reading, $n=32$, $d=4$", "MaskOne"),
+          ("secagg_echo_n32", "Echo a roster to 31 survivors", "Echo"),
+          ("secagg_release_n32", "Verify 31 echoes and release", "Release"),
           ("ascon_protected_seal", "Ascon protected-object seal, 30-byte envelope", "AsconSeal"),
           ("full_join_m1_m4", "Complete join M1--M4, both parties", "Join")]
 rows, timing = [], {}
@@ -104,9 +124,9 @@ m("LatticeFloorOverSeal", num(timing["ml_kem_512_keygen"]["median"] / timing["as
 mask, rows, lines = {}, [], ["n edges median lo hi p95"]
 for n in sorted(runs[0]["mask_round_d4"], key=int):
     e = runs[0]["mask_round_d4"][n]; assert all(r["mask_round_d4"][n]["exact"] for r in runs)
-    s = stats(pooled(lambda r: r["mask_round_d4"][n]["ns"]), 1e3); s.update(edges=e["edges"], seed_bytes=e["seed_bytes"])
+    s = stats(pooled(lambda r: r["mask_round_d4"][n]["ns"]), 1e3); s.update(edges=e["edges"], seed_bytes=e["roots_per_sensor_bytes"])
     mask[int(n)] = s
-    rows.append(f"{n} & {num(e['edges'])} & {num(s['median'], 1)} & {num(s['ci_lo'], 1)}--{num(s['ci_hi'], 1)} & {num(s['p95'], 1)} & {num(e['seed_bytes'])} & yes \\\\")
+    rows.append(f"{n} & {num(e['edges'])} & {num(s['median'], 1)} & {num(s['ci_lo'], 1)}--{num(s['ci_hi'], 1)} & {num(s['p95'], 1)} & {num(e['roots_per_sensor_bytes'])} & yes \\\\")
     lines.append(f"{n} {e['edges']} {s['median']:.3f} {s['median'] - s['ci_lo']:.3f} {s['ci_hi'] - s['median']:.3f} {s['p95']:.3f}")
 open(os.path.join(GEN, "mask.dat"), "w").write("\n".join(lines) + "\n")
 m("MaskRows", "\n".join(rows))
@@ -118,47 +138,107 @@ summary["mask"] = {"per_n": mask, "loglog_exponent_n_ge_16": float(slope), "quad
 m("MaskExponent", num(slope, 2)); m("MaskCoef", num(coef, 3)); m("MaskCoefDevPercent", num(100 * dev, 0))
 m("MaskFiveUs", num(mask[5]["median"], 1)); m("MaskThirtyTwoUs", num(mask[32]["median"], 0)); m("MaskSixtyFourMs", num(mask[64]["median"] / 1e3, 2))
 m("MaskTimeRatio", num(mask[64]["median"] / mask[5]["median"], 0)); m("MaskEdgeRatio", num(mask[64]["edges"] / mask[5]["edges"], 0))
-assert mask[32]["seed_bytes"] == 15872 and mask[64]["seed_bytes"] == 64512 and mask[32]["edges"] == 496 and mask[64]["edges"] == 2016
+assert mask[32]["seed_bytes"] == 992 and mask[64]["seed_bytes"] == 2016 and mask[32]["edges"] == 496 and mask[64]["edges"] == 2016
 
-# transaction
+# pairwise mask-key establishment
+setup, rows = {}, []
+ADVERT, CONFIRM, CERT = 3229, 41, 4636
+for n_s in sorted(runs[0]["mask_key_setup"], key=int):
+    n = int(n_s); e = runs[0]["mask_key_setup"][n_s]
+    bundle = lambda i: 2430 + 770 * (n - i)                    # sender i < n
+    delivery = lambda i: 3200 + 34 * (n - i)                   # from sender i to any higher j
+    # the measured totals must equal the object-size model, in every process
+    for r in runs:
+        x = r["mask_key_setup"][n_s]
+        assert x["pairs"] == n * (n - 1) // 2 and x["adverts"] == ADVERT * n and x["confirm_bytes"] == CONFIRM
+        assert x["bundles"] == sum(bundle(i) for i in range(1, n)), n
+        assert x["deliveries"] == sum((n - i) * delivery(i) for i in range(1, n)), n
+        assert x["confirmations"] == CONFIRM * x["pairs"] and x["peer_certificate_bytes"] == CERT
+    sent = {i: ADVERT + (bundle(i) if i < n else 0) + CONFIRM * (i - 1) for i in range(1, n + 1)}
+    recv = {j: ADVERT * (n - 1) + sum(delivery(i) for i in range(1, j)) + CONFIRM * (n - j) for j in range(1, n + 1)}
+    assert sum(sent.values()) == e["adverts"] + e["bundles"] + e["confirmations"]
+    assert sum(recv.values()) == e["adverts"] * (n - 1) + e["deliveries"] + e["confirmations"]
+    s = stats(pooled(lambda r: r["mask_key_setup"][n_s]["ns"]), 1e6)
+    s.update(pairs=e["pairs"], mean_sent=sum(sent.values()) / n, max_sent=max(sent.values()),
+             mean_recv=sum(recv.values()) / n, max_recv=max(recv.values()),
+             # on the air: everything sensors send, each advertisement relayed once as a broadcast,
+             # and the unicast deliveries and confirmations
+             air_bytes=sum(sent.values()) + e["adverts"] + e["deliveries"] + e["confirmations"],
+             advert_share=ADVERT * (n - 1) / (sum(recv.values()) / n))
+    setup[n] = s
+    rows.append(f"{n} & {num(e['pairs'])} & {num(s['median'], 1)} & {num(s['mean_sent'])} & {num(s['max_sent'])} & {num(s['mean_recv'])} & {num(s['max_recv'])} \\\\")
+m("SetupRows", "\n".join(rows)); summary["mask_key_setup"] = setup
+s32 = setup[32]; assert s32["pairs"] == 496 and s32["max_sent"] == 3229 + 2430 + 770 * 31
+m("SetupMsThirtyTwo", num(s32["median"], 0)); m("SetupUpMeanThirtyTwo", num(s32["mean_sent"])); m("SetupDownMeanThirtyTwo", num(s32["mean_recv"]))
+m("SetupUpMaxThirtyTwo", num(s32["max_sent"])); m("SetupDownMaxThirtyTwo", num(s32["max_recv"]))
+m("SetupAdvertSharePercent", num(100 * s32["advert_share"], 0)); m("SetupCertBytesThirtyTwo", num(CERT * 31))
+m("SetupClusterMegabytes", num(s32["air_bytes"] / 1e6, 1)); m("SetupAirSeconds", num(s32["air_bytes"] * 8 / 250e3, 0))
+m("SetupPerEpochBytes", num((s32["mean_sent"] + s32["mean_recv"]) / 1024, 0))
+
+# per-epoch object sizes
+ep, rows = {}, []
+ROSTER_SIGNED = 26 + sizes["mldsa65_sig"]
+for n_s in sorted(runs[0]["epoch_sizes"], key=int):
+    n = int(n_s); e = runs[0]["epoch_sizes"][n_s]; assert all(r["epoch_sizes"][n_s] == e for r in runs)
+    assert e["deal"] == 77 + 66 * n + 114 * (n - 1) and e["delivery_each"] == 156 and e["echo_each"] == 20 and e["release"] == 45 + 35 * n and e["roster"] == 26
+    assert e["threshold"] == 2 * n // 3 + 1 and e["collusion_bound"] == 2 * e["threshold"] - n - 1
+    shares_in, echoes = (n - 1) * e["delivery_each"], (n - 1) * e["echo_each"]
+    e = dict(e, shares_in=shares_in, echoes=echoes, sent=e["deal"] + echoes + e["release"], received=shares_in + ROSTER_SIGNED + echoes)
+    ep[n] = e
+    rows.append(f"{n} & {e['threshold']} & {e['collusion_bound']} & {num(e['deal'])} & {num(shares_in)} & {num(echoes)} & {num(e['release'])} & {num(e['sent'])} & {num(e['received'])} \\\\")
+m("EpochRows", "\n".join(rows)); summary["epoch_sizes"] = ep
+e32 = ep[32]; FRAME = 77
+assert (e32["deal"], e32["shares_in"], e32["echoes"], e32["release"], e32["sent"], e32["threshold"], e32["collusion_bound"]) == (5723, 4836, 620, 1165, 7508, 22, 11)
+m("DealBytes", num(e32["deal"])); m("DeliveryBytes", num(e32["shares_in"])); m("EchoBytes", num(e32["echoes"])); m("ReleaseBytes", num(e32["release"]))
+m("EpochUpBytes", num(e32["sent"])); m("EpochDownBytes", num(e32["received"])); m("EpochUpEightBytes", num(ep[8]["sent"]))
+m("EpochUpRatio", num(e32["sent"] / FRAME, 0))
+m("EpochUpFragments", sum(-(-e32[k] // 64) for k in ("deal", "echoes", "release")))
+m("DealCommitPercent", num(100 * 64 * 32 / e32["deal"], 0)); m("DealSealedPercent", num(100 * 82 * 31 / e32["deal"], 0)); m("DealHintPercent", num(100 * 32 * 31 / e32["deal"], 0))
+air = 32 * (e32["sent"] + FRAME) + 32 * (e32["shares_in"] + e32["echoes"]) + ROSTER_SIGNED   # the signed roster is one broadcast
+m("EpochAirBytes", num(air)); m("EpochAirSeconds", num(air * 8 / 250e3, 1)); m("EpochAirPercent", num(100 * air * 8 / 250e3 / 300, 1))
+open(os.path.join(GEN, "epochcost.dat"), "w").write("object bytes\n" + "\n".join(f"{k} {v}" for k, v in [
+    ("reading", FRAME), ("release", e32["release"]), ("echoes-out", e32["echoes"]), ("deal", e32["deal"]),
+    ("roster", ROSTER_SIGNED), ("echoes-in", e32["echoes"]), ("shares-in", e32["shares_in"])]) + "\n")
+
+# transaction: joins, key establishment, three epochs, rekey
 txn, rows, lines = {}, [], ["n median lo hi p95"]
 for n in sorted(runs[0]["transaction"], key=int):
-    assert all(r["transaction"][n]["correct"] for r in runs) and runs[0]["transaction"][n]["frame_bytes_d2"] == 69
-    s = stats(pooled(lambda r: r["transaction"][n]["ns"]), 1e6); txn[int(n)] = s
-    rows.append(f"{n} & {num(s['median'], 2)} & {num(s['ci_lo'], 2)}--{num(s['ci_hi'], 2)} & {num(s['p95'], 2)} & yes \\\\")
+    e = runs[0]["transaction"][n]
+    assert all(r["transaction"][n]["correct"] for r in runs) and e["frame_bytes_d2"] == 69
+    assert e["pairwise_roots"] == int(n) * (int(n) - 1) // 2 and e["epochs"] == (1 if int(n) == 2 else 3)
+    s = stats(pooled(lambda r: r["transaction"][n]["ns"]), 1e6); s["runs"] = s["n"]; txn[int(n)] = s
+    rows.append(f"{n} & {s['n']} & {e['epochs']} & {num(s['median'], 1)} & {num(s['ci_lo'], 1)}--{num(s['ci_hi'], 1)} & {num(s['p95'], 1)} & yes \\\\")
     lines.append(f"{n} {s['median']:.4f} {s['median'] - s['ci_lo']:.4f} {s['ci_hi'] - s['median']:.4f} {s['p95']:.4f}")
 open(os.path.join(GEN, "txn.dat"), "w").write("\n".join(lines) + "\n")
 m("TxnRows", "\n".join(rows))
-xs = np.array(sorted(txn), dtype=float); ys = np.array([txn[int(x)]["median"] for x in xs])
-a, b = np.polyfit(xs, ys, 1); r2 = 1 - float(np.sum((ys - (a * xs + b)) ** 2) / np.sum((ys - ys.mean()) ** 2))
-summary["transaction"] = {"per_n": txn, "slope_ms_per_sensor": float(a), "intercept_ms": float(b), "r2": r2}
-m("TxnSlopeMs", num(a, 2)); m("TxnInterceptMs", num(b, 1)); m("TxnRsq", num(r2, 3)); m("TxnSixtyThreeMs", num(txn[63]["median"], 0))
-m("TxnFiveMs", num(txn[5]["median"], 1)); m("TxnTwoMs", num(txn[2]["median"], 1))
-m("TxnSlopePlot", f"{a:.4f}"); m("TxnInterceptPlot", f"{b:.4f}"); m("MaskCoefPlot", f"{coef:.5f}")
+xs = np.array([n for n in sorted(txn) if n >= 16], dtype=float); ys = np.array([txn[int(x)]["median"] for x in xs])
+texp, _ = np.polyfit(np.log(xs), np.log(ys), 1)
+summary["transaction"] = {"per_n": txn, "loglog_exponent_n_ge_16": float(texp)}
+m("TxnExponent", num(texp, 1)); m("TxnSixtyThreeMs", num(txn[63]["median"], 0)); m("TxnThirtyTwoMs", num(txn[32]["median"], 0))
+m("TxnFiveMs", num(txn[5]["median"], 1)); m("TxnTwoMs", num(txn[2]["median"], 1)); m("MaskCoefPlot", f"{coef:.5f}")
 
-# dropout recovery
-drop, rows, lines = {}, [], ["d seeds shares kbytes median lo hi"]
-for d in sorted(runs[0]["dropout_recovery_n32_t22_d4"], key=int):
-    e = runs[0]["dropout_recovery_n32_t22_d4"][d]; assert all(r["dropout_recovery_n32_t22_d4"][d]["exact"] for r in runs)
-    s = stats(pooled(lambda r: r["dropout_recovery_n32_t22_d4"][d]["ns"]), 1e6)
-    seeds = e["survivors"] + e["edges_recovered"]
-    s.update(survivors=e["survivors"], seeds=seeds, shares=e["shares"], share_bytes=e["share_bytes"]); drop[int(d)] = s
-    rows.append(f"{d} & {e['survivors']} & {num(seeds)} & {num(e['shares'])} & {num(e['share_bytes'])} & {num(s['median'], 2)} & {num(s['ci_lo'], 2)}--{num(s['ci_hi'], 2)} & yes \\\\")
-    lines.append(f"{d} {seeds} {e['shares']} {e['share_bytes'] / 1000:.3f} {s['median']:.4f} {s['median'] - s['ci_lo']:.4f} {s['ci_hi'] - s['median']:.4f}")
+# one aggregation epoch at n = 32, t = 22, with dropouts
+drop, rows, lines = {}, [], ["d verify vlo vhi finalize flo fhi"]
+for d in sorted(runs[0]["epoch_n32_t22_d4"], key=int):
+    e = runs[0]["epoch_n32_t22_d4"][d]; assert all(r["epoch_n32_t22_d4"][d]["exact"] for r in runs)
+    dd = int(d); surv = 32 - dd
+    assert (e["survivors"], e["secrets_reconstructed"], e["pair_seeds_derived"], e["shares"], e["release_bytes"]) == (surv, 32, surv * dd, surv * 32, surv * 1165), e
+    v = stats(pooled(lambda r: r["epoch_n32_t22_d4"][d]["verify_ns"]), 1e6); f = stats(pooled(lambda r: r["epoch_n32_t22_d4"][d]["finalize_ns"]), 1e6)
+    drop[dd] = {"verify": v, "finalize": f, "survivors": surv, "shares": e["shares"]}
+    rows.append(f"{d} & {surv} & 32 & {num(surv * dd)} & {num(e['shares'])} & {num(v['median'], 2)} & {num(f['median'], 2)} & {num(f['ci_lo'], 2)}--{num(f['ci_hi'], 2)} & yes \\\\")
+    lines.append(f"{d} {v['median']:.4f} {v['median'] - v['ci_lo']:.4f} {v['ci_hi'] - v['median']:.4f} {f['median']:.4f} {f['median'] - f['ci_lo']:.4f} {f['ci_hi'] - f['median']:.4f}")
 open(os.path.join(GEN, "dropout.dat"), "w").write("\n".join(lines) + "\n")
-m("DropRows", "\n".join(rows))
-sx = np.array([drop[d]["seeds"] for d in sorted(drop)], dtype=float); sy = np.array([drop[d]["median"] * 1e3 for d in sorted(drop)])
-ps, pi = np.polyfit(sx, sy, 1)
-summary["dropout"] = {"per_d": drop, "us_per_reconstructed_seed": float(ps), "intercept_us": float(pi)}
-assert drop[10]["shares"] == 5324 and drop[10]["share_bytes"] == 175692 and drop[10]["seeds"] == 242 and drop[0]["shares"] == 704
-m("DropZeroMs", num(drop[0]["median"], 2)); m("DropTenMs", num(drop[10]["median"], 2)); m("DropPerSeedUs", num(ps, 1))
-m("DropRatio", num(drop[10]["median"] / drop[0]["median"], 1))
-assert drop[0]["share_bytes"] == 23232; m("DropShareBytesZero", num(drop[0]["share_bytes"]))
-m("DropSlopePlot", f"{ps / 1e3:.6f}"); m("DropInterceptPlot", f"{pi / 1e3:.6f}")
+m("DropRows", "\n".join(rows)); summary["epoch_n32"] = drop
+assert drop[0]["shares"] == 1024 and drop[10]["shares"] == 704 and v["n"] == 90
+m("VerifyZeroMs", num(drop[0]["verify"]["median"], 2)); m("VerifyTenMs", num(drop[10]["verify"]["median"], 2))
+m("FinalizeZeroMs", num(drop[0]["finalize"]["median"], 2)); m("FinalizeTenMs", num(drop[10]["finalize"]["median"], 2))
+m("EpochAggregatorMaxMs", num(max(x["verify"]["median"] + x["finalize"]["median"] for x in drop.values()), 1))
 
 # ------------------------------------------------------------------ benchmark binary, ten process runs
 bench = json.load(open(os.path.join(DATA, "bench", "bench-runs.json"))); assert len(bench) == 10
-assert all(all(c["passed"] for c in r["security_cases"]) and len(r["security_cases"]) == 10 for r in bench)
+assert all(all(c["passed"] for c in r["security_cases"]) and len(r["security_cases"]) == 13 for r in bench)
+assert [c["id"] for c in bench[0]["security_cases"]][-3:] == ["forged_share", "roster_equivocation", "epoch_scoped_recovery"]
+assert all(r["scale"][2]["share_deal_bytes"] == 5723 and r["scale"][2]["collusion_bound"] == 11 for r in bench)
 assert all(all(s["aggregate_correct"] for s in r["scale"]) for r in bench)
 assert all(r["wire"] == {"json_bytes": 111, "canonical_cbor_bytes": 30, "coap_bytes": 39, "protected_object_bytes": 52, "reduction_bps": 7297} for r in bench)
 ap = bench[0]["adaptive_policy"]
@@ -298,17 +378,61 @@ falsified = {(r["theory"], k) for r in mut["tamarin"] for k, v in r["lemmas"].it
 assert len(falsified) == 9
 summary["mutation"]["universal_lemmas_falsified_by_a_mutant"] = len(falsified)
 
+# ---------------- aggregation release-rule model (TLC) ----------------
+SECAGG = [  # profile, n, t, c, rule switched off, expectation
+    ("safe_n3_t2_c0", 3, 2, 0, "none", None), ("safe_n4_t3_c0", 4, 3, 0, "none", None), ("safe_n4_t3_c1", 4, 3, 1, "none", None),
+    ("safe_n5_t4_c2", 5, 4, 2, "none", None), ("safe_n5_t3_c0", 5, 3, 0, "none", None), ("safe_n6_t4_c1", 6, 4, 1, "none", None),
+    ("reach_self_seed", 4, 3, 1, "none (reachability)", "NoSelfSeedRecovered"),
+    ("reach_recovery_seed", 4, 3, 0, "none (reachability)", "NoRecoverySeedRecovered"),
+    ("mutant_no_echo_quorum", 5, 3, 0, "echo quorum", "NoExposure"),
+    ("mutant_echo_twice", 3, 2, 0, "one echo per epoch", "NeverBoth"),
+    ("mutant_threshold_too_low", 4, 2, 0, "bound: $2t=n+c$", "NeverBoth"),
+    ("mutant_threshold_too_low_colluding", 3, 2, 1, "bound: $2t=n+c$", "NeverBoth"),
+    ("mutant_dropouts_release", 3, 2, 0, "survivors only", "NoExposure"),
+    ("mutant_participants_unchecked", 3, 2, 0, "participant-set check", "NoExposure")]
+SA = os.path.join(DATA, "tla", "secagg")
+model_sha = open(os.path.join(SA, "secagg-model-sha256.txt")).read().split()[0]; assert len(model_sha) == 64
+rows, secagg = [], {}
+for prof, n, t, c, rule, expect in SECAGG:
+    log = open(os.path.join(SA, f"secagg-{prof}.log")).read()
+    cfg = open(os.path.join(SA, f"GarudaNetSecAgg_{prof}.cfg")).read()
+    nodes_line = re.search(r"Nodes = \{([^}]*)\}", cfg).group(1); corrupt_line = re.search(r"Corrupt = \{([^}]*)\}", cfg).group(1)
+    assert f"T = {t}" in cfg and len(nodes_line.split(",")) == n and len([x for x in corrupt_line.split(",") if x.strip()]) == c, prof
+    assert len(open(os.path.join(SA, f"secagg-{prof}-config-sha256.txt")).read().split()[0]) == 64
+    assert (2 * t > n + c) == (not prof.startswith("mutant_threshold")), prof
+    g, d = map(int, re.findall(r"(\d+) states generated, (\d+) distinct states found", log)[-1])
+    tm = re.search(r"Finished in (?:(\d+)min )?(\d+)s", log); secs = int(tm.group(1) or 0) * 60 + int(tm.group(2))
+    if expect is None:
+        assert "Model checking completed. No error has been found." in log, prof
+        outcome = "no error"
+    else:
+        assert f"Invariant {expect} is violated" in log and "No error has been found" not in log, prof
+        outcome = f"\\emph{{{expect}}} violated"
+    secagg[prof] = {"generated": g, "distinct": d, "seconds": secs, "outcome": outcome}
+    rows.append(f"{prof.replace('_', ' ')} & {n} & {t} & {c} & {rule} & {outcome} & {num(g)} & {num(d)} \\\\")
+m("SecaggRows", "\n".join(rows)); summary["secagg_model"] = {"model_sha256": model_sha, "profiles": secagg}
+assert secagg["safe_n6_t4_c1"]["distinct"] == 12310031 and secagg["safe_n5_t3_c0"]["distinct"] == 1571550
+m("SecaggMaxDistinct", num(secagg["safe_n6_t4_c1"]["distinct"])); m("SecaggAttackDistinct", num(secagg["mutant_no_echo_quorum"]["distinct"]))
+
 # ---------------- fuzz campaign ----------------
 fz = json.load(open(os.path.join(DATA, "fuzz", "fuzz-summary.json")))
 FUZZ = [("fuzz_frame_open", "Frame open"), ("fuzz_join_decode", "Join and configuration decode"),
         ("fuzz_fragment_reassembly", "Fragment reassembly"), ("fuzz_journal_recover", "Journal recovery"),
-        ("fuzz_gateway_verify", "Gateway policy")]
-assert fz["versions"]["implementation_commit"].startswith("6efa496") and int(fz["versions"]["seconds_per_job"]) >= 3600
-rows, execs, cpu, plateau, regcov = [], 0, 0, [], []
+        ("fuzz_gateway_verify", "Gateway policy"), ("fuzz_secagg_decode", "Aggregation and mask-key decoders"),
+        ("fuzz_core_join", "Core join parsers and reassembly")]
+COMMIT = "c98a5e6"
+assert fz["versions"]["implementation_commit"].startswith(COMMIT) and int(fz["versions"]["seconds_per_job"]) >= 3600
+assert fz["versions"]["fuzz_lock_unchanged_by_build"] == "yes" and len(fz["targets"]) == len(FUZZ) == 7
+rows, execs, cpu, plateau, regcov, slow_units = [], 0, 0, [], [], []
 for key, label in FUZZ:
     t = fz["targets"][key]
-    # the gate: every job ran to its time budget and exited cleanly, nothing was written to the artifact directory
-    assert t["artifacts"] == [] and t["crash_markers"] == 0 and t["driver_exit_code"] == 0, key
+    # the gate: every job ran to its time budget and exited cleanly, and no crash, timeout, out-of-memory or
+    # leak artefact was written. A slow-unit report is admitted only if the input re-executes in under a second.
+    assert t["crash_markers"] == 0 and t["driver_exit_code"] == 0, key
+    assert all(a.lstrip("./").startswith("slow-unit-") for a in t["artifacts"]) and len(t["slow_units"]) == len(t["artifacts"]), key
+    for su in t["slow_units"]:
+        assert len(su["reexecution_ms"]) == 3 and all(x is not None and x < 1000 for x in su["reexecution_ms"]), su
+        slow_units.append((label, su))
     assert len(t["jobs"]) == int(fz["versions"]["jobs_per_target"]) and all(c == 0 for c in t["job_exit_codes"]), key
     assert all(j["seconds"] >= int(fz["versions"]["seconds_per_job"]) for j in t["jobs"]), key
     c = t["coverage"]; rc = 100 * c["regions_hit_in_reached_functions"] / c["regions_in_reached_functions"]
@@ -321,17 +445,32 @@ m("FuzzCpuHours", num(cpu / 3600, 0)); m("FuzzSecondsPerJob", int(fz["versions"]
 deep = execs - fz["targets"]["fuzz_gateway_verify"]["executions"]
 m("FuzzExecsDeepWords", f"{deep / 1e6:.0f} million"); m("FuzzExecsShallowWords", f"{(execs - deep) / 1e9:.1f} billion")
 m("FuzzPlateauMinPercent", num(100 * min(plateau), 0)); m("FuzzRegionCovMin", num(min(regcov), 0)); m("FuzzRegionCovMax", num(max(regcov), 0))
+WORDS_SMALL = {0: "none", 1: "one", 2: "two", 3: "three", 4: "four", 5: "five", 6: "six", 7: "all"}
+m("FuzzPlateauHighCount", WORDS_SMALL[sum(1 for x in plateau if x > 0.95)])
+# the text names the two targets whose coverage had not saturated
+assert sorted(FUZZ, key=lambda kl: fz["targets"][kl[0]]["plateau_fraction"])[0][0] == "fuzz_join_decode"
+assert fz["targets"]["fuzz_secagg_decode"]["plateau_fraction"] < 0.6 and fz["targets"]["fuzz_join_decode"]["plateau_fraction"] < 0.6
+assert os.path.exists(os.path.join(DATA, "fuzz", "corpus-additions.txt"))
+# the text describes exactly one slow-unit report, in the core target; fail if the evidence says otherwise
+assert len(slow_units) == 1 and slow_units[0][0] == "Core join parsers and reassembly", slow_units
+m("FuzzSlowUnitSeconds", slow_units[0][1]["reported_seconds"]); m("FuzzSlowUnitReexecMs", max(slow_units[0][1]["reexecution_ms"]))
+m("FuzzSlowUnitBytes", num(slow_units[0][1]["bytes"]))
 summary["fuzz"] = {"executions": execs, "cpu_seconds": cpu, "targets": {k: {x: fz["targets"][k][x] for x in ("executions", "edges", "corpus_inputs", "plateau_fraction")} for k, _ in FUZZ}}
 
 # ---------------- claim ledger totals ----------------
-WORDS = {33: "thirty-three", 23: "twenty-three", 10: "ten"}
+WORDS = {36: "thirty-six", 29: "twenty-nine", 7: "seven"}
 ledger = re.findall(r"^G(\d+) & .*? & (Pass|Fail)[^&]*& [^&]*\\\\$", open(os.path.join(HERE, "..", "sections", "07-results.tex")).read(), re.M)
-assert [int(g) for g, _ in ledger] == list(range(1, 34)), ledger
+assert [int(g) for g, _ in ledger] == list(range(1, 37)), ledger
 n_pass = sum(1 for _, st in ledger if st == "Pass"); n_fail = len(ledger) - n_pass
 main_tex = open(os.path.join(HERE, "..", "main.tex")).read()
 for macro, value in (("GatesTotal", len(ledger)), ("GatesPass", n_pass), ("GatesFail", n_fail)):
     assert f"\\newcommand{{\\{macro}}}{{{WORDS[value]}}}" in main_tex, (macro, value)
 summary["ledger"] = {"gates": len(ledger), "pass": n_pass, "fail": n_fail}
+# the implementation commit quoted in the text must be the one the evidence was taken at
+env = open(os.path.join(DATA, "environment.txt")).read()
+assert COMMIT in env and all(COMMIT in open(os.path.join(HERE, "..", "sections", f)).read() for f in ("05-implementation.tex",))
+for r in bench:
+    pass
 
 open(os.path.join(GEN, "evidence.tex"), "w").write("% Generated by scripts/make_evidence.py -- do not edit by hand.\n" + "\n".join(macros) + "\n")
 json.dump(summary, open(os.path.join(GEN, "evidence-summary.json"), "w"), indent=1, default=float)

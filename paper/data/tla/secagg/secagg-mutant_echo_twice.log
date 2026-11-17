@@ -1,0 +1,130 @@
+TLC2 Version 2.17 of 02 February 2022 (rev: 3c7caa5)
+Running breadth-first search Model-Checking with fp 127 and seed -7114205330208200539 with 12 workers on 12 cores with 5461MB heap and 64MB offheap memory [pid: 26712] (Mac OS X 27.3 aarch64, Homebrew 27.0.1.0.3 x86_64, MSBDiskFPSet, DiskStateQueue).
+Parsing file <checkout>/security/tla/GarudaNetSecAgg.tla
+Parsing file /private/var/folders/z1/jv6j4l290_n4w75vycftxchw0000gn/T/Naturals.tla
+Parsing file /private/var/folders/z1/jv6j4l290_n4w75vycftxchw0000gn/T/FiniteSets.tla
+Parsing file /private/var/folders/z1/jv6j4l290_n4w75vycftxchw0000gn/T/TLC.tla
+Parsing file /private/var/folders/z1/jv6j4l290_n4w75vycftxchw0000gn/T/Sequences.tla
+Semantic processing of module Naturals
+Semantic processing of module Sequences
+Semantic processing of module FiniteSets
+Semantic processing of module TLC
+Semantic processing of module GarudaNetSecAgg
+Starting... (2026-11-16 06:52:52)
+Computing initial states...
+Finished computing initial states: 1 distinct state generated at 2026-11-16 06:52:52.
+Error: Invariant NeverBoth is violated.
+Error: The behavior up to this point is:
+State 1: <Initial predicate>
+/\ masked = (n1 :> {} @@ n2 :> {} @@ n3 :> {})
+/\ echoed = (n1 :> {} @@ n2 :> {} @@ n3 :> {})
+/\ released = (n1 :> {} @@ n2 :> {} @@ n3 :> {})
+
+State 2: <Mask line 74, col 5 to line 78, col 37 of module GarudaNetSecAgg>
+/\ masked = (n1 :> {n1, n2, n3} @@ n2 :> {} @@ n3 :> {})
+/\ echoed = (n1 :> {} @@ n2 :> {} @@ n3 :> {})
+/\ released = (n1 :> {} @@ n2 :> {} @@ n3 :> {})
+
+State 3: <Echo line 84, col 5 to line 90, col 37 of module GarudaNetSecAgg>
+/\ masked = (n1 :> {n1, n2, n3} @@ n2 :> {} @@ n3 :> {})
+/\ echoed = (n1 :> {[p |-> {n1, n2, n3}, s |-> {n1, n2}]} @@ n2 :> {} @@ n3 :> {})
+/\ released = (n1 :> {} @@ n2 :> {} @@ n3 :> {})
+
+State 4: <Echo line 84, col 5 to line 90, col 37 of module GarudaNetSecAgg>
+/\ masked = (n1 :> {n1, n2, n3} @@ n2 :> {} @@ n3 :> {})
+/\ echoed = ( n1 :>
+      { [p |-> {n1, n2, n3}, s |-> {n1, n2}],
+        [p |-> {n1, n2, n3}, s |-> {n1, n2, n3}] } @@
+  n2 :> {} @@
+  n3 :> {} )
+/\ released = (n1 :> {} @@ n2 :> {} @@ n3 :> {})
+
+State 5: <Mask line 74, col 5 to line 78, col 37 of module GarudaNetSecAgg>
+/\ masked = (n1 :> {n1, n2, n3} @@ n2 :> {n1, n2, n3} @@ n3 :> {})
+/\ echoed = ( n1 :>
+      { [p |-> {n1, n2, n3}, s |-> {n1, n2}],
+        [p |-> {n1, n2, n3}, s |-> {n1, n2, n3}] } @@
+  n2 :> {} @@
+  n3 :> {} )
+/\ released = (n1 :> {} @@ n2 :> {} @@ n3 :> {})
+
+State 6: <Echo line 84, col 5 to line 90, col 37 of module GarudaNetSecAgg>
+/\ masked = (n1 :> {n1, n2, n3} @@ n2 :> {n1, n2, n3} @@ n3 :> {})
+/\ echoed = ( n1 :>
+      { [p |-> {n1, n2, n3}, s |-> {n1, n2}],
+        [p |-> {n1, n2, n3}, s |-> {n1, n2, n3}] } @@
+  n2 :> {[p |-> {n1, n2, n3}, s |-> {n1, n2}]} @@
+  n3 :> {} )
+/\ released = (n1 :> {} @@ n2 :> {} @@ n3 :> {})
+
+State 7: <Release line 102, col 5 to line 106, col 35 of module GarudaNetSecAgg>
+/\ masked = (n1 :> {n1, n2, n3} @@ n2 :> {n1, n2, n3} @@ n3 :> {})
+/\ echoed = ( n1 :>
+      { [p |-> {n1, n2, n3}, s |-> {n1, n2}],
+        [p |-> {n1, n2, n3}, s |-> {n1, n2, n3}] } @@
+  n2 :> {[p |-> {n1, n2, n3}, s |-> {n1, n2}]} @@
+  n3 :> {} )
+/\ released = (n1 :> {[p |-> {n1, n2, n3}, s |-> {n1, n2}]} @@ n2 :> {} @@ n3 :> {})
+
+State 8: <Echo line 84, col 5 to line 90, col 37 of module GarudaNetSecAgg>
+/\ masked = (n1 :> {n1, n2, n3} @@ n2 :> {n1, n2, n3} @@ n3 :> {})
+/\ echoed = ( n1 :>
+      { [p |-> {n1, n2, n3}, s |-> {n1, n2}],
+        [p |-> {n1, n2, n3}, s |-> {n1, n2, n3}] } @@
+  n2 :>
+      { [p |-> {n1, n2, n3}, s |-> {n1, n2}],
+        [p |-> {n1, n2, n3}, s |-> {n1, n2, n3}] } @@
+  n3 :> {} )
+/\ released = (n1 :> {[p |-> {n1, n2, n3}, s |-> {n1, n2}]} @@ n2 :> {} @@ n3 :> {})
+
+State 9: <Release line 102, col 5 to line 106, col 35 of module GarudaNetSecAgg>
+/\ masked = (n1 :> {n1, n2, n3} @@ n2 :> {n1, n2, n3} @@ n3 :> {})
+/\ echoed = ( n1 :>
+      { [p |-> {n1, n2, n3}, s |-> {n1, n2}],
+        [p |-> {n1, n2, n3}, s |-> {n1, n2, n3}] } @@
+  n2 :>
+      { [p |-> {n1, n2, n3}, s |-> {n1, n2}],
+        [p |-> {n1, n2, n3}, s |-> {n1, n2, n3}] } @@
+  n3 :> {} )
+/\ released = ( n1 :>
+      { [p |-> {n1, n2, n3}, s |-> {n1, n2}],
+        [p |-> {n1, n2, n3}, s |-> {n1, n2, n3}] } @@
+  n2 :> {} @@
+  n3 :> {} )
+
+State 10: <Release line 102, col 5 to line 106, col 35 of module GarudaNetSecAgg>
+/\ masked = (n1 :> {n1, n2, n3} @@ n2 :> {n1, n2, n3} @@ n3 :> {})
+/\ echoed = ( n1 :>
+      { [p |-> {n1, n2, n3}, s |-> {n1, n2}],
+        [p |-> {n1, n2, n3}, s |-> {n1, n2, n3}] } @@
+  n2 :>
+      { [p |-> {n1, n2, n3}, s |-> {n1, n2}],
+        [p |-> {n1, n2, n3}, s |-> {n1, n2, n3}] } @@
+  n3 :> {} )
+/\ released = ( n1 :>
+      { [p |-> {n1, n2, n3}, s |-> {n1, n2}],
+        [p |-> {n1, n2, n3}, s |-> {n1, n2, n3}] } @@
+  n2 :> {[p |-> {n1, n2, n3}, s |-> {n1, n2, n3}]} @@
+  n3 :> {} )
+
+State 11: <Release line 102, col 5 to line 106, col 35 of module GarudaNetSecAgg>
+/\ masked = (n1 :> {n1, n2, n3} @@ n2 :> {n1, n2, n3} @@ n3 :> {})
+/\ echoed = ( n1 :>
+      { [p |-> {n1, n2, n3}, s |-> {n1, n2}],
+        [p |-> {n1, n2, n3}, s |-> {n1, n2, n3}] } @@
+  n2 :>
+      { [p |-> {n1, n2, n3}, s |-> {n1, n2}],
+        [p |-> {n1, n2, n3}, s |-> {n1, n2, n3}] } @@
+  n3 :> {} )
+/\ released = ( n1 :>
+      { [p |-> {n1, n2, n3}, s |-> {n1, n2}],
+        [p |-> {n1, n2, n3}, s |-> {n1, n2, n3}] } @@
+  n2 :>
+      { [p |-> {n1, n2, n3}, s |-> {n1, n2}],
+        [p |-> {n1, n2, n3}, s |-> {n1, n2, n3}] } @@
+  n3 :> {} )
+
+3963 states generated, 996 distinct states found, 223 states left on queue.
+The depth of the complete state graph search is 12.
+The average outdegree of the complete state graph is 1 (minimum is 0, the maximum 8 and the 95th percentile is 4).
+Finished in 00s at (2026-11-16 06:52:52)

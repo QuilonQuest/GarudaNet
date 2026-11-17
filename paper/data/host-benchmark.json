@@ -1,8 +1,8 @@
 {
   "profile": "GARUDA-PQ-CRASH-SECAGG-1",
-  "generated_at_ms": 1794461080422,
+  "generated_at_ms": 1794872886039,
   "host_reference": true,
-  "crypto_transaction_ms": 20,
+  "crypto_transaction_ms": 23,
   "crypto_witnesses": 5,
   "security_cases": [
     {
@@ -54,44 +54,83 @@
       "id": "byzantine_shard",
       "passed": true,
       "evidence": "coordinate trimming removed one extreme shard"
+    },
+    {
+      "id": "forged_share",
+      "passed": true,
+      "evidence": "forged recovery share rejected, attributed, and survived"
+    },
+    {
+      "id": "roster_equivocation",
+      "passed": true,
+      "evidence": "no roster split yields two release quorums or both secrets"
+    },
+    {
+      "id": "epoch_scoped_recovery",
+      "passed": true,
+      "evidence": "returned dropout masked by seeds never released"
     }
   ],
   "scale": [
     {
       "members": 5,
       "pairwise_edges": 10,
-      "median_ns": 10833,
-      "p95_ns": 11541,
-      "worst_ns": 12667,
+      "median_ns": 10708,
+      "p95_ns": 11750,
+      "worst_ns": 16959,
       "aggregate_correct": true,
-      "estimated_pairwise_seed_bytes": 320
+      "estimated_pairwise_seed_bytes": 320,
+      "threshold": 4,
+      "collusion_bound": 2,
+      "share_deal_bytes": 863,
+      "share_delivery_bytes": 624,
+      "roster_echo_bytes": 80,
+      "unmask_release_bytes": 220
     },
     {
       "members": 16,
       "pairwise_edges": 120,
-      "median_ns": 81084,
-      "p95_ns": 96042,
-      "worst_ns": 107750,
+      "median_ns": 80500,
+      "p95_ns": 83917,
+      "worst_ns": 85458,
       "aggregate_correct": true,
-      "estimated_pairwise_seed_bytes": 3840
+      "estimated_pairwise_seed_bytes": 3840,
+      "threshold": 11,
+      "collusion_bound": 5,
+      "share_deal_bytes": 2843,
+      "share_delivery_bytes": 2340,
+      "roster_echo_bytes": 300,
+      "unmask_release_bytes": 605
     },
     {
       "members": 32,
       "pairwise_edges": 496,
-      "median_ns": 297083,
-      "p95_ns": 332583,
-      "worst_ns": 337375,
+      "median_ns": 410875,
+      "p95_ns": 424375,
+      "worst_ns": 428000,
       "aggregate_correct": true,
-      "estimated_pairwise_seed_bytes": 15872
+      "estimated_pairwise_seed_bytes": 15872,
+      "threshold": 22,
+      "collusion_bound": 11,
+      "share_deal_bytes": 5723,
+      "share_delivery_bytes": 4836,
+      "roster_echo_bytes": 620,
+      "unmask_release_bytes": 1165
     },
     {
       "members": 64,
       "pairwise_edges": 2016,
-      "median_ns": 1196000,
-      "p95_ns": 1462125,
-      "worst_ns": 1543542,
+      "median_ns": 1141083,
+      "p95_ns": 1155125,
+      "worst_ns": 1168167,
       "aggregate_correct": true,
-      "estimated_pairwise_seed_bytes": 64512
+      "estimated_pairwise_seed_bytes": 64512,
+      "threshold": 43,
+      "collusion_bound": 21,
+      "share_deal_bytes": 11483,
+      "share_delivery_bytes": 9828,
+      "roster_echo_bytes": 1260,
+      "unmask_release_bytes": 2285
     }
   ],
   "packet_loss": [
@@ -151,6 +190,8 @@
     "host timings are not Cortex-M cycle or energy measurements",
     "packet-loss results are deterministic analytical models, not RF measurements",
     "attested range proofs trust the secure sensor boundary and are not zero knowledge",
-    "Tamarin and UC deliverables require separate proof-tool execution and academic review"
+    "Tamarin and UC deliverables require separate proof-tool execution and academic review",
+    "the secure-aggregation privacy proof is a written hybrid argument, not machine checked",
+    "a malicious sensor can still bias the sum; inputs are range-attested, not proven"
   ]
 }

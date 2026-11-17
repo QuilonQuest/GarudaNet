@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Fuzz campaign over the five GarudaNet cargo-fuzz targets.
+# Fuzz campaign over the seven GarudaNet cargo-fuzz targets.
 #
 #   run_fuzz_campaign.sh <GarudaNet checkout> <work dir> [seconds per job] [jobs per target]
 #
 # The checkout is never modified: it is cloned into <work dir>/src and the
-# harness repairs in paper/data/fuzz/harness-fix.patch are applied to the clone.
+# clone is fuzzed as committed, with the lockfile the fuzz crate ships.
 # Requires a nightly cargo and cargo-fuzz on PATH (the sanitizer and coverage
-# flags are nightly-only). All five targets run concurrently, each with
+# flags are nightly-only). All seven targets run concurrently, each with
 # <jobs> libFuzzer processes that share one corpus, under AddressSanitizer with
 # debug assertions (the cargo-fuzz defaults).
 #
@@ -21,26 +21,26 @@ SECONDS_PER_JOB=${3:-3600}
 JOBS=${4:-2}
 HERE=$(cd "$(dirname "$0")" && pwd)
 DATA="$HERE/../data/fuzz"
-TARGETS="fuzz_frame_open fuzz_join_decode fuzz_fragment_reassembly fuzz_journal_recover fuzz_gateway_verify"
+TARGETS="fuzz_frame_open fuzz_join_decode fuzz_fragment_reassembly fuzz_journal_recover fuzz_gateway_verify fuzz_secagg_decode fuzz_core_join"
 TRIPLE=$(rustc -vV | sed -n 's/^host: //p')
 OUT="$WORK/out"
 export CARGO_NET_OFFLINE=${CARGO_NET_OFFLINE:-true}
 
-max_len() {  # the join decoder must be able to see a whole M2 (9,374 bytes)
-  case "$1" in fuzz_join_decode) echo 12288 ;; *) echo 4096 ;; esac
+max_len() {  # the object decoders must be able to see a whole M2 (9,374 bytes)
+  case "$1" in fuzz_join_decode|fuzz_core_join|fuzz_secagg_decode) echo 12288 ;; *) echo 4096 ;; esac
 }
 
 rm -rf "$WORK/src" "$OUT" "$WORK/seeds" "$WORK/seedgen" "$WORK/tmp"
 mkdir -p "$OUT" "$WORK/tmp"
 export TMPDIR="$WORK/tmp"
 
-# ---- 1. pristine clone plus harness repairs ----
+# ---- 1. pristine clone, fuzzed as committed ----
 git clone -q "$CHECKOUT" "$WORK/src"
 COMMIT=$(git -C "$WORK/src" rev-parse HEAD)
-git -C "$WORK/src" apply "$DATA/harness-fix.patch"
+test -f "$WORK/src/fuzz/Cargo.lock" || { echo "fuzz/Cargo.lock is missing from the checkout" >&2; exit 2; }
 {
   echo "implementation_commit: $COMMIT"
-  echo "harness_patch_sha256: $(shasum -a 256 "$DATA/harness-fix.patch" | cut -d' ' -f1)"
+  echo "fuzz_lock_sha256: $(shasum -a 256 "$WORK/src/fuzz/Cargo.lock" | cut -d' ' -f1)"
   echo "rustc: $(rustc --version)"
   echo "cargo: $(cargo --version)"
   echo "cargo_fuzz: $(cargo fuzz --version)"
@@ -67,13 +67,18 @@ garudanet = { path = "$WORK/src/backend" }
 [workspace]
 TOML
 (cd "$WORK/seedgen" && CARGO_TARGET_DIR="$WORK/target-seedgen" cargo run --release --quiet -- "$WORK/seeds")
+# The implementation ships its own generator for the object-parser targets
+# (secure aggregation, mask keys, the embedded join). Both write into one tree.
+(cd "$WORK/src" && CARGO_TARGET_DIR="$WORK/target-seedgen" cargo run --release --quiet -p garudanet \
+    --example fuzz_seeds -- "$WORK/seeds" > "$OUT/seed-example.log" 2>&1)
 
 # ---- 3. build ----
-# The fuzz crate is its own workspace and ships no lockfile, so an unpinned
-# build would resolve newer dependencies than the gateway is built with. Seed
-# its lockfile from the workspace lockfile; cargo only adds the fuzzing crates.
-cp "$WORK/src/Cargo.lock" "$WORK/src/fuzz/Cargo.lock"
+# The fuzz crate is its own workspace with its own committed lockfile, pinned
+# to the versions the gateway is built with. The build must not change it.
+LOCK_BEFORE=$(shasum -a 256 "$WORK/src/fuzz/Cargo.lock" | cut -d' ' -f1)
 (cd "$WORK/src" && cargo fuzz build > "$OUT/build.log" 2>&1)
+LOCK_AFTER=$(shasum -a 256 "$WORK/src/fuzz/Cargo.lock" | cut -d' ' -f1)
+if [ "$LOCK_BEFORE" = "$LOCK_AFTER" ]; then echo "fuzz_lock_unchanged_by_build: yes"; else echo "fuzz_lock_unchanged_by_build: no"; fi >> "$OUT/versions.txt"
 for crate in ml-kem ml-dsa ascon-aead libfuzzer-sys; do
   echo "dep_$crate: $(grep -A1 "name = \"$crate\"" "$WORK/src/fuzz/Cargo.lock" | tail -1 | sed 's/version = //; s/"//g')" >> "$OUT/versions.txt"
 done

@@ -1,7 +1,598 @@
 [
  {
   "profile": "GARUDA-PQ-CRASH-SECAGG-1",
-  "generated_at_ms": 1794461080422,
+  "generated_at_ms": 1794872886039,
+  "host_reference": true,
+  "crypto_transaction_ms": 23,
+  "crypto_witnesses": 5,
+  "security_cases": [
+   {
+    "id": "attested_range",
+    "passed": true,
+    "evidence": "valid private-range attestation accepted"
+   },
+   {
+    "id": "out_of_range",
+    "passed": true,
+    "evidence": "out-of-range sensor input rejected"
+   },
+   {
+    "id": "corrupt_attestation",
+    "passed": true,
+    "evidence": "corrupted range attestation rejected"
+   },
+   {
+    "id": "telemetry_auth",
+    "passed": true,
+    "evidence": "forged adaptive-policy telemetry rejected"
+   },
+   {
+    "id": "downgrade",
+    "passed": true,
+    "evidence": "non-normative crypto suite rejected"
+   },
+   {
+    "id": "post_compromise",
+    "passed": true,
+    "evidence": "fresh PQ secret changed every node key"
+   },
+   {
+    "id": "revocation",
+    "passed": true,
+    "evidence": "revoked node cannot derive an epoch key"
+   },
+   {
+    "id": "crash_consistency",
+    "passed": true,
+    "evidence": "interrupted transitions recover old/new or fail closed"
+   },
+   {
+    "id": "vector_consistency",
+    "passed": true,
+    "evidence": "fragment manifest binds dimensions and full vector"
+   },
+   {
+    "id": "byzantine_shard",
+    "passed": true,
+    "evidence": "coordinate trimming removed one extreme shard"
+   },
+   {
+    "id": "forged_share",
+    "passed": true,
+    "evidence": "forged recovery share rejected, attributed, and survived"
+   },
+   {
+    "id": "roster_equivocation",
+    "passed": true,
+    "evidence": "no roster split yields two release quorums or both secrets"
+   },
+   {
+    "id": "epoch_scoped_recovery",
+    "passed": true,
+    "evidence": "returned dropout masked by seeds never released"
+   }
+  ],
+  "scale": [
+   {
+    "members": 5,
+    "pairwise_edges": 10,
+    "median_ns": 10708,
+    "p95_ns": 11750,
+    "worst_ns": 16959,
+    "aggregate_correct": true,
+    "estimated_pairwise_seed_bytes": 320,
+    "threshold": 4,
+    "collusion_bound": 2,
+    "share_deal_bytes": 863,
+    "share_delivery_bytes": 624,
+    "roster_echo_bytes": 80,
+    "unmask_release_bytes": 220
+   },
+   {
+    "members": 16,
+    "pairwise_edges": 120,
+    "median_ns": 80500,
+    "p95_ns": 83917,
+    "worst_ns": 85458,
+    "aggregate_correct": true,
+    "estimated_pairwise_seed_bytes": 3840,
+    "threshold": 11,
+    "collusion_bound": 5,
+    "share_deal_bytes": 2843,
+    "share_delivery_bytes": 2340,
+    "roster_echo_bytes": 300,
+    "unmask_release_bytes": 605
+   },
+   {
+    "members": 32,
+    "pairwise_edges": 496,
+    "median_ns": 410875,
+    "p95_ns": 424375,
+    "worst_ns": 428000,
+    "aggregate_correct": true,
+    "estimated_pairwise_seed_bytes": 15872,
+    "threshold": 22,
+    "collusion_bound": 11,
+    "share_deal_bytes": 5723,
+    "share_delivery_bytes": 4836,
+    "roster_echo_bytes": 620,
+    "unmask_release_bytes": 1165
+   },
+   {
+    "members": 64,
+    "pairwise_edges": 2016,
+    "median_ns": 1141083,
+    "p95_ns": 1155125,
+    "worst_ns": 1168167,
+    "aggregate_correct": true,
+    "estimated_pairwise_seed_bytes": 64512,
+    "threshold": 43,
+    "collusion_bound": 21,
+    "share_deal_bytes": 11483,
+    "share_delivery_bytes": 9828,
+    "roster_echo_bytes": 1260,
+    "unmask_release_bytes": 2285
+   }
+  ],
+  "packet_loss": [
+   {
+    "packet_loss_percent": 0,
+    "retransmission_budget": 4,
+    "modeled_delivery_bps": 10000,
+    "liveness_expected": true
+   },
+   {
+    "packet_loss_percent": 5,
+    "retransmission_budget": 4,
+    "modeled_delivery_bps": 10000,
+    "liveness_expected": true
+   },
+   {
+    "packet_loss_percent": 15,
+    "retransmission_budget": 4,
+    "modeled_delivery_bps": 9999,
+    "liveness_expected": true
+   },
+   {
+    "packet_loss_percent": 30,
+    "retransmission_budget": 4,
+    "modeled_delivery_bps": 9976,
+    "liveness_expected": true
+   }
+  ],
+  "wire": {
+   "json_bytes": 111,
+   "canonical_cbor_bytes": 30,
+   "coap_bytes": 39,
+   "protected_object_bytes": 52,
+   "reduction_bps": 7297
+  },
+  "adaptive_policy": {
+   "suite": 1,
+   "rekey_epochs": 4,
+   "batch_size": 8,
+   "fragment_bytes": 48,
+   "redundancy": 3,
+   "retransmission_budget": 4,
+   "threshold": 17,
+   "estimated_energy_units": 360
+  },
+  "fixed_policy_energy_units": 420,
+  "physical": {
+   "cortex_m4_cycles": null,
+   "cortex_m33_cycles": null,
+   "stack_bytes": null,
+   "flash_bytes": null,
+   "energy_microjoules": null,
+   "tvla_max_abs_t": null,
+   "status": "pending physical Cortex-M4/M33, RF, power and EM instrumentation"
+  },
+  "limitations": [
+   "host timings are not Cortex-M cycle or energy measurements",
+   "packet-loss results are deterministic analytical models, not RF measurements",
+   "attested range proofs trust the secure sensor boundary and are not zero knowledge",
+   "Tamarin and UC deliverables require separate proof-tool execution and academic review",
+   "the secure-aggregation privacy proof is a written hybrid argument, not machine checked",
+   "a malicious sensor can still bias the sum; inputs are range-attested, not proven"
+  ]
+ },
+ {
+  "profile": "GARUDA-PQ-CRASH-SECAGG-1",
+  "generated_at_ms": 1794872886104,
+  "host_reference": true,
+  "crypto_transaction_ms": 22,
+  "crypto_witnesses": 5,
+  "security_cases": [
+   {
+    "id": "attested_range",
+    "passed": true,
+    "evidence": "valid private-range attestation accepted"
+   },
+   {
+    "id": "out_of_range",
+    "passed": true,
+    "evidence": "out-of-range sensor input rejected"
+   },
+   {
+    "id": "corrupt_attestation",
+    "passed": true,
+    "evidence": "corrupted range attestation rejected"
+   },
+   {
+    "id": "telemetry_auth",
+    "passed": true,
+    "evidence": "forged adaptive-policy telemetry rejected"
+   },
+   {
+    "id": "downgrade",
+    "passed": true,
+    "evidence": "non-normative crypto suite rejected"
+   },
+   {
+    "id": "post_compromise",
+    "passed": true,
+    "evidence": "fresh PQ secret changed every node key"
+   },
+   {
+    "id": "revocation",
+    "passed": true,
+    "evidence": "revoked node cannot derive an epoch key"
+   },
+   {
+    "id": "crash_consistency",
+    "passed": true,
+    "evidence": "interrupted transitions recover old/new or fail closed"
+   },
+   {
+    "id": "vector_consistency",
+    "passed": true,
+    "evidence": "fragment manifest binds dimensions and full vector"
+   },
+   {
+    "id": "byzantine_shard",
+    "passed": true,
+    "evidence": "coordinate trimming removed one extreme shard"
+   },
+   {
+    "id": "forged_share",
+    "passed": true,
+    "evidence": "forged recovery share rejected, attributed, and survived"
+   },
+   {
+    "id": "roster_equivocation",
+    "passed": true,
+    "evidence": "no roster split yields two release quorums or both secrets"
+   },
+   {
+    "id": "epoch_scoped_recovery",
+    "passed": true,
+    "evidence": "returned dropout masked by seeds never released"
+   }
+  ],
+  "scale": [
+   {
+    "members": 5,
+    "pairwise_edges": 10,
+    "median_ns": 10875,
+    "p95_ns": 12500,
+    "worst_ns": 20958,
+    "aggregate_correct": true,
+    "estimated_pairwise_seed_bytes": 320,
+    "threshold": 4,
+    "collusion_bound": 2,
+    "share_deal_bytes": 863,
+    "share_delivery_bytes": 624,
+    "roster_echo_bytes": 80,
+    "unmask_release_bytes": 220
+   },
+   {
+    "members": 16,
+    "pairwise_edges": 120,
+    "median_ns": 82167,
+    "p95_ns": 84708,
+    "worst_ns": 86250,
+    "aggregate_correct": true,
+    "estimated_pairwise_seed_bytes": 3840,
+    "threshold": 11,
+    "collusion_bound": 5,
+    "share_deal_bytes": 2843,
+    "share_delivery_bytes": 2340,
+    "roster_echo_bytes": 300,
+    "unmask_release_bytes": 605
+   },
+   {
+    "members": 32,
+    "pairwise_edges": 496,
+    "median_ns": 294500,
+    "p95_ns": 296666,
+    "worst_ns": 297375,
+    "aggregate_correct": true,
+    "estimated_pairwise_seed_bytes": 15872,
+    "threshold": 22,
+    "collusion_bound": 11,
+    "share_deal_bytes": 5723,
+    "share_delivery_bytes": 4836,
+    "roster_echo_bytes": 620,
+    "unmask_release_bytes": 1165
+   },
+   {
+    "members": 64,
+    "pairwise_edges": 2016,
+    "median_ns": 1135875,
+    "p95_ns": 1148667,
+    "worst_ns": 1160791,
+    "aggregate_correct": true,
+    "estimated_pairwise_seed_bytes": 64512,
+    "threshold": 43,
+    "collusion_bound": 21,
+    "share_deal_bytes": 11483,
+    "share_delivery_bytes": 9828,
+    "roster_echo_bytes": 1260,
+    "unmask_release_bytes": 2285
+   }
+  ],
+  "packet_loss": [
+   {
+    "packet_loss_percent": 0,
+    "retransmission_budget": 4,
+    "modeled_delivery_bps": 10000,
+    "liveness_expected": true
+   },
+   {
+    "packet_loss_percent": 5,
+    "retransmission_budget": 4,
+    "modeled_delivery_bps": 10000,
+    "liveness_expected": true
+   },
+   {
+    "packet_loss_percent": 15,
+    "retransmission_budget": 4,
+    "modeled_delivery_bps": 9999,
+    "liveness_expected": true
+   },
+   {
+    "packet_loss_percent": 30,
+    "retransmission_budget": 4,
+    "modeled_delivery_bps": 9976,
+    "liveness_expected": true
+   }
+  ],
+  "wire": {
+   "json_bytes": 111,
+   "canonical_cbor_bytes": 30,
+   "coap_bytes": 39,
+   "protected_object_bytes": 52,
+   "reduction_bps": 7297
+  },
+  "adaptive_policy": {
+   "suite": 1,
+   "rekey_epochs": 4,
+   "batch_size": 8,
+   "fragment_bytes": 48,
+   "redundancy": 3,
+   "retransmission_budget": 4,
+   "threshold": 17,
+   "estimated_energy_units": 360
+  },
+  "fixed_policy_energy_units": 420,
+  "physical": {
+   "cortex_m4_cycles": null,
+   "cortex_m33_cycles": null,
+   "stack_bytes": null,
+   "flash_bytes": null,
+   "energy_microjoules": null,
+   "tvla_max_abs_t": null,
+   "status": "pending physical Cortex-M4/M33, RF, power and EM instrumentation"
+  },
+  "limitations": [
+   "host timings are not Cortex-M cycle or energy measurements",
+   "packet-loss results are deterministic analytical models, not RF measurements",
+   "attested range proofs trust the secure sensor boundary and are not zero knowledge",
+   "Tamarin and UC deliverables require separate proof-tool execution and academic review",
+   "the secure-aggregation privacy proof is a written hybrid argument, not machine checked",
+   "a malicious sensor can still bias the sum; inputs are range-attested, not proven"
+  ]
+ },
+ {
+  "profile": "GARUDA-PQ-CRASH-SECAGG-1",
+  "generated_at_ms": 1794872886174,
+  "host_reference": true,
+  "crypto_transaction_ms": 30,
+  "crypto_witnesses": 5,
+  "security_cases": [
+   {
+    "id": "attested_range",
+    "passed": true,
+    "evidence": "valid private-range attestation accepted"
+   },
+   {
+    "id": "out_of_range",
+    "passed": true,
+    "evidence": "out-of-range sensor input rejected"
+   },
+   {
+    "id": "corrupt_attestation",
+    "passed": true,
+    "evidence": "corrupted range attestation rejected"
+   },
+   {
+    "id": "telemetry_auth",
+    "passed": true,
+    "evidence": "forged adaptive-policy telemetry rejected"
+   },
+   {
+    "id": "downgrade",
+    "passed": true,
+    "evidence": "non-normative crypto suite rejected"
+   },
+   {
+    "id": "post_compromise",
+    "passed": true,
+    "evidence": "fresh PQ secret changed every node key"
+   },
+   {
+    "id": "revocation",
+    "passed": true,
+    "evidence": "revoked node cannot derive an epoch key"
+   },
+   {
+    "id": "crash_consistency",
+    "passed": true,
+    "evidence": "interrupted transitions recover old/new or fail closed"
+   },
+   {
+    "id": "vector_consistency",
+    "passed": true,
+    "evidence": "fragment manifest binds dimensions and full vector"
+   },
+   {
+    "id": "byzantine_shard",
+    "passed": true,
+    "evidence": "coordinate trimming removed one extreme shard"
+   },
+   {
+    "id": "forged_share",
+    "passed": true,
+    "evidence": "forged recovery share rejected, attributed, and survived"
+   },
+   {
+    "id": "roster_equivocation",
+    "passed": true,
+    "evidence": "no roster split yields two release quorums or both secrets"
+   },
+   {
+    "id": "epoch_scoped_recovery",
+    "passed": true,
+    "evidence": "returned dropout masked by seeds never released"
+   }
+  ],
+  "scale": [
+   {
+    "members": 5,
+    "pairwise_edges": 10,
+    "median_ns": 10625,
+    "p95_ns": 12917,
+    "worst_ns": 13209,
+    "aggregate_correct": true,
+    "estimated_pairwise_seed_bytes": 320,
+    "threshold": 4,
+    "collusion_bound": 2,
+    "share_deal_bytes": 863,
+    "share_delivery_bytes": 624,
+    "roster_echo_bytes": 80,
+    "unmask_release_bytes": 220
+   },
+   {
+    "members": 16,
+    "pairwise_edges": 120,
+    "median_ns": 80875,
+    "p95_ns": 82958,
+    "worst_ns": 83792,
+    "aggregate_correct": true,
+    "estimated_pairwise_seed_bytes": 3840,
+    "threshold": 11,
+    "collusion_bound": 5,
+    "share_deal_bytes": 2843,
+    "share_delivery_bytes": 2340,
+    "roster_echo_bytes": 300,
+    "unmask_release_bytes": 605
+   },
+   {
+    "members": 32,
+    "pairwise_edges": 496,
+    "median_ns": 293333,
+    "p95_ns": 297167,
+    "worst_ns": 298125,
+    "aggregate_correct": true,
+    "estimated_pairwise_seed_bytes": 15872,
+    "threshold": 22,
+    "collusion_bound": 11,
+    "share_deal_bytes": 5723,
+    "share_delivery_bytes": 4836,
+    "roster_echo_bytes": 620,
+    "unmask_release_bytes": 1165
+   },
+   {
+    "members": 64,
+    "pairwise_edges": 2016,
+    "median_ns": 1124792,
+    "p95_ns": 1138708,
+    "worst_ns": 1164333,
+    "aggregate_correct": true,
+    "estimated_pairwise_seed_bytes": 64512,
+    "threshold": 43,
+    "collusion_bound": 21,
+    "share_deal_bytes": 11483,
+    "share_delivery_bytes": 9828,
+    "roster_echo_bytes": 1260,
+    "unmask_release_bytes": 2285
+   }
+  ],
+  "packet_loss": [
+   {
+    "packet_loss_percent": 0,
+    "retransmission_budget": 4,
+    "modeled_delivery_bps": 10000,
+    "liveness_expected": true
+   },
+   {
+    "packet_loss_percent": 5,
+    "retransmission_budget": 4,
+    "modeled_delivery_bps": 10000,
+    "liveness_expected": true
+   },
+   {
+    "packet_loss_percent": 15,
+    "retransmission_budget": 4,
+    "modeled_delivery_bps": 9999,
+    "liveness_expected": true
+   },
+   {
+    "packet_loss_percent": 30,
+    "retransmission_budget": 4,
+    "modeled_delivery_bps": 9976,
+    "liveness_expected": true
+   }
+  ],
+  "wire": {
+   "json_bytes": 111,
+   "canonical_cbor_bytes": 30,
+   "coap_bytes": 39,
+   "protected_object_bytes": 52,
+   "reduction_bps": 7297
+  },
+  "adaptive_policy": {
+   "suite": 1,
+   "rekey_epochs": 4,
+   "batch_size": 8,
+   "fragment_bytes": 48,
+   "redundancy": 3,
+   "retransmission_budget": 4,
+   "threshold": 17,
+   "estimated_energy_units": 360
+  },
+  "fixed_policy_energy_units": 420,
+  "physical": {
+   "cortex_m4_cycles": null,
+   "cortex_m33_cycles": null,
+   "stack_bytes": null,
+   "flash_bytes": null,
+   "energy_microjoules": null,
+   "tvla_max_abs_t": null,
+   "status": "pending physical Cortex-M4/M33, RF, power and EM instrumentation"
+  },
+  "limitations": [
+   "host timings are not Cortex-M cycle or energy measurements",
+   "packet-loss results are deterministic analytical models, not RF measurements",
+   "attested range proofs trust the secure sensor boundary and are not zero knowledge",
+   "Tamarin and UC deliverables require separate proof-tool execution and academic review",
+   "the secure-aggregation privacy proof is a written hybrid argument, not machine checked",
+   "a malicious sensor can still bias the sum; inputs are range-attested, not proven"
+  ]
+ },
+ {
+  "profile": "GARUDA-PQ-CRASH-SECAGG-1",
+  "generated_at_ms": 1794872886234,
   "host_reference": true,
   "crypto_transaction_ms": 20,
   "crypto_witnesses": 5,
@@ -55,44 +646,83 @@
     "id": "byzantine_shard",
     "passed": true,
     "evidence": "coordinate trimming removed one extreme shard"
+   },
+   {
+    "id": "forged_share",
+    "passed": true,
+    "evidence": "forged recovery share rejected, attributed, and survived"
+   },
+   {
+    "id": "roster_equivocation",
+    "passed": true,
+    "evidence": "no roster split yields two release quorums or both secrets"
+   },
+   {
+    "id": "epoch_scoped_recovery",
+    "passed": true,
+    "evidence": "returned dropout masked by seeds never released"
    }
   ],
   "scale": [
    {
     "members": 5,
     "pairwise_edges": 10,
-    "median_ns": 10833,
-    "p95_ns": 11541,
-    "worst_ns": 12667,
+    "median_ns": 10750,
+    "p95_ns": 11542,
+    "worst_ns": 12083,
     "aggregate_correct": true,
-    "estimated_pairwise_seed_bytes": 320
+    "estimated_pairwise_seed_bytes": 320,
+    "threshold": 4,
+    "collusion_bound": 2,
+    "share_deal_bytes": 863,
+    "share_delivery_bytes": 624,
+    "roster_echo_bytes": 80,
+    "unmask_release_bytes": 220
    },
    {
     "members": 16,
     "pairwise_edges": 120,
-    "median_ns": 81084,
-    "p95_ns": 96042,
-    "worst_ns": 107750,
+    "median_ns": 81083,
+    "p95_ns": 82042,
+    "worst_ns": 82666,
     "aggregate_correct": true,
-    "estimated_pairwise_seed_bytes": 3840
+    "estimated_pairwise_seed_bytes": 3840,
+    "threshold": 11,
+    "collusion_bound": 5,
+    "share_deal_bytes": 2843,
+    "share_delivery_bytes": 2340,
+    "roster_echo_bytes": 300,
+    "unmask_release_bytes": 605
    },
    {
     "members": 32,
     "pairwise_edges": 496,
-    "median_ns": 297083,
-    "p95_ns": 332583,
-    "worst_ns": 337375,
+    "median_ns": 297250,
+    "p95_ns": 300667,
+    "worst_ns": 301375,
     "aggregate_correct": true,
-    "estimated_pairwise_seed_bytes": 15872
+    "estimated_pairwise_seed_bytes": 15872,
+    "threshold": 22,
+    "collusion_bound": 11,
+    "share_deal_bytes": 5723,
+    "share_delivery_bytes": 4836,
+    "roster_echo_bytes": 620,
+    "unmask_release_bytes": 1165
    },
    {
     "members": 64,
     "pairwise_edges": 2016,
-    "median_ns": 1196000,
-    "p95_ns": 1462125,
-    "worst_ns": 1543542,
+    "median_ns": 1134708,
+    "p95_ns": 1152958,
+    "worst_ns": 1153542,
     "aggregate_correct": true,
-    "estimated_pairwise_seed_bytes": 64512
+    "estimated_pairwise_seed_bytes": 64512,
+    "threshold": 43,
+    "collusion_bound": 21,
+    "share_deal_bytes": 11483,
+    "share_delivery_bytes": 9828,
+    "roster_echo_bytes": 1260,
+    "unmask_release_bytes": 2285
    }
   ],
   "packet_loss": [
@@ -152,14 +782,16 @@
    "host timings are not Cortex-M cycle or energy measurements",
    "packet-loss results are deterministic analytical models, not RF measurements",
    "attested range proofs trust the secure sensor boundary and are not zero knowledge",
-   "Tamarin and UC deliverables require separate proof-tool execution and academic review"
+   "Tamarin and UC deliverables require separate proof-tool execution and academic review",
+   "the secure-aggregation privacy proof is a written hybrid argument, not machine checked",
+   "a malicious sensor can still bias the sum; inputs are range-attested, not proven"
   ]
  },
  {
   "profile": "GARUDA-PQ-CRASH-SECAGG-1",
-  "generated_at_ms": 1794461080476,
+  "generated_at_ms": 1794872886301,
   "host_reference": true,
-  "crypto_transaction_ms": 16,
+  "crypto_transaction_ms": 26,
   "crypto_witnesses": 5,
   "security_cases": [
    {
@@ -211,44 +843,83 @@
     "id": "byzantine_shard",
     "passed": true,
     "evidence": "coordinate trimming removed one extreme shard"
+   },
+   {
+    "id": "forged_share",
+    "passed": true,
+    "evidence": "forged recovery share rejected, attributed, and survived"
+   },
+   {
+    "id": "roster_equivocation",
+    "passed": true,
+    "evidence": "no roster split yields two release quorums or both secrets"
+   },
+   {
+    "id": "epoch_scoped_recovery",
+    "passed": true,
+    "evidence": "returned dropout masked by seeds never released"
    }
   ],
   "scale": [
    {
     "members": 5,
     "pairwise_edges": 10,
-    "median_ns": 10583,
-    "p95_ns": 14875,
-    "worst_ns": 15167,
+    "median_ns": 10708,
+    "p95_ns": 10833,
+    "worst_ns": 11541,
     "aggregate_correct": true,
-    "estimated_pairwise_seed_bytes": 320
+    "estimated_pairwise_seed_bytes": 320,
+    "threshold": 4,
+    "collusion_bound": 2,
+    "share_deal_bytes": 863,
+    "share_delivery_bytes": 624,
+    "roster_echo_bytes": 80,
+    "unmask_release_bytes": 220
    },
    {
     "members": 16,
     "pairwise_edges": 120,
-    "median_ns": 79666,
-    "p95_ns": 102875,
-    "worst_ns": 110667,
+    "median_ns": 80750,
+    "p95_ns": 82042,
+    "worst_ns": 83500,
     "aggregate_correct": true,
-    "estimated_pairwise_seed_bytes": 3840
+    "estimated_pairwise_seed_bytes": 3840,
+    "threshold": 11,
+    "collusion_bound": 5,
+    "share_deal_bytes": 2843,
+    "share_delivery_bytes": 2340,
+    "roster_echo_bytes": 300,
+    "unmask_release_bytes": 605
    },
    {
     "members": 32,
     "pairwise_edges": 496,
-    "median_ns": 286958,
-    "p95_ns": 324000,
-    "worst_ns": 327083,
+    "median_ns": 295041,
+    "p95_ns": 300958,
+    "worst_ns": 301542,
     "aggregate_correct": true,
-    "estimated_pairwise_seed_bytes": 15872
+    "estimated_pairwise_seed_bytes": 15872,
+    "threshold": 22,
+    "collusion_bound": 11,
+    "share_deal_bytes": 5723,
+    "share_delivery_bytes": 4836,
+    "roster_echo_bytes": 620,
+    "unmask_release_bytes": 1165
    },
    {
     "members": 64,
     "pairwise_edges": 2016,
-    "median_ns": 1112167,
-    "p95_ns": 1188417,
-    "worst_ns": 1192250,
+    "median_ns": 1133458,
+    "p95_ns": 1143167,
+    "worst_ns": 1153083,
     "aggregate_correct": true,
-    "estimated_pairwise_seed_bytes": 64512
+    "estimated_pairwise_seed_bytes": 64512,
+    "threshold": 43,
+    "collusion_bound": 21,
+    "share_deal_bytes": 11483,
+    "share_delivery_bytes": 9828,
+    "roster_echo_bytes": 1260,
+    "unmask_release_bytes": 2285
    }
   ],
   "packet_loss": [
@@ -308,14 +979,16 @@
    "host timings are not Cortex-M cycle or energy measurements",
    "packet-loss results are deterministic analytical models, not RF measurements",
    "attested range proofs trust the secure sensor boundary and are not zero knowledge",
-   "Tamarin and UC deliverables require separate proof-tool execution and academic review"
+   "Tamarin and UC deliverables require separate proof-tool execution and academic review",
+   "the secure-aggregation privacy proof is a written hybrid argument, not machine checked",
+   "a malicious sensor can still bias the sum; inputs are range-attested, not proven"
   ]
  },
  {
   "profile": "GARUDA-PQ-CRASH-SECAGG-1",
-  "generated_at_ms": 1794461080525,
+  "generated_at_ms": 1794872886364,
   "host_reference": true,
-  "crypto_transaction_ms": 15,
+  "crypto_transaction_ms": 22,
   "crypto_witnesses": 5,
   "security_cases": [
    {
@@ -367,6 +1040,21 @@
     "id": "byzantine_shard",
     "passed": true,
     "evidence": "coordinate trimming removed one extreme shard"
+   },
+   {
+    "id": "forged_share",
+    "passed": true,
+    "evidence": "forged recovery share rejected, attributed, and survived"
+   },
+   {
+    "id": "roster_equivocation",
+    "passed": true,
+    "evidence": "no roster split yields two release quorums or both secrets"
+   },
+   {
+    "id": "epoch_scoped_recovery",
+    "passed": true,
+    "evidence": "returned dropout masked by seeds never released"
    }
   ],
   "scale": [
@@ -374,37 +1062,61 @@
     "members": 5,
     "pairwise_edges": 10,
     "median_ns": 10875,
-    "p95_ns": 11625,
-    "worst_ns": 13125,
+    "p95_ns": 10959,
+    "worst_ns": 10959,
     "aggregate_correct": true,
-    "estimated_pairwise_seed_bytes": 320
+    "estimated_pairwise_seed_bytes": 320,
+    "threshold": 4,
+    "collusion_bound": 2,
+    "share_deal_bytes": 863,
+    "share_delivery_bytes": 624,
+    "roster_echo_bytes": 80,
+    "unmask_release_bytes": 220
    },
    {
     "members": 16,
     "pairwise_edges": 120,
-    "median_ns": 81750,
-    "p95_ns": 82833,
-    "worst_ns": 83458,
+    "median_ns": 81458,
+    "p95_ns": 82500,
+    "worst_ns": 82709,
     "aggregate_correct": true,
-    "estimated_pairwise_seed_bytes": 3840
+    "estimated_pairwise_seed_bytes": 3840,
+    "threshold": 11,
+    "collusion_bound": 5,
+    "share_deal_bytes": 2843,
+    "share_delivery_bytes": 2340,
+    "roster_echo_bytes": 300,
+    "unmask_release_bytes": 605
    },
    {
     "members": 32,
     "pairwise_edges": 496,
-    "median_ns": 303917,
-    "p95_ns": 330541,
-    "worst_ns": 354583,
+    "median_ns": 285000,
+    "p95_ns": 304875,
+    "worst_ns": 330375,
     "aggregate_correct": true,
-    "estimated_pairwise_seed_bytes": 15872
+    "estimated_pairwise_seed_bytes": 15872,
+    "threshold": 22,
+    "collusion_bound": 11,
+    "share_deal_bytes": 5723,
+    "share_delivery_bytes": 4836,
+    "roster_echo_bytes": 620,
+    "unmask_release_bytes": 1165
    },
    {
     "members": 64,
     "pairwise_edges": 2016,
-    "median_ns": 1159959,
-    "p95_ns": 1272542,
-    "worst_ns": 1314125,
+    "median_ns": 1117459,
+    "p95_ns": 1128500,
+    "worst_ns": 1131917,
     "aggregate_correct": true,
-    "estimated_pairwise_seed_bytes": 64512
+    "estimated_pairwise_seed_bytes": 64512,
+    "threshold": 43,
+    "collusion_bound": 21,
+    "share_deal_bytes": 11483,
+    "share_delivery_bytes": 9828,
+    "roster_echo_bytes": 1260,
+    "unmask_release_bytes": 2285
    }
   ],
   "packet_loss": [
@@ -464,792 +1176,14 @@
    "host timings are not Cortex-M cycle or energy measurements",
    "packet-loss results are deterministic analytical models, not RF measurements",
    "attested range proofs trust the secure sensor boundary and are not zero knowledge",
-   "Tamarin and UC deliverables require separate proof-tool execution and academic review"
+   "Tamarin and UC deliverables require separate proof-tool execution and academic review",
+   "the secure-aggregation privacy proof is a written hybrid argument, not machine checked",
+   "a malicious sensor can still bias the sum; inputs are range-attested, not proven"
   ]
  },
  {
   "profile": "GARUDA-PQ-CRASH-SECAGG-1",
-  "generated_at_ms": 1794461080578,
-  "host_reference": true,
-  "crypto_transaction_ms": 17,
-  "crypto_witnesses": 5,
-  "security_cases": [
-   {
-    "id": "attested_range",
-    "passed": true,
-    "evidence": "valid private-range attestation accepted"
-   },
-   {
-    "id": "out_of_range",
-    "passed": true,
-    "evidence": "out-of-range sensor input rejected"
-   },
-   {
-    "id": "corrupt_attestation",
-    "passed": true,
-    "evidence": "corrupted range attestation rejected"
-   },
-   {
-    "id": "telemetry_auth",
-    "passed": true,
-    "evidence": "forged adaptive-policy telemetry rejected"
-   },
-   {
-    "id": "downgrade",
-    "passed": true,
-    "evidence": "non-normative crypto suite rejected"
-   },
-   {
-    "id": "post_compromise",
-    "passed": true,
-    "evidence": "fresh PQ secret changed every node key"
-   },
-   {
-    "id": "revocation",
-    "passed": true,
-    "evidence": "revoked node cannot derive an epoch key"
-   },
-   {
-    "id": "crash_consistency",
-    "passed": true,
-    "evidence": "interrupted transitions recover old/new or fail closed"
-   },
-   {
-    "id": "vector_consistency",
-    "passed": true,
-    "evidence": "fragment manifest binds dimensions and full vector"
-   },
-   {
-    "id": "byzantine_shard",
-    "passed": true,
-    "evidence": "coordinate trimming removed one extreme shard"
-   }
-  ],
-  "scale": [
-   {
-    "members": 5,
-    "pairwise_edges": 10,
-    "median_ns": 10917,
-    "p95_ns": 12250,
-    "worst_ns": 13500,
-    "aggregate_correct": true,
-    "estimated_pairwise_seed_bytes": 320
-   },
-   {
-    "members": 16,
-    "pairwise_edges": 120,
-    "median_ns": 80416,
-    "p95_ns": 83375,
-    "worst_ns": 103959,
-    "aggregate_correct": true,
-    "estimated_pairwise_seed_bytes": 3840
-   },
-   {
-    "members": 32,
-    "pairwise_edges": 496,
-    "median_ns": 297750,
-    "p95_ns": 314375,
-    "worst_ns": 351542,
-    "aggregate_correct": true,
-    "estimated_pairwise_seed_bytes": 15872
-   },
-   {
-    "members": 64,
-    "pairwise_edges": 2016,
-    "median_ns": 1163042,
-    "p95_ns": 1219458,
-    "worst_ns": 1247625,
-    "aggregate_correct": true,
-    "estimated_pairwise_seed_bytes": 64512
-   }
-  ],
-  "packet_loss": [
-   {
-    "packet_loss_percent": 0,
-    "retransmission_budget": 4,
-    "modeled_delivery_bps": 10000,
-    "liveness_expected": true
-   },
-   {
-    "packet_loss_percent": 5,
-    "retransmission_budget": 4,
-    "modeled_delivery_bps": 10000,
-    "liveness_expected": true
-   },
-   {
-    "packet_loss_percent": 15,
-    "retransmission_budget": 4,
-    "modeled_delivery_bps": 9999,
-    "liveness_expected": true
-   },
-   {
-    "packet_loss_percent": 30,
-    "retransmission_budget": 4,
-    "modeled_delivery_bps": 9976,
-    "liveness_expected": true
-   }
-  ],
-  "wire": {
-   "json_bytes": 111,
-   "canonical_cbor_bytes": 30,
-   "coap_bytes": 39,
-   "protected_object_bytes": 52,
-   "reduction_bps": 7297
-  },
-  "adaptive_policy": {
-   "suite": 1,
-   "rekey_epochs": 4,
-   "batch_size": 8,
-   "fragment_bytes": 48,
-   "redundancy": 3,
-   "retransmission_budget": 4,
-   "threshold": 17,
-   "estimated_energy_units": 360
-  },
-  "fixed_policy_energy_units": 420,
-  "physical": {
-   "cortex_m4_cycles": null,
-   "cortex_m33_cycles": null,
-   "stack_bytes": null,
-   "flash_bytes": null,
-   "energy_microjoules": null,
-   "tvla_max_abs_t": null,
-   "status": "pending physical Cortex-M4/M33, RF, power and EM instrumentation"
-  },
-  "limitations": [
-   "host timings are not Cortex-M cycle or energy measurements",
-   "packet-loss results are deterministic analytical models, not RF measurements",
-   "attested range proofs trust the secure sensor boundary and are not zero knowledge",
-   "Tamarin and UC deliverables require separate proof-tool execution and academic review"
-  ]
- },
- {
-  "profile": "GARUDA-PQ-CRASH-SECAGG-1",
-  "generated_at_ms": 1794461080630,
-  "host_reference": true,
-  "crypto_transaction_ms": 17,
-  "crypto_witnesses": 5,
-  "security_cases": [
-   {
-    "id": "attested_range",
-    "passed": true,
-    "evidence": "valid private-range attestation accepted"
-   },
-   {
-    "id": "out_of_range",
-    "passed": true,
-    "evidence": "out-of-range sensor input rejected"
-   },
-   {
-    "id": "corrupt_attestation",
-    "passed": true,
-    "evidence": "corrupted range attestation rejected"
-   },
-   {
-    "id": "telemetry_auth",
-    "passed": true,
-    "evidence": "forged adaptive-policy telemetry rejected"
-   },
-   {
-    "id": "downgrade",
-    "passed": true,
-    "evidence": "non-normative crypto suite rejected"
-   },
-   {
-    "id": "post_compromise",
-    "passed": true,
-    "evidence": "fresh PQ secret changed every node key"
-   },
-   {
-    "id": "revocation",
-    "passed": true,
-    "evidence": "revoked node cannot derive an epoch key"
-   },
-   {
-    "id": "crash_consistency",
-    "passed": true,
-    "evidence": "interrupted transitions recover old/new or fail closed"
-   },
-   {
-    "id": "vector_consistency",
-    "passed": true,
-    "evidence": "fragment manifest binds dimensions and full vector"
-   },
-   {
-    "id": "byzantine_shard",
-    "passed": true,
-    "evidence": "coordinate trimming removed one extreme shard"
-   }
-  ],
-  "scale": [
-   {
-    "members": 5,
-    "pairwise_edges": 10,
-    "median_ns": 10292,
-    "p95_ns": 13000,
-    "worst_ns": 13791,
-    "aggregate_correct": true,
-    "estimated_pairwise_seed_bytes": 320
-   },
-   {
-    "members": 16,
-    "pairwise_edges": 120,
-    "median_ns": 78834,
-    "p95_ns": 99125,
-    "worst_ns": 101375,
-    "aggregate_correct": true,
-    "estimated_pairwise_seed_bytes": 3840
-   },
-   {
-    "members": 32,
-    "pairwise_edges": 496,
-    "median_ns": 293417,
-    "p95_ns": 328958,
-    "worst_ns": 329708,
-    "aggregate_correct": true,
-    "estimated_pairwise_seed_bytes": 15872
-   },
-   {
-    "members": 64,
-    "pairwise_edges": 2016,
-    "median_ns": 1102750,
-    "p95_ns": 1138000,
-    "worst_ns": 1279625,
-    "aggregate_correct": true,
-    "estimated_pairwise_seed_bytes": 64512
-   }
-  ],
-  "packet_loss": [
-   {
-    "packet_loss_percent": 0,
-    "retransmission_budget": 4,
-    "modeled_delivery_bps": 10000,
-    "liveness_expected": true
-   },
-   {
-    "packet_loss_percent": 5,
-    "retransmission_budget": 4,
-    "modeled_delivery_bps": 10000,
-    "liveness_expected": true
-   },
-   {
-    "packet_loss_percent": 15,
-    "retransmission_budget": 4,
-    "modeled_delivery_bps": 9999,
-    "liveness_expected": true
-   },
-   {
-    "packet_loss_percent": 30,
-    "retransmission_budget": 4,
-    "modeled_delivery_bps": 9976,
-    "liveness_expected": true
-   }
-  ],
-  "wire": {
-   "json_bytes": 111,
-   "canonical_cbor_bytes": 30,
-   "coap_bytes": 39,
-   "protected_object_bytes": 52,
-   "reduction_bps": 7297
-  },
-  "adaptive_policy": {
-   "suite": 1,
-   "rekey_epochs": 4,
-   "batch_size": 8,
-   "fragment_bytes": 48,
-   "redundancy": 3,
-   "retransmission_budget": 4,
-   "threshold": 17,
-   "estimated_energy_units": 360
-  },
-  "fixed_policy_energy_units": 420,
-  "physical": {
-   "cortex_m4_cycles": null,
-   "cortex_m33_cycles": null,
-   "stack_bytes": null,
-   "flash_bytes": null,
-   "energy_microjoules": null,
-   "tvla_max_abs_t": null,
-   "status": "pending physical Cortex-M4/M33, RF, power and EM instrumentation"
-  },
-  "limitations": [
-   "host timings are not Cortex-M cycle or energy measurements",
-   "packet-loss results are deterministic analytical models, not RF measurements",
-   "attested range proofs trust the secure sensor boundary and are not zero knowledge",
-   "Tamarin and UC deliverables require separate proof-tool execution and academic review"
-  ]
- },
- {
-  "profile": "GARUDA-PQ-CRASH-SECAGG-1",
-  "generated_at_ms": 1794461080679,
-  "host_reference": true,
-  "crypto_transaction_ms": 14,
-  "crypto_witnesses": 5,
-  "security_cases": [
-   {
-    "id": "attested_range",
-    "passed": true,
-    "evidence": "valid private-range attestation accepted"
-   },
-   {
-    "id": "out_of_range",
-    "passed": true,
-    "evidence": "out-of-range sensor input rejected"
-   },
-   {
-    "id": "corrupt_attestation",
-    "passed": true,
-    "evidence": "corrupted range attestation rejected"
-   },
-   {
-    "id": "telemetry_auth",
-    "passed": true,
-    "evidence": "forged adaptive-policy telemetry rejected"
-   },
-   {
-    "id": "downgrade",
-    "passed": true,
-    "evidence": "non-normative crypto suite rejected"
-   },
-   {
-    "id": "post_compromise",
-    "passed": true,
-    "evidence": "fresh PQ secret changed every node key"
-   },
-   {
-    "id": "revocation",
-    "passed": true,
-    "evidence": "revoked node cannot derive an epoch key"
-   },
-   {
-    "id": "crash_consistency",
-    "passed": true,
-    "evidence": "interrupted transitions recover old/new or fail closed"
-   },
-   {
-    "id": "vector_consistency",
-    "passed": true,
-    "evidence": "fragment manifest binds dimensions and full vector"
-   },
-   {
-    "id": "byzantine_shard",
-    "passed": true,
-    "evidence": "coordinate trimming removed one extreme shard"
-   }
-  ],
-  "scale": [
-   {
-    "members": 5,
-    "pairwise_edges": 10,
-    "median_ns": 10375,
-    "p95_ns": 12250,
-    "worst_ns": 13500,
-    "aggregate_correct": true,
-    "estimated_pairwise_seed_bytes": 320
-   },
-   {
-    "members": 16,
-    "pairwise_edges": 120,
-    "median_ns": 77667,
-    "p95_ns": 80334,
-    "worst_ns": 81375,
-    "aggregate_correct": true,
-    "estimated_pairwise_seed_bytes": 3840
-   },
-   {
-    "members": 32,
-    "pairwise_edges": 496,
-    "median_ns": 290125,
-    "p95_ns": 307750,
-    "worst_ns": 332584,
-    "aggregate_correct": true,
-    "estimated_pairwise_seed_bytes": 15872
-   },
-   {
-    "members": 64,
-    "pairwise_edges": 2016,
-    "median_ns": 1114750,
-    "p95_ns": 1224708,
-    "worst_ns": 1246958,
-    "aggregate_correct": true,
-    "estimated_pairwise_seed_bytes": 64512
-   }
-  ],
-  "packet_loss": [
-   {
-    "packet_loss_percent": 0,
-    "retransmission_budget": 4,
-    "modeled_delivery_bps": 10000,
-    "liveness_expected": true
-   },
-   {
-    "packet_loss_percent": 5,
-    "retransmission_budget": 4,
-    "modeled_delivery_bps": 10000,
-    "liveness_expected": true
-   },
-   {
-    "packet_loss_percent": 15,
-    "retransmission_budget": 4,
-    "modeled_delivery_bps": 9999,
-    "liveness_expected": true
-   },
-   {
-    "packet_loss_percent": 30,
-    "retransmission_budget": 4,
-    "modeled_delivery_bps": 9976,
-    "liveness_expected": true
-   }
-  ],
-  "wire": {
-   "json_bytes": 111,
-   "canonical_cbor_bytes": 30,
-   "coap_bytes": 39,
-   "protected_object_bytes": 52,
-   "reduction_bps": 7297
-  },
-  "adaptive_policy": {
-   "suite": 1,
-   "rekey_epochs": 4,
-   "batch_size": 8,
-   "fragment_bytes": 48,
-   "redundancy": 3,
-   "retransmission_budget": 4,
-   "threshold": 17,
-   "estimated_energy_units": 360
-  },
-  "fixed_policy_energy_units": 420,
-  "physical": {
-   "cortex_m4_cycles": null,
-   "cortex_m33_cycles": null,
-   "stack_bytes": null,
-   "flash_bytes": null,
-   "energy_microjoules": null,
-   "tvla_max_abs_t": null,
-   "status": "pending physical Cortex-M4/M33, RF, power and EM instrumentation"
-  },
-  "limitations": [
-   "host timings are not Cortex-M cycle or energy measurements",
-   "packet-loss results are deterministic analytical models, not RF measurements",
-   "attested range proofs trust the secure sensor boundary and are not zero knowledge",
-   "Tamarin and UC deliverables require separate proof-tool execution and academic review"
-  ]
- },
- {
-  "profile": "GARUDA-PQ-CRASH-SECAGG-1",
-  "generated_at_ms": 1794461080724,
-  "host_reference": true,
-  "crypto_transaction_ms": 11,
-  "crypto_witnesses": 5,
-  "security_cases": [
-   {
-    "id": "attested_range",
-    "passed": true,
-    "evidence": "valid private-range attestation accepted"
-   },
-   {
-    "id": "out_of_range",
-    "passed": true,
-    "evidence": "out-of-range sensor input rejected"
-   },
-   {
-    "id": "corrupt_attestation",
-    "passed": true,
-    "evidence": "corrupted range attestation rejected"
-   },
-   {
-    "id": "telemetry_auth",
-    "passed": true,
-    "evidence": "forged adaptive-policy telemetry rejected"
-   },
-   {
-    "id": "downgrade",
-    "passed": true,
-    "evidence": "non-normative crypto suite rejected"
-   },
-   {
-    "id": "post_compromise",
-    "passed": true,
-    "evidence": "fresh PQ secret changed every node key"
-   },
-   {
-    "id": "revocation",
-    "passed": true,
-    "evidence": "revoked node cannot derive an epoch key"
-   },
-   {
-    "id": "crash_consistency",
-    "passed": true,
-    "evidence": "interrupted transitions recover old/new or fail closed"
-   },
-   {
-    "id": "vector_consistency",
-    "passed": true,
-    "evidence": "fragment manifest binds dimensions and full vector"
-   },
-   {
-    "id": "byzantine_shard",
-    "passed": true,
-    "evidence": "coordinate trimming removed one extreme shard"
-   }
-  ],
-  "scale": [
-   {
-    "members": 5,
-    "pairwise_edges": 10,
-    "median_ns": 10667,
-    "p95_ns": 11500,
-    "worst_ns": 11792,
-    "aggregate_correct": true,
-    "estimated_pairwise_seed_bytes": 320
-   },
-   {
-    "members": 16,
-    "pairwise_edges": 120,
-    "median_ns": 80167,
-    "p95_ns": 87667,
-    "worst_ns": 91542,
-    "aggregate_correct": true,
-    "estimated_pairwise_seed_bytes": 3840
-   },
-   {
-    "members": 32,
-    "pairwise_edges": 496,
-    "median_ns": 301291,
-    "p95_ns": 320667,
-    "worst_ns": 325042,
-    "aggregate_correct": true,
-    "estimated_pairwise_seed_bytes": 15872
-   },
-   {
-    "members": 64,
-    "pairwise_edges": 2016,
-    "median_ns": 1161500,
-    "p95_ns": 1195500,
-    "worst_ns": 1301250,
-    "aggregate_correct": true,
-    "estimated_pairwise_seed_bytes": 64512
-   }
-  ],
-  "packet_loss": [
-   {
-    "packet_loss_percent": 0,
-    "retransmission_budget": 4,
-    "modeled_delivery_bps": 10000,
-    "liveness_expected": true
-   },
-   {
-    "packet_loss_percent": 5,
-    "retransmission_budget": 4,
-    "modeled_delivery_bps": 10000,
-    "liveness_expected": true
-   },
-   {
-    "packet_loss_percent": 15,
-    "retransmission_budget": 4,
-    "modeled_delivery_bps": 9999,
-    "liveness_expected": true
-   },
-   {
-    "packet_loss_percent": 30,
-    "retransmission_budget": 4,
-    "modeled_delivery_bps": 9976,
-    "liveness_expected": true
-   }
-  ],
-  "wire": {
-   "json_bytes": 111,
-   "canonical_cbor_bytes": 30,
-   "coap_bytes": 39,
-   "protected_object_bytes": 52,
-   "reduction_bps": 7297
-  },
-  "adaptive_policy": {
-   "suite": 1,
-   "rekey_epochs": 4,
-   "batch_size": 8,
-   "fragment_bytes": 48,
-   "redundancy": 3,
-   "retransmission_budget": 4,
-   "threshold": 17,
-   "estimated_energy_units": 360
-  },
-  "fixed_policy_energy_units": 420,
-  "physical": {
-   "cortex_m4_cycles": null,
-   "cortex_m33_cycles": null,
-   "stack_bytes": null,
-   "flash_bytes": null,
-   "energy_microjoules": null,
-   "tvla_max_abs_t": null,
-   "status": "pending physical Cortex-M4/M33, RF, power and EM instrumentation"
-  },
-  "limitations": [
-   "host timings are not Cortex-M cycle or energy measurements",
-   "packet-loss results are deterministic analytical models, not RF measurements",
-   "attested range proofs trust the secure sensor boundary and are not zero knowledge",
-   "Tamarin and UC deliverables require separate proof-tool execution and academic review"
-  ]
- },
- {
-  "profile": "GARUDA-PQ-CRASH-SECAGG-1",
-  "generated_at_ms": 1794461080773,
-  "host_reference": true,
-  "crypto_transaction_ms": 14,
-  "crypto_witnesses": 5,
-  "security_cases": [
-   {
-    "id": "attested_range",
-    "passed": true,
-    "evidence": "valid private-range attestation accepted"
-   },
-   {
-    "id": "out_of_range",
-    "passed": true,
-    "evidence": "out-of-range sensor input rejected"
-   },
-   {
-    "id": "corrupt_attestation",
-    "passed": true,
-    "evidence": "corrupted range attestation rejected"
-   },
-   {
-    "id": "telemetry_auth",
-    "passed": true,
-    "evidence": "forged adaptive-policy telemetry rejected"
-   },
-   {
-    "id": "downgrade",
-    "passed": true,
-    "evidence": "non-normative crypto suite rejected"
-   },
-   {
-    "id": "post_compromise",
-    "passed": true,
-    "evidence": "fresh PQ secret changed every node key"
-   },
-   {
-    "id": "revocation",
-    "passed": true,
-    "evidence": "revoked node cannot derive an epoch key"
-   },
-   {
-    "id": "crash_consistency",
-    "passed": true,
-    "evidence": "interrupted transitions recover old/new or fail closed"
-   },
-   {
-    "id": "vector_consistency",
-    "passed": true,
-    "evidence": "fragment manifest binds dimensions and full vector"
-   },
-   {
-    "id": "byzantine_shard",
-    "passed": true,
-    "evidence": "coordinate trimming removed one extreme shard"
-   }
-  ],
-  "scale": [
-   {
-    "members": 5,
-    "pairwise_edges": 10,
-    "median_ns": 10375,
-    "p95_ns": 13375,
-    "worst_ns": 13542,
-    "aggregate_correct": true,
-    "estimated_pairwise_seed_bytes": 320
-   },
-   {
-    "members": 16,
-    "pairwise_edges": 120,
-    "median_ns": 77666,
-    "p95_ns": 84458,
-    "worst_ns": 84625,
-    "aggregate_correct": true,
-    "estimated_pairwise_seed_bytes": 3840
-   },
-   {
-    "members": 32,
-    "pairwise_edges": 496,
-    "median_ns": 286792,
-    "p95_ns": 297834,
-    "worst_ns": 314125,
-    "aggregate_correct": true,
-    "estimated_pairwise_seed_bytes": 15872
-   },
-   {
-    "members": 64,
-    "pairwise_edges": 2016,
-    "median_ns": 1125750,
-    "p95_ns": 1212459,
-    "worst_ns": 1314541,
-    "aggregate_correct": true,
-    "estimated_pairwise_seed_bytes": 64512
-   }
-  ],
-  "packet_loss": [
-   {
-    "packet_loss_percent": 0,
-    "retransmission_budget": 4,
-    "modeled_delivery_bps": 10000,
-    "liveness_expected": true
-   },
-   {
-    "packet_loss_percent": 5,
-    "retransmission_budget": 4,
-    "modeled_delivery_bps": 10000,
-    "liveness_expected": true
-   },
-   {
-    "packet_loss_percent": 15,
-    "retransmission_budget": 4,
-    "modeled_delivery_bps": 9999,
-    "liveness_expected": true
-   },
-   {
-    "packet_loss_percent": 30,
-    "retransmission_budget": 4,
-    "modeled_delivery_bps": 9976,
-    "liveness_expected": true
-   }
-  ],
-  "wire": {
-   "json_bytes": 111,
-   "canonical_cbor_bytes": 30,
-   "coap_bytes": 39,
-   "protected_object_bytes": 52,
-   "reduction_bps": 7297
-  },
-  "adaptive_policy": {
-   "suite": 1,
-   "rekey_epochs": 4,
-   "batch_size": 8,
-   "fragment_bytes": 48,
-   "redundancy": 3,
-   "retransmission_budget": 4,
-   "threshold": 17,
-   "estimated_energy_units": 360
-  },
-  "fixed_policy_energy_units": 420,
-  "physical": {
-   "cortex_m4_cycles": null,
-   "cortex_m33_cycles": null,
-   "stack_bytes": null,
-   "flash_bytes": null,
-   "energy_microjoules": null,
-   "tvla_max_abs_t": null,
-   "status": "pending physical Cortex-M4/M33, RF, power and EM instrumentation"
-  },
-  "limitations": [
-   "host timings are not Cortex-M cycle or energy measurements",
-   "packet-loss results are deterministic analytical models, not RF measurements",
-   "attested range proofs trust the secure sensor boundary and are not zero knowledge",
-   "Tamarin and UC deliverables require separate proof-tool execution and academic review"
-  ]
- },
- {
-  "profile": "GARUDA-PQ-CRASH-SECAGG-1",
-  "generated_at_ms": 1794461080829,
+  "generated_at_ms": 1794872886425,
   "host_reference": true,
   "crypto_transaction_ms": 21,
   "crypto_witnesses": 5,
@@ -1303,44 +1237,83 @@
     "id": "byzantine_shard",
     "passed": true,
     "evidence": "coordinate trimming removed one extreme shard"
+   },
+   {
+    "id": "forged_share",
+    "passed": true,
+    "evidence": "forged recovery share rejected, attributed, and survived"
+   },
+   {
+    "id": "roster_equivocation",
+    "passed": true,
+    "evidence": "no roster split yields two release quorums or both secrets"
+   },
+   {
+    "id": "epoch_scoped_recovery",
+    "passed": true,
+    "evidence": "returned dropout masked by seeds never released"
    }
   ],
   "scale": [
    {
     "members": 5,
     "pairwise_edges": 10,
-    "median_ns": 10708,
-    "p95_ns": 11458,
-    "worst_ns": 13250,
+    "median_ns": 10583,
+    "p95_ns": 11375,
+    "worst_ns": 11917,
     "aggregate_correct": true,
-    "estimated_pairwise_seed_bytes": 320
+    "estimated_pairwise_seed_bytes": 320,
+    "threshold": 4,
+    "collusion_bound": 2,
+    "share_deal_bytes": 863,
+    "share_delivery_bytes": 624,
+    "roster_echo_bytes": 80,
+    "unmask_release_bytes": 220
    },
    {
     "members": 16,
     "pairwise_edges": 120,
-    "median_ns": 79542,
-    "p95_ns": 83583,
-    "worst_ns": 88541,
+    "median_ns": 75458,
+    "p95_ns": 80625,
+    "worst_ns": 80917,
     "aggregate_correct": true,
-    "estimated_pairwise_seed_bytes": 3840
+    "estimated_pairwise_seed_bytes": 3840,
+    "threshold": 11,
+    "collusion_bound": 5,
+    "share_deal_bytes": 2843,
+    "share_delivery_bytes": 2340,
+    "roster_echo_bytes": 300,
+    "unmask_release_bytes": 605
    },
    {
     "members": 32,
     "pairwise_edges": 496,
-    "median_ns": 293542,
-    "p95_ns": 306250,
-    "worst_ns": 327542,
+    "median_ns": 290834,
+    "p95_ns": 296875,
+    "worst_ns": 334583,
     "aggregate_correct": true,
-    "estimated_pairwise_seed_bytes": 15872
+    "estimated_pairwise_seed_bytes": 15872,
+    "threshold": 22,
+    "collusion_bound": 11,
+    "share_deal_bytes": 5723,
+    "share_delivery_bytes": 4836,
+    "roster_echo_bytes": 620,
+    "unmask_release_bytes": 1165
    },
    {
     "members": 64,
     "pairwise_edges": 2016,
-    "median_ns": 1142709,
-    "p95_ns": 1236584,
-    "worst_ns": 1268250,
+    "median_ns": 1152875,
+    "p95_ns": 1363333,
+    "worst_ns": 1409583,
     "aggregate_correct": true,
-    "estimated_pairwise_seed_bytes": 64512
+    "estimated_pairwise_seed_bytes": 64512,
+    "threshold": 43,
+    "collusion_bound": 21,
+    "share_deal_bytes": 11483,
+    "share_delivery_bytes": 9828,
+    "roster_echo_bytes": 1260,
+    "unmask_release_bytes": 2285
    }
   ],
   "packet_loss": [
@@ -1400,14 +1373,16 @@
    "host timings are not Cortex-M cycle or energy measurements",
    "packet-loss results are deterministic analytical models, not RF measurements",
    "attested range proofs trust the secure sensor boundary and are not zero knowledge",
-   "Tamarin and UC deliverables require separate proof-tool execution and academic review"
+   "Tamarin and UC deliverables require separate proof-tool execution and academic review",
+   "the secure-aggregation privacy proof is a written hybrid argument, not machine checked",
+   "a malicious sensor can still bias the sum; inputs are range-attested, not proven"
   ]
  },
  {
   "profile": "GARUDA-PQ-CRASH-SECAGG-1",
-  "generated_at_ms": 1794461080876,
+  "generated_at_ms": 1794872886488,
   "host_reference": true,
-  "crypto_transaction_ms": 12,
+  "crypto_transaction_ms": 22,
   "crypto_witnesses": 5,
   "security_cases": [
    {
@@ -1459,6 +1434,21 @@
     "id": "byzantine_shard",
     "passed": true,
     "evidence": "coordinate trimming removed one extreme shard"
+   },
+   {
+    "id": "forged_share",
+    "passed": true,
+    "evidence": "forged recovery share rejected, attributed, and survived"
+   },
+   {
+    "id": "roster_equivocation",
+    "passed": true,
+    "evidence": "no roster split yields two release quorums or both secrets"
+   },
+   {
+    "id": "epoch_scoped_recovery",
+    "passed": true,
+    "evidence": "returned dropout masked by seeds never released"
    }
   ],
   "scale": [
@@ -1466,37 +1456,61 @@
     "members": 5,
     "pairwise_edges": 10,
     "median_ns": 10750,
-    "p95_ns": 12416,
-    "worst_ns": 14792,
+    "p95_ns": 10916,
+    "worst_ns": 11625,
     "aggregate_correct": true,
-    "estimated_pairwise_seed_bytes": 320
+    "estimated_pairwise_seed_bytes": 320,
+    "threshold": 4,
+    "collusion_bound": 2,
+    "share_deal_bytes": 863,
+    "share_delivery_bytes": 624,
+    "roster_echo_bytes": 80,
+    "unmask_release_bytes": 220
    },
    {
     "members": 16,
     "pairwise_edges": 120,
-    "median_ns": 82250,
-    "p95_ns": 96583,
-    "worst_ns": 98542,
+    "median_ns": 80625,
+    "p95_ns": 81916,
+    "worst_ns": 81959,
     "aggregate_correct": true,
-    "estimated_pairwise_seed_bytes": 3840
+    "estimated_pairwise_seed_bytes": 3840,
+    "threshold": 11,
+    "collusion_bound": 5,
+    "share_deal_bytes": 2843,
+    "share_delivery_bytes": 2340,
+    "roster_echo_bytes": 300,
+    "unmask_release_bytes": 605
    },
    {
     "members": 32,
     "pairwise_edges": 496,
-    "median_ns": 303166,
-    "p95_ns": 315459,
-    "worst_ns": 317667,
+    "median_ns": 295917,
+    "p95_ns": 300208,
+    "worst_ns": 300459,
     "aggregate_correct": true,
-    "estimated_pairwise_seed_bytes": 15872
+    "estimated_pairwise_seed_bytes": 15872,
+    "threshold": 22,
+    "collusion_bound": 11,
+    "share_deal_bytes": 5723,
+    "share_delivery_bytes": 4836,
+    "roster_echo_bytes": 620,
+    "unmask_release_bytes": 1165
    },
    {
     "members": 64,
     "pairwise_edges": 2016,
-    "median_ns": 1165792,
-    "p95_ns": 1311000,
-    "worst_ns": 1333208,
+    "median_ns": 1131583,
+    "p95_ns": 1151667,
+    "worst_ns": 1154959,
     "aggregate_correct": true,
-    "estimated_pairwise_seed_bytes": 64512
+    "estimated_pairwise_seed_bytes": 64512,
+    "threshold": 43,
+    "collusion_bound": 21,
+    "share_deal_bytes": 11483,
+    "share_delivery_bytes": 9828,
+    "roster_echo_bytes": 1260,
+    "unmask_release_bytes": 2285
    }
   ],
   "packet_loss": [
@@ -1556,7 +1570,403 @@
    "host timings are not Cortex-M cycle or energy measurements",
    "packet-loss results are deterministic analytical models, not RF measurements",
    "attested range proofs trust the secure sensor boundary and are not zero knowledge",
-   "Tamarin and UC deliverables require separate proof-tool execution and academic review"
+   "Tamarin and UC deliverables require separate proof-tool execution and academic review",
+   "the secure-aggregation privacy proof is a written hybrid argument, not machine checked",
+   "a malicious sensor can still bias the sum; inputs are range-attested, not proven"
+  ]
+ },
+ {
+  "profile": "GARUDA-PQ-CRASH-SECAGG-1",
+  "generated_at_ms": 1794872886549,
+  "host_reference": true,
+  "crypto_transaction_ms": 21,
+  "crypto_witnesses": 5,
+  "security_cases": [
+   {
+    "id": "attested_range",
+    "passed": true,
+    "evidence": "valid private-range attestation accepted"
+   },
+   {
+    "id": "out_of_range",
+    "passed": true,
+    "evidence": "out-of-range sensor input rejected"
+   },
+   {
+    "id": "corrupt_attestation",
+    "passed": true,
+    "evidence": "corrupted range attestation rejected"
+   },
+   {
+    "id": "telemetry_auth",
+    "passed": true,
+    "evidence": "forged adaptive-policy telemetry rejected"
+   },
+   {
+    "id": "downgrade",
+    "passed": true,
+    "evidence": "non-normative crypto suite rejected"
+   },
+   {
+    "id": "post_compromise",
+    "passed": true,
+    "evidence": "fresh PQ secret changed every node key"
+   },
+   {
+    "id": "revocation",
+    "passed": true,
+    "evidence": "revoked node cannot derive an epoch key"
+   },
+   {
+    "id": "crash_consistency",
+    "passed": true,
+    "evidence": "interrupted transitions recover old/new or fail closed"
+   },
+   {
+    "id": "vector_consistency",
+    "passed": true,
+    "evidence": "fragment manifest binds dimensions and full vector"
+   },
+   {
+    "id": "byzantine_shard",
+    "passed": true,
+    "evidence": "coordinate trimming removed one extreme shard"
+   },
+   {
+    "id": "forged_share",
+    "passed": true,
+    "evidence": "forged recovery share rejected, attributed, and survived"
+   },
+   {
+    "id": "roster_equivocation",
+    "passed": true,
+    "evidence": "no roster split yields two release quorums or both secrets"
+   },
+   {
+    "id": "epoch_scoped_recovery",
+    "passed": true,
+    "evidence": "returned dropout masked by seeds never released"
+   }
+  ],
+  "scale": [
+   {
+    "members": 5,
+    "pairwise_edges": 10,
+    "median_ns": 10750,
+    "p95_ns": 11000,
+    "worst_ns": 11666,
+    "aggregate_correct": true,
+    "estimated_pairwise_seed_bytes": 320,
+    "threshold": 4,
+    "collusion_bound": 2,
+    "share_deal_bytes": 863,
+    "share_delivery_bytes": 624,
+    "roster_echo_bytes": 80,
+    "unmask_release_bytes": 220
+   },
+   {
+    "members": 16,
+    "pairwise_edges": 120,
+    "median_ns": 81750,
+    "p95_ns": 82958,
+    "worst_ns": 83417,
+    "aggregate_correct": true,
+    "estimated_pairwise_seed_bytes": 3840,
+    "threshold": 11,
+    "collusion_bound": 5,
+    "share_deal_bytes": 2843,
+    "share_delivery_bytes": 2340,
+    "roster_echo_bytes": 300,
+    "unmask_release_bytes": 605
+   },
+   {
+    "members": 32,
+    "pairwise_edges": 496,
+    "median_ns": 293084,
+    "p95_ns": 304875,
+    "worst_ns": 306542,
+    "aggregate_correct": true,
+    "estimated_pairwise_seed_bytes": 15872,
+    "threshold": 22,
+    "collusion_bound": 11,
+    "share_deal_bytes": 5723,
+    "share_delivery_bytes": 4836,
+    "roster_echo_bytes": 620,
+    "unmask_release_bytes": 1165
+   },
+   {
+    "members": 64,
+    "pairwise_edges": 2016,
+    "median_ns": 1132833,
+    "p95_ns": 1142375,
+    "worst_ns": 1151583,
+    "aggregate_correct": true,
+    "estimated_pairwise_seed_bytes": 64512,
+    "threshold": 43,
+    "collusion_bound": 21,
+    "share_deal_bytes": 11483,
+    "share_delivery_bytes": 9828,
+    "roster_echo_bytes": 1260,
+    "unmask_release_bytes": 2285
+   }
+  ],
+  "packet_loss": [
+   {
+    "packet_loss_percent": 0,
+    "retransmission_budget": 4,
+    "modeled_delivery_bps": 10000,
+    "liveness_expected": true
+   },
+   {
+    "packet_loss_percent": 5,
+    "retransmission_budget": 4,
+    "modeled_delivery_bps": 10000,
+    "liveness_expected": true
+   },
+   {
+    "packet_loss_percent": 15,
+    "retransmission_budget": 4,
+    "modeled_delivery_bps": 9999,
+    "liveness_expected": true
+   },
+   {
+    "packet_loss_percent": 30,
+    "retransmission_budget": 4,
+    "modeled_delivery_bps": 9976,
+    "liveness_expected": true
+   }
+  ],
+  "wire": {
+   "json_bytes": 111,
+   "canonical_cbor_bytes": 30,
+   "coap_bytes": 39,
+   "protected_object_bytes": 52,
+   "reduction_bps": 7297
+  },
+  "adaptive_policy": {
+   "suite": 1,
+   "rekey_epochs": 4,
+   "batch_size": 8,
+   "fragment_bytes": 48,
+   "redundancy": 3,
+   "retransmission_budget": 4,
+   "threshold": 17,
+   "estimated_energy_units": 360
+  },
+  "fixed_policy_energy_units": 420,
+  "physical": {
+   "cortex_m4_cycles": null,
+   "cortex_m33_cycles": null,
+   "stack_bytes": null,
+   "flash_bytes": null,
+   "energy_microjoules": null,
+   "tvla_max_abs_t": null,
+   "status": "pending physical Cortex-M4/M33, RF, power and EM instrumentation"
+  },
+  "limitations": [
+   "host timings are not Cortex-M cycle or energy measurements",
+   "packet-loss results are deterministic analytical models, not RF measurements",
+   "attested range proofs trust the secure sensor boundary and are not zero knowledge",
+   "Tamarin and UC deliverables require separate proof-tool execution and academic review",
+   "the secure-aggregation privacy proof is a written hybrid argument, not machine checked",
+   "a malicious sensor can still bias the sum; inputs are range-attested, not proven"
+  ]
+ },
+ {
+  "profile": "GARUDA-PQ-CRASH-SECAGG-1",
+  "generated_at_ms": 1794872886612,
+  "host_reference": true,
+  "crypto_transaction_ms": 23,
+  "crypto_witnesses": 5,
+  "security_cases": [
+   {
+    "id": "attested_range",
+    "passed": true,
+    "evidence": "valid private-range attestation accepted"
+   },
+   {
+    "id": "out_of_range",
+    "passed": true,
+    "evidence": "out-of-range sensor input rejected"
+   },
+   {
+    "id": "corrupt_attestation",
+    "passed": true,
+    "evidence": "corrupted range attestation rejected"
+   },
+   {
+    "id": "telemetry_auth",
+    "passed": true,
+    "evidence": "forged adaptive-policy telemetry rejected"
+   },
+   {
+    "id": "downgrade",
+    "passed": true,
+    "evidence": "non-normative crypto suite rejected"
+   },
+   {
+    "id": "post_compromise",
+    "passed": true,
+    "evidence": "fresh PQ secret changed every node key"
+   },
+   {
+    "id": "revocation",
+    "passed": true,
+    "evidence": "revoked node cannot derive an epoch key"
+   },
+   {
+    "id": "crash_consistency",
+    "passed": true,
+    "evidence": "interrupted transitions recover old/new or fail closed"
+   },
+   {
+    "id": "vector_consistency",
+    "passed": true,
+    "evidence": "fragment manifest binds dimensions and full vector"
+   },
+   {
+    "id": "byzantine_shard",
+    "passed": true,
+    "evidence": "coordinate trimming removed one extreme shard"
+   },
+   {
+    "id": "forged_share",
+    "passed": true,
+    "evidence": "forged recovery share rejected, attributed, and survived"
+   },
+   {
+    "id": "roster_equivocation",
+    "passed": true,
+    "evidence": "no roster split yields two release quorums or both secrets"
+   },
+   {
+    "id": "epoch_scoped_recovery",
+    "passed": true,
+    "evidence": "returned dropout masked by seeds never released"
+   }
+  ],
+  "scale": [
+   {
+    "members": 5,
+    "pairwise_edges": 10,
+    "median_ns": 9500,
+    "p95_ns": 15709,
+    "worst_ns": 16542,
+    "aggregate_correct": true,
+    "estimated_pairwise_seed_bytes": 320,
+    "threshold": 4,
+    "collusion_bound": 2,
+    "share_deal_bytes": 863,
+    "share_delivery_bytes": 624,
+    "roster_echo_bytes": 80,
+    "unmask_release_bytes": 220
+   },
+   {
+    "members": 16,
+    "pairwise_edges": 120,
+    "median_ns": 70958,
+    "p95_ns": 78250,
+    "worst_ns": 81583,
+    "aggregate_correct": true,
+    "estimated_pairwise_seed_bytes": 3840,
+    "threshold": 11,
+    "collusion_bound": 5,
+    "share_deal_bytes": 2843,
+    "share_delivery_bytes": 2340,
+    "roster_echo_bytes": 300,
+    "unmask_release_bytes": 605
+   },
+   {
+    "members": 32,
+    "pairwise_edges": 496,
+    "median_ns": 291750,
+    "p95_ns": 305042,
+    "worst_ns": 306084,
+    "aggregate_correct": true,
+    "estimated_pairwise_seed_bytes": 15872,
+    "threshold": 22,
+    "collusion_bound": 11,
+    "share_deal_bytes": 5723,
+    "share_delivery_bytes": 4836,
+    "roster_echo_bytes": 620,
+    "unmask_release_bytes": 1165
+   },
+   {
+    "members": 64,
+    "pairwise_edges": 2016,
+    "median_ns": 1124458,
+    "p95_ns": 1153917,
+    "worst_ns": 1164625,
+    "aggregate_correct": true,
+    "estimated_pairwise_seed_bytes": 64512,
+    "threshold": 43,
+    "collusion_bound": 21,
+    "share_deal_bytes": 11483,
+    "share_delivery_bytes": 9828,
+    "roster_echo_bytes": 1260,
+    "unmask_release_bytes": 2285
+   }
+  ],
+  "packet_loss": [
+   {
+    "packet_loss_percent": 0,
+    "retransmission_budget": 4,
+    "modeled_delivery_bps": 10000,
+    "liveness_expected": true
+   },
+   {
+    "packet_loss_percent": 5,
+    "retransmission_budget": 4,
+    "modeled_delivery_bps": 10000,
+    "liveness_expected": true
+   },
+   {
+    "packet_loss_percent": 15,
+    "retransmission_budget": 4,
+    "modeled_delivery_bps": 9999,
+    "liveness_expected": true
+   },
+   {
+    "packet_loss_percent": 30,
+    "retransmission_budget": 4,
+    "modeled_delivery_bps": 9976,
+    "liveness_expected": true
+   }
+  ],
+  "wire": {
+   "json_bytes": 111,
+   "canonical_cbor_bytes": 30,
+   "coap_bytes": 39,
+   "protected_object_bytes": 52,
+   "reduction_bps": 7297
+  },
+  "adaptive_policy": {
+   "suite": 1,
+   "rekey_epochs": 4,
+   "batch_size": 8,
+   "fragment_bytes": 48,
+   "redundancy": 3,
+   "retransmission_budget": 4,
+   "threshold": 17,
+   "estimated_energy_units": 360
+  },
+  "fixed_policy_energy_units": 420,
+  "physical": {
+   "cortex_m4_cycles": null,
+   "cortex_m33_cycles": null,
+   "stack_bytes": null,
+   "flash_bytes": null,
+   "energy_microjoules": null,
+   "tvla_max_abs_t": null,
+   "status": "pending physical Cortex-M4/M33, RF, power and EM instrumentation"
+  },
+  "limitations": [
+   "host timings are not Cortex-M cycle or energy measurements",
+   "packet-loss results are deterministic analytical models, not RF measurements",
+   "attested range proofs trust the secure sensor boundary and are not zero knowledge",
+   "Tamarin and UC deliverables require separate proof-tool execution and academic review",
+   "the secure-aggregation privacy proof is a written hybrid argument, not machine checked",
+   "a malicious sensor can still bias the sum; inputs are range-attested, not proven"
   ]
  }
 ]

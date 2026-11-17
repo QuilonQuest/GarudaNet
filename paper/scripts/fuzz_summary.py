@@ -1,7 +1,13 @@
 #!/usr/bin/env python3
 """Reduce the output of run_fuzz_campaign.sh to the archived evidence.
 
-    fuzz_summary.py <work dir>/out <paper/data/fuzz>
+    fuzz_summary.py <work dir>/out <paper/data/fuzz> [<dir of the fuzz binaries>]
+
+libFuzzer writes a slow-unit file for any single execution that takes more than
+ten seconds of wall time. That is a report, not a crash, and on a machine that
+stalls briefly it says nothing about the input. When the directory of the fuzz
+binaries is given, every slow unit is re-executed three times and the times are
+recorded, so the gate downstream can tell a slow input from a stalled machine.
 
 Writes fuzz-summary.json, versions.txt and, per target, the head and tail of
 every libFuzzer job log (the full logs are megabytes of NEW/REDUCE lines).
@@ -9,12 +15,15 @@ A crash, timeout, out-of-memory report or non-zero job exit is recorded, not
 hidden: the summary carries the counts and the gate is decided downstream.
 """
 import json
+import os
 import pathlib
 import re
+import subprocess
 import sys
 
 TARGETS = ["fuzz_frame_open", "fuzz_join_decode", "fuzz_fragment_reassembly",
-           "fuzz_journal_recover", "fuzz_gateway_verify"]
+           "fuzz_journal_recover", "fuzz_gateway_verify", "fuzz_secagg_decode",
+           "fuzz_core_join"]
 STATUS = re.compile(r"^#(\d+)\s+(INITED|NEW|REDUCE|pulse|RELOAD|DONE)\s+cov: (\d+) ft: (\d+) corp: (\d+)/(\S+)")
 LIB = ("backend/src/", "crates/garudanet-core/src/")
 
@@ -108,6 +117,20 @@ def main():
             "peak_rss_mb": max(j["peak_rss_mb"] or 0 for j in jobs),
             "slowest_unit_s": max(j["slowest_unit_s"] or 0 for j in jobs),
         }
+        entry["slow_units"] = []
+        for a in artifacts:
+            name = a.lstrip("./")
+            if not name.startswith("slow-unit-"):
+                continue
+            rec = {"name": name, "bytes": (d / "artifacts" / name).stat().st_size,
+                   "reported_seconds": entry["slowest_unit_s"], "reexecution_ms": []}
+            if len(sys.argv) > 3:
+                for _ in range(3):
+                    r = subprocess.run([str(pathlib.Path(sys.argv[3]) / t), str(d / "artifacts" / name)],
+                                       capture_output=True, text=True, env=dict(os.environ, ASAN_OPTIONS="detect_odr_violation=0"))
+                    m = re.search(r"Executed .* in (\d+) ms", r.stderr)
+                    rec["reexecution_ms"].append(int(m[1]) if m and r.returncode == 0 else None)
+            entry["slow_units"].append(rec)
         cov = d / "coverage.json"
         if cov.exists() and cov.stat().st_size:
             entry["coverage"] = coverage(cov)

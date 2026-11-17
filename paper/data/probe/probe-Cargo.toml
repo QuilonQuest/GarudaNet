@@ -1,12 +1,13 @@
 [package]
 name = "garudanet-probe"
-version = "0.2.0"
+version = "0.3.0"
 edition = "2024"
 
 [dependencies]
 # Point this at the backend crate of a GarudaNet checkout, and copy that checkout's
 # Cargo.lock next to this manifest so the probe resolves the same dependency versions.
 garudanet = { path = "../GarudaNet/backend" }
+garudanet-core = { path = "../GarudaNet/crates/garudanet-core" }
 serde_json = "1"
 
 [workspace]

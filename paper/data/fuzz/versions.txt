@@ -1,5 +1,5 @@
-implementation_commit: 6efa49651fa965b4e6a1649291cb7df49f2ad672
-harness_patch_sha256: 7d4c21f0f96eb4917b58745adc8310efb491de9b45f48cb3c5f2e3b6482d18f6
+implementation_commit: c98a5e6d455d48ba86695e9c5bf45a7137936e25
+fuzz_lock_sha256: 7c801517bddb4338809bc596311208bcf2913015d8c12ff89830502a100f5782
 rustc: rustc 1.102.0-nightly (5f4effd57 2026-11-13)
 cargo: cargo 1.102.0-nightly (ede6cefea 2026-11-11)
 cargo_fuzz: cargo-fuzz 0.13.2
@@ -7,9 +7,10 @@ host_triple: aarch64-apple-darwin
 seconds_per_job: 3600
 jobs_per_target: 2
 sanitizer: address; debug_assertions: on
-started_utc: 2026-11-15T15:22:47Z
+started_utc: 2026-11-16T23:48:14Z
+fuzz_lock_unchanged_by_build: yes
 dep_ml-kem: 0.3.2
 dep_ml-dsa: 0.1.1
 dep_ascon-aead: 0.6.0
 dep_libfuzzer-sys: 0.4.13
-finished_utc: 2026-11-15T16:23:17Z
+finished_utc: 2026-11-17T00:49:13Z

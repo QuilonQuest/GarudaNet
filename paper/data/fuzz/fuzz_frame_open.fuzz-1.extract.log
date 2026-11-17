@@ -1,33 +1,33 @@
 INFO: Running with entropic power schedule (0xFF, 100).
-INFO: Seed: 1032228434
-INFO: Loaded 1 modules   (115571 inline 8-bit counters): 115571 [0x1017a2c40, 0x1017befb3), 
-INFO: Loaded 1 PC tables (115571 PCs): 115571 [0x1017befb8,0x1019826e8), 
-INFO:       11 files found in <work>/corpus/fuzz_frame_open
-INFO: seed corpus: files: 11 min: 10b max: 76b total: 526b rss: 50Mb
-#12	INITED cov: 130 ft: 153 corp: 10/474b exec/s: 0 rss: 50Mb
-#21	NEW    cov: 132 ft: 155 corp: 11/521b lim: 76 exec/s: 0 rss: 51Mb L: 47/76 MS: 4 ChangeBit-CopyPart-ChangeByte-InsertRepeatedBytes-
-#36	REDUCE cov: 132 ft: 155 corp: 11/518b lim: 76 exec/s: 0 rss: 51Mb L: 7/76 MS: 5 ChangeByte-InsertByte-ChangeBit-CMP-EraseBytes- DE: "\377\377"-
-#95	REDUCE cov: 132 ft: 155 corp: 11/512b lim: 76 exec/s: 0 rss: 51Mb L: 43/76 MS: 4 PersAutoDict-ChangeBit-CopyPart-EraseBytes- DE: "\377\377"-
-#97	REDUCE cov: 132 ft: 155 corp: 11/504b lim: 76 exec/s: 0 rss: 51Mb L: 35/76 MS: 2 ChangeASCIIInt-EraseBytes-
-#259	NEW    cov: 133 ft: 156 corp: 12/548b lim: 76 exec/s: 0 rss: 51Mb L: 44/76 MS: 2 CopyPart-ChangeBit-
-[... 66 lines omitted ...]
-#4194304	pulse  cov: 140 ft: 217 corp: 30/5323b lim: 4096 exec/s: 24672 rss: 89Mb
-#4663569	REDUCE cov: 140 ft: 217 corp: 30/5321b lim: 4096 exec/s: 24674 rss: 92Mb L: 2092/2092 MS: 5 InsertByte-PersAutoDict-PersAutoDict-EraseBytes-CopyPart- DE: "E\000\000\000\000\000\000\000"-"\377\377"-
-#8388608	pulse  cov: 140 ft: 217 corp: 30/5321b lim: 4096 exec/s: 24385 rss: 102Mb
-#16777216	pulse  cov: 140 ft: 217 corp: 30/5321b lim: 4096 exec/s: 24420 rss: 153Mb
-#33554432	pulse  cov: 140 ft: 217 corp: 30/5321b lim: 4096 exec/s: 24385 rss: 175Mb
-#67108864	pulse  cov: 140 ft: 217 corp: 30/5321b lim: 4096 exec/s: 24573 rss: 175Mb
-#88922559	DONE   cov: 140 ft: 217 corp: 30/5321b lim: 4096 exec/s: 24693 rss: 192Mb
+INFO: Seed: 1824546977
+INFO: Loaded 1 modules   (130339 inline 8-bit counters): 130339 [0x100e5c270, 0x100e7bf93), 
+INFO: Loaded 1 PC tables (130339 PCs): 130339 [0x100e7bf98,0x1010791c8), 
+INFO:        6 files found in <work>/corpus/fuzz_frame_open
+INFO: seed corpus: files: 6 min: 36b max: 76b total: 336b rss: 50Mb
+#7	INITED cov: 114 ft: 137 corp: 6/336b exec/s: 0 rss: 50Mb
+#8	NEW    cov: 120 ft: 143 corp: 7/380b lim: 76 exec/s: 0 rss: 51Mb L: 44/76 MS: 1 ChangeBit-
+#10	NEW    cov: 128 ft: 151 corp: 8/447b lim: 76 exec/s: 0 rss: 51Mb L: 67/76 MS: 2 ShuffleBytes-InsertRepeatedBytes-
+#11	NEW    cov: 129 ft: 152 corp: 9/468b lim: 76 exec/s: 0 rss: 51Mb L: 21/76 MS: 1 CrossOver-
+#12	REDUCE cov: 129 ft: 152 corp: 9/454b lim: 76 exec/s: 0 rss: 51Mb L: 54/76 MS: 1 CrossOver-
+#33	REDUCE cov: 129 ft: 152 corp: 9/444b lim: 76 exec/s: 0 rss: 51Mb L: 42/76 MS: 1 EraseBytes-
+[... 103 lines omitted ...]
+#33554432	pulse  cov: 140 ft: 217 corp: 30/5308b lim: 4096 exec/s: 13357 rss: 92Mb
+#48523981	DONE   cov: 140 ft: 217 corp: 30/5308b lim: 4096 exec/s: 13475 rss: 109Mb
 ###### Recommended dictionary. ######
-"\377\377" # Uses: 1613238
-"\001\000\000\000\000\000\000\034" # Uses: 1614286
-"\013\000\000\000\000\000\000\000" # Uses: 1612891
-"\000\000\000\000\000\000\0008" # Uses: 1612593
-"E\000\000\000\000\000\000\000" # Uses: 1612761
+"\377\377\377\377" # Uses: 439999
+"\001\000\000\000\000\000\000\017" # Uses: 437846
+"\024\000\000\000\000\000\000\000" # Uses: 437885
+"\377\377" # Uses: 442174
+"\000\000" # Uses: 441052
+"\377\377\377\377\377\377\377\377" # Uses: 436731
+"\377\377\377\377\377\377\001\014" # Uses: 437067
+"\020\000\000\000\000\000\000\000" # Uses: 435612
+"\000\000\000\000" # Uses: 437226
+"\034\000\000\000\000\000\000\000" # Uses: 435337
 ###### End of recommended dictionary. ######
-Done 88922559 runs in 3601 second(s)
-stat::number_of_executed_units: 88922559
-stat::average_exec_per_sec:     24693
-stat::new_units_added:          65
+Done 48523981 runs in 3601 second(s)
+stat::number_of_executed_units: 48523981
+stat::average_exec_per_sec:     13475
+stat::new_units_added:          98
 stat::slowest_unit_time_sec:    0
-stat::peak_rss_mb:              192
+stat::peak_rss_mb:              109

@@ -1,0 +1,33 @@
+INFO: Running with entropic power schedule (0xFF, 100).
+INFO: Seed: 1824621186
+INFO: Loaded 1 modules   (131826 inline 8-bit counters): 131826 [0x10107a570, 0x10109a862), 
+INFO: Loaded 1 PC tables (131826 PCs): 131826 [0x10109a868,0x10129d788), 
+INFO:        9 files found in <work>/corpus/fuzz_secagg_decode
+INFO: seed corpus: files: 9 min: 20b max: 3970b total: 11363b rss: 50Mb
+#10	INITED cov: 1187 ft: 1500 corp: 9/11363b exec/s: 0 rss: 53Mb
+#11	NEW    cov: 1188 ft: 1501 corp: 10/11390b lim: 3970 exec/s: 0 rss: 53Mb L: 27/3970 MS: 1 CrossOver-
+	NEW_FUNC[1/1]: 0x0001008562a0 in _RINvNtCs4Etoi2s8gff_4core3ptr9drop_glueINtNtNtNtCs3gMUvsoDHeY_5alloc11collections5btree3map8BTreeMaptNtNtCscK5WZ8VW43A_9garudanet11aggregation19SharePairCommitmentEEB1F_+0x0 (fuzz_secagg_decode:arm64+0x1000aa2a0)
+#16	NEW    cov: 1196 ft: 1545 corp: 11/11547b lim: 3970 exec/s: 0 rss: 54Mb L: 157/3970 MS: 5 CrossOver-ChangeBinInt-ChangeASCIIInt-ShuffleBytes-InsertByte-
+	NEW_FUNC[1/1]: 0x000100866cc0 in _RINvNtCs4Etoi2s8gff_4core3ptr9drop_glueNtNtCscK5WZ8VW43A_9garudanet9mask_keys13MaskKeyAdvertEBF_+0x0 (fuzz_secagg_decode:arm64+0x1000bacc0)
+#23	NEW    cov: 1205 ft: 1554 corp: 12/14894b lim: 3970 exec/s: 0 rss: 54Mb L: 3347/3970 MS: 2 ChangeBit-InsertRepeatedBytes-
+[... 2145 lines omitted ...]
+"9\000\000\000\000\000\000\000" # Uses: 39018
+"\377\377\377\377\377\377\377?" # Uses: 38455
+"\001\000\000\000\000\000&\207" # Uses: 37818
+"\027\000\000\000\000\000\000\000" # Uses: 33130
+"!\003\000\000\000\000\000\000" # Uses: 33356
+"\000\000\000\000\000\000\000\021" # Uses: 31308
+"\000\000\000\000\000\000\000\014" # Uses: 29143
+"\000\000\000\000\000\000\000\002" # Uses: 28990
+"?\377\377\377\377\377\377\377" # Uses: 21354
+"\000\000\000\000\000\000\000\004" # Uses: 13476
+"\377\377\377\377\377\377\377\013" # Uses: 12357
+"\366\021\000\000\000\000\000\000" # Uses: 8477
+"\010\000\000\000\000\000\000\000" # Uses: 6489
+###### End of recommended dictionary. ######
+Done 23178792 runs in 3601 second(s)
+stat::number_of_executed_units: 23178792
+stat::average_exec_per_sec:     6436
+stat::new_units_added:          2001
+stat::slowest_unit_time_sec:    0
+stat::peak_rss_mb:              487

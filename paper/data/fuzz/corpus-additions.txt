@@ -1,0 +1,17 @@
+Corpus files written per five-minute interval, all seven targets, local time (UTC+5:30).
+The campaign ran 05:18:14 to 06:19:13. The lid was closed 05:56:42 to 06:07:46 (pmset log:
+'Entering DarkWake state due to Clamshell Sleep ... Using AC', then 'DarkWake to FullWake').
+interval_start files
+05:15 1546
+05:20 909
+05:25 224
+05:30 205
+05:35 126
+05:40 100
+05:45 67
+05:50 61
+05:55 75
+06:00 91
+06:05 63
+06:10 64
+06:15 58

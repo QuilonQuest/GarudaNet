@@ -1,0 +1,25 @@
+TLC2 Version 2.17 of 02 February 2022 (rev: 3c7caa5)
+Running breadth-first search Model-Checking with fp 88 and seed 8377977658723471501 with 12 workers on 12 cores with 5461MB heap and 64MB offheap memory [pid: 26785] (Mac OS X 27.3 aarch64, Homebrew 27.0.1.0.3 x86_64, MSBDiskFPSet, DiskStateQueue).
+Parsing file <checkout>/security/tla/GarudaNetSecAgg.tla
+Parsing file /private/var/folders/z1/jv6j4l290_n4w75vycftxchw0000gn/T/Naturals.tla
+Parsing file /private/var/folders/z1/jv6j4l290_n4w75vycftxchw0000gn/T/FiniteSets.tla
+Parsing file /private/var/folders/z1/jv6j4l290_n4w75vycftxchw0000gn/T/TLC.tla
+Parsing file /private/var/folders/z1/jv6j4l290_n4w75vycftxchw0000gn/T/Sequences.tla
+Semantic processing of module Naturals
+Semantic processing of module Sequences
+Semantic processing of module FiniteSets
+Semantic processing of module TLC
+Semantic processing of module GarudaNetSecAgg
+Starting... (2026-11-16 06:53:06)
+Computing initial states...
+Finished computing initial states: 1 distinct state generated at 2026-11-16 06:53:06.
+Progress(9) at 2026-11-16 06:53:09: 696,605 states generated (696,605 s/min), 181,867 distinct states found (181,867 ds/min), 136,573 states left on queue.
+Model checking completed. No error has been found.
+  Estimates of the probability that TLC did not check all reachable states
+  because two distinct states had the same fingerprint:
+  calculated (optimistic):  val = 5.2E-7
+  based on the actual fingerprints:  val = 6.4E-8
+7728361 states generated, 1571550 distinct states found, 0 states left on queue.
+The depth of the complete state graph search is 16.
+The average outdegree of the complete state graph is 1 (minimum is 0, the maximum 31 and the 95th percentile is 8).
+Finished in 38s at (2026-11-16 06:53:44)

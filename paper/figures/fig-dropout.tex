@@ -1,41 +1,43 @@
-% Dropout recovery at n=32, t=22, d=4. Data: data/gen/dropout.dat
+% One aggregation epoch at n=32, t=22, d=4. Data: data/gen/dropout.dat, data/gen/epochcost.dat
 \begin{subfigure}[t]{0.49\textwidth}
 \centering
 \begin{tikzpicture}
 \begin{axis}[
   width=0.96\linewidth, height=5.4cm,
-  xlabel={Seeds reconstructed, $|\mathcal{S}|(1+|\mathcal{D}|)$},
-  ylabel={Gateway finalisation (ms)},
-  xmin=0, ymin=0, grid=major, grid style={black!12},
-  legend style={font=\scriptsize, at={(0.97,0.04)}, anchor=south east, draw=none, fill=none},
+  xlabel={Dropouts $|\mathcal{D}|$ of $n=32$},
+  ylabel={Aggregator time (ms)},
+  xtick={0,2,5,10}, xmin=-1, xmax=11, ymin=0, grid=major, grid style={black!12},
+  legend style={font=\scriptsize, at={(0.97,0.97)}, anchor=north east, draw=none, fill=none},
   tick label style={font=\scriptsize}, label style={font=\scriptsize},
-  every axis plot/.append style={thick},
-  nodes near coords, point meta=explicit symbolic,
-  nodes near coords style={font=\scriptsize, anchor=south east, inner sep=2pt}
+  every axis plot/.append style={thick}
 ]
-\addplot[only marks, color=blue!70!black, mark=*, mark size=1.8pt, error bars/.cd, y dir=both, y explicit]
-  table[x=seeds, y=median, y error minus=lo, y error plus=hi, meta=d] {data/gen/dropout.dat};
-\addlegendentry{median (label: dropouts)}
-\addplot[color=black!50, dashed, mark=none, domain=0:250, samples=2, nodes near coords={}] {\evDropSlopePlot*x+\evDropInterceptPlot};
-\addlegendentry{least-squares line}
+\addplot[color=blue!70!black, mark=*, mark size=1.8pt, error bars/.cd, y dir=both, y explicit]
+  table[x=d, y=finalize, y error minus=flo, y error plus=fhi] {data/gen/dropout.dat};
+\addlegendentry{finalise}
+\addplot[color=orange!80!black, mark=square*, mark size=1.6pt, error bars/.cd, y dir=both, y explicit]
+  table[x=d, y=verify, y error minus=vlo, y error plus=vhi] {data/gen/dropout.dat};
+\addlegendentry{verify shares}
 \end{axis}
 \end{tikzpicture}
-\caption{Finalisation time.}
+\caption{Aggregator work per epoch.}
 \end{subfigure}\hfill
 \begin{subfigure}[t]{0.49\textwidth}
 \centering
 \begin{tikzpicture}
 \begin{axis}[
-  width=0.96\linewidth, height=5.4cm, ybar, bar width=14pt,
-  xlabel={Dropouts $|\mathcal{D}|$ of $n=32$},
-  ylabel={Share traffic (kB)},
-  symbolic x coords={0,2,5,10}, xtick=data, ymin=0, ymax=200,
-  nodes near coords, nodes near coords style={font=\scriptsize, /pgf/number format/.cd, fixed, precision=1},
+  width=0.86\linewidth, height=5.4cm, xbar, bar width=7pt,
+  xlabel={Bytes per sensor per epoch},
+  symbolic y coords={reading,release,echoes-out,deal,roster,echoes-in,shares-in},
+  ytick=data, yticklabel style={font=\scriptsize},
+  yticklabels={reading,release,echoes out,deal,roster in,echoes in,shares in},
+  xmin=0, xmax=7800, y dir=reverse, xtick={0,2000,4000,6000},
+  nodes near coords, nodes near coords style={font=\scriptsize, /pgf/number format/.cd, fixed, precision=0, 1000 sep={\,}},
   tick label style={font=\scriptsize}, label style={font=\scriptsize},
-  grid=major, grid style={black!12}, enlarge x limits=0.2
+  scaled x ticks=false, xticklabel style={/pgf/number format/.cd, fixed, 1000 sep={\,}},
+  grid=major, grid style={black!12}, enlarge y limits=0.12
 ]
-\addplot[fill=blue!35, draw=blue!60!black] table[x=d, y=kbytes] {data/gen/dropout.dat};
+\addplot[fill=blue!35, draw=blue!60!black] table[y=object, x=bytes] {data/gen/epochcost.dat};
 \end{axis}
 \end{tikzpicture}
-\caption{Recovery shares, 33 bytes each.}
+\caption{Traffic of one sensor, $n=32$.}
 \end{subfigure}

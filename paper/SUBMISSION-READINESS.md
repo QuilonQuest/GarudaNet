@@ -1,111 +1,131 @@
-# Submission readiness (revision 3, 2026-11-15)
+# Submission readiness (revision 4, 2026-11-17)
 
-**Verdict: not yet ready for a Q1 submission under the current title.** The
-manuscript is now accurate about what the artefact does, and that accuracy is
-what exposes the gap: the implementation does not yet provide the private
-aggregation that the title promises. Ten of thirty-three claim gates fail.
-Five of them were found in this revision by auditing each design claim against
-the code, and four of those five concern the aggregation layer.
+## Verdict
 
-This file records how that verdict was reached, what this revision changed,
-and what has to happen before submission.
+**Closer, and not yet ready to submit as it stands.** Revision 3 could not be
+submitted under its title because the code did not implement private
+aggregation. That obstacle is gone: the implementation now does, and the
+article's claims match its title. What stands between this revision and a Q1
+submission is no longer a gap in the artefact. It is three things the authors
+must do themselves, listed in the next section.
 
-## How the verdict was reached
+| | Revision 3 | Revision 4 |
+| --- | --- | --- |
+| Implementation commit | `6efa496` | `c98a5e6` |
+| Claim gates | 33 | 36 |
+| Passing | 23 | 29 |
+| Failing | 10 | 7 |
+| Aggregation claim | correctness only | sum privacy, written proof |
+| Tests | 61 | 120 |
+| Fuzz targets | 5 (2 defective) | 7 |
 
-1. An independent referee-style review of revision 2 against the implementation
-   at commit `6efa496`. Every finding used below was then re-checked against the
-   source file and line it cites.
-2. A fuzz campaign over the five cargo-fuzz targets (the open gate G25).
-3. A rebuild of every number from the archived evidence.
+## What the authors must do before submitting
 
-## What the review found, and where the paper now says so
+1. **Check the privacy proof yourselves, line by line.** Appendix
+   `app:privacy` and `security/secagg-privacy.md` in the implementation were
+   drafted with AI assistance. The one part of the argument that a tool
+   checked, the counting lemmas, was wrong in the first version of the
+   protocol: the model checker found an attack. Treat every other step as
+   unverified until a cryptographer on the author team, or a colleague, has
+   read it. An independent adversarial review was run for this revision and
+   its findings are in the last section of this file.
+2. **Cut the length.** The body is well over 20,000 words and the PDF runs to
+   64 pages with appendices. Most journals in this area expect 8,000
+   to 12,000 words. Candidates for an online supplement: the lemma tables,
+   the mutant table, the negative-case table, the three design extensions,
+   the lifecycle-model detail and the proof. A venue without a page limit is
+   the alternative.
+3. **Decide what to do about hardware.** No number in the article comes from
+   a microcontroller or a radio. For a wireless-sensor-network venue a
+   referee is likely to ask for at least one board measurement of the join
+   and of one aggregation epoch. The article is honest about the absence;
+   that does not make the absence acceptable to every venue.
 
-| Finding | Where in the code | Gate | Paper section |
+## Gate ledger: what changed and why
+
+| Gate | Revision 3 | Revision 4 | Evidence |
 | --- | --- | --- | --- |
-| Pairwise mask seeds are never established between sensors. `derive_pairwise_seed` has no caller; the harness installs constant seeds and distributes shares itself. | `backend/src/join.rs`, `backend/src/demo.rs` | G29 (fail) | 3.2, 4.4, 8 |
-| Seeds live for a rekey interval, the per-epoch mask is `XOF(seed, "pm", epoch)`, and the gateway reconstructs seeds every epoch. A node that drops out once and returns is exposed for the rest of the interval. | `backend/src/crypto.rs` (`expand_mask`), `backend/src/aggregation.rs` (`unmask`) | G30 (fail) | 3.2, 4.4, 8 |
-| A forged Shamir share is not detected. `wrong_share_rejected_during_reconstruction` asserts `Ok` with a wrong secret; `missing_edge_fail_closed` asserts `Ok` with a wrong aggregate. | `backend/src/aggregation.rs` tests | G31 (fail) | 4.4, 5.3, 8 |
-| No privacy definition, collusion bound or proof. The roster is signed by the aggregator alone; `2t > n` is below the two-thirds regime of the literature. | `backend/src/protocol.rs`, `backend/src/config.rs` | G32 (fail) | 3.2, 8 |
-| The `no_std` core cannot hold a join: 2,048-byte reassembly and certificate bounds against a 9,374-byte M2. | `crates/garudanet-core/src/lib.rs` | G33 (fail) | 3.1, 8 |
-| Each unauthenticated M1 costs the gateway one ML-DSA-65 signature and three verifications. | `backend/src/pqc_join.rs` | text | 4.2, 8 |
-| Signing is deterministic ML-DSA; journal and slot tags are compared with `!=`. | `backend/src/pqc.rs`, `backend/src/persistence.rs` | text | 4.1, 8 |
-| The group key schedule uses a static root; approvals are counted, not authenticated; `crypto::ratchet` is dead code. | `backend/src/research.rs`, `backend/src/crypto.rs` | G11 qualified | 4.6, 8 |
-| Ten of 33 lemmas are existence lemmas, each theory has one identity per role, and only 9 of 23 universal lemmas are falsified by a mutant. The "post-compromise" lemmas show session independence, not healing. | `security/model/*.spthy` | text | 6.4, 7.4, 8 |
-| The replay model-checking profile has a two-value sequence space. | `security/tla/GarudaNetReplay_3.cfg` | text | 6.4 |
+| G25 fuzz campaign | Pass, two harnesses repaired by a patch | Pass, committed code, seven targets | `data/fuzz/` |
+| G29 pairwise mask roots | Fail | Pass | `backend/src/mask_keys.rs`, 9 tests |
+| G30 epoch-scoped secrets | Fail | Pass | `returning_dropout_is_not_exposed_by_earlier_recovery` |
+| G31 forged share detected | Fail | Pass | `shamir::reconstruct_verified`, `Aggregator::accept_release` |
+| G32 privacy definition and proof | Fail | Pass (written proof) | Appendix `app:privacy` |
+| G33 embedded core holds a join | Fail | Pass (host adapters) | `backend/tests/core_join.rs`, 11 tests |
+| G34 release rules model-checked | new | Pass | `data/tla/secagg/`, 14 TLC runs |
+| G35 aggregation rounds in the `no_std` core | new | **Fail** | host crate only |
+| G36 aggregation objects in authenticated frames | new | **Fail** | only the masked input is framed |
 
-## The fuzz gate (G25): now passing
+Still failing from revision 3: G23 (one lifecycle mutant survives), G24 (no
+refinement proof), G26 and G27 (hardware), G28 (independent audit, now
+including review of the privacy proof).
 
-- Two of the five harnesses were defective at `6efa496`. `fuzz_journal_recover`
-  does not compile. `fuzz_fragment_reassembly` panics in its own code on any
-  input whose last chunk is one byte. Evidence is in
-  [`data/fuzz/pre-repair/`](data/fuzz/pre-repair/).
-- The fuzz package has no lockfile, so it links newer dependency versions than
-  the gateway. The provenance command names no target and passes an option
-  `cargo fuzz` does not accept.
-- With a three-line harness patch
-  ([`data/fuzz/harness-fix.patch`](data/fuzz/harness-fix.patch)) and the build
-  pinned to the workspace lockfile, the campaign ran ten processor-hours (535 million executions on the
-  four structured targets and 5.9 billion on the shallow gateway-policy target) with
-  no crash, sanitizer report, timeout or out-of-memory condition.
-- The pass covers panic-freedom and memory safety of five parsing surfaces. It
-  is not evidence of functional correctness; see the limits listed in the
-  paper's Section 7.5.
+## Things a referee will raise
 
-Reproduce with `scripts/run_fuzz_campaign.sh` and `scripts/fuzz_summary.py`
-(see [`README.md`](README.md)). The implementation checkout is never modified.
+- **The cost.** At the normative profile a sensor sends 7,508 bytes per epoch
+  beyond a 77-byte reading and receives 8,791. One key establishment costs it
+  about 18 kB sent and 161 kB received on average. The article reports this
+  plainly and names sub-clusters as the remedy, but it does not implement or
+  measure them.
+- **No baseline.** There is no measured comparison with another secure
+  aggregation implementation. The only comparison is a computed classical
+  join.
+- **The proof assumes static corruption and idealises Ascon** as a
+  pseudorandom function and a random oracle.
+- **A malicious sensor can bias the sum** and is not detected. This is stated
+  as a non-goal.
+- **The round has not run over a link.** Deals, echoes and releases cross
+  their encodings in process (G36).
+- **Model checking covers three to six sensors.**
+- **AI assistance.** The declaration in `sections/10-declarations.tex` now
+  says that the assistant implemented the aggregation changes and drafted the
+  proof and the model. Confirm that the wording is accurate and that the
+  target journal's policy permits it.
 
-## Work required before a Q1 submission
+## Corrections made in this revision that are worth knowing about
 
-In the implementation repository, in priority order:
-
-1. **Establish pairwise seeds with a post-quantum exchange** (G29), or relay
-   them through the gateway under end-to-end authenticated encryption, and
-   implement share transport. Measure the bytes: 496 pairs at n = 32.
-2. **Make masks fresh per epoch** (G30): fresh seeds and shares every round, or
-   a Flamingo-style per-round derivation from keys that are never reconstructed.
-3. **Make shares verifiable** (G31): verifiable secret sharing or seed
-   commitments checked at reconstruction. Rename or rewrite the two tests whose
-   names contradict their assertions.
-4. **State and prove the privacy of the round** (G32), with a collusion bound
-   and a survivor-side consistency rule for the roster. Raise the adaptive
-   policy's threshold floor accordingly.
-5. **Size the `no_std` core for the join** (G33).
-6. Apply the fuzz harness patch, commit a `fuzz/Cargo.lock`, and correct the
-   provenance command.
-7. Small hardening changes: hoist the gateway self-checks out of the per-M1
-   path and add a rate limit; use hedged ML-DSA signing; compare tags in
-   constant time; consider ML-KEM-768.
-8. From revision 2, still open: the boot-epoch invariant in the TLA+ model
-   (`data/mutation/mutants.diff`), the fail-closed versus roll-forward recovery
-   rule, and the unimplemented compact rekey exchange.
-
-Evidence that only hardware or third parties can supply (G26, G27, G28) stays
-open; a referee will ask at least for Cortex-M4 cycle counts.
-
-## Two ways to get to a submission
-
-- **Narrow the paper to what is demonstrated now.** A paper on the
-  post-quantum authenticated join, the verified key lifecycle, crash-consistent
-  state, the two formal layers with mutation analysis, and the fuzz campaign is
-  defensible today. The aggregation layer would be described as arithmetic
-  with assumed seeds, or left for a second paper. This needs a new title and
-  roughly half the current length.
-- **Close G29 to G32 first** and submit under the current title.
+- Revision 3 said pairwise seeds would fill a 64-kilobyte sensor at `n = 64`.
+  That charged the whole cluster's seeds to one sensor. A sensor stores one
+  32-byte root per peer: 2,016 bytes at `n = 64`.
+- The first cost table written for the implementation's documentation counted
+  only ciphertext deliveries as setup traffic received by a sensor and omitted
+  the relayed advertisements, understating it by more than half. It was
+  corrected in implementation commit `c98a5e6` before any evidence was taken.
+- The implementation briefly had no roster-echo round, on the strength of a
+  hand argument that it was redundant. TLC found an attack; the round was
+  restored before the first commit. The article reports this as a result.
 
 ## Submission mechanics still open
 
-- **Length.** The body is about 22,000 words including tables (41 pages single
-  column) plus four appendices. Most journals expect 8,000 to 12,000 words.
-- **Template.** The source uses the plain `article` class. Port to the target
-  journal's class once the journal is chosen.
-- **Abstract.** 250 words, at the usual limit.
-- **Declarations to confirm by the authors.** The CRediT roles and the
-  declaration of AI assistance in `sections/10-declarations.tex` were drafted
-  for you and must be checked and edited before submission.
-- **Author details.** ORCID identifiers and institutional e-mail addresses.
-- **Archive.** A DOI for the evidence snapshot (for example Zenodo) and a
-  public URL for the implementation.
-- **Baseline.** The classical-join comparison in Section 7.6 is computed from
-  parameter sizes, not measured. A measured classical suite and literature
-  Cortex-M4 cycle counts would strengthen it.
-- **Highlights.** A draft is in [`submission/highlights.md`](submission/highlights.md).
+- Confirm the CRediT roles and the AI-assistance declaration.
+- ORCID identifiers and institutional email addresses.
+- A DOI archive for the two repositories at the cited commits.
+- Target journal and template; `paper/README.md` describes the conversion.
+- Highlights are drafted in `submission/highlights.md`.
+
+## Independent review of the privacy proof
+
+An independent reviewer was given the appendix, the protocol description, the
+Rust code and the TLA+ model, and was asked to attack them. It was not given
+the authors' conclusions.
+
+**No attack was found on the three lemmas** within `2t > n + c` and
+`n - c >= 2`. The reviewer tried corrupt dealers, echoers and share holders,
+honest sensors that masked without echoing, sensors outside the participant
+set, mixed thresholds and cross-epoch replay.
+
+**The first draft of the reduction had real errors.** All are corrected in
+this revision and in `security/secagg-privacy.md`.
+
+| Finding | Severity | What was changed |
+| --- | --- | --- |
+| Game hops were conditioned on events the adversary decides later (which seeds get opened), so the pseudorandom-function reductions could not be carried out and the stated bound was unsupported | Major | The proof is now in the random-oracle model with an information-theoretic hop; the bound is stated as asymptotic and not tight |
+| The order of hops was circular: masks were replaced while their seeds were still in the view | Major | Hops reordered: signatures, encapsulation, derivations, forgeries, sealed shares, hidden seeds, masks |
+| The game was not well defined: the roster and the admissibility condition depended on the run | Major | Two-roster runs count as a win for the adversary; admissibility is checked by the challenger, who discards the guess if the sums differ |
+| The definition allows a different survivor set in every epoch, so sums can be differenced | Major | Stated in the definition, the consequences and the limitations; not fixable by any masking scheme |
+| The article said the counting lemmas were model-checked; the model checks less than the third lemma | Major | Reworded everywhere: two lemmas and a weaker consequence of the third are checked; the connectivity step is checked by no tool |
+| The corollary was false for survivors that never masked and for one-sided masks | Minor | The set is restricted to sensors that masked; a case split handles one-sided masks |
+| A corrupt sensor can resubmit an honest ciphertext; the confirmation tag was not accounted for | Minor | Both are in the encapsulation and derivation hops |
+| The derivations were described as length-framed; only some are | Minor | Described as implemented |
+| Collision resistance of digests and the configuration of roster and threshold were unstated assumptions | Minor | Stated; the artefact does not bind roster or threshold into the key-establishment transcript |
+
+One review is not peer review. Item 1 of "What the authors must do" stands.

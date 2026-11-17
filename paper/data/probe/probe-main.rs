@@ -1,19 +1,24 @@
-//! Evidence probe for the GarudaNet article (revision 2).
+//! Evidence probe for the GarudaNet article (revision 4).
 //!
-//! Links the `garudanet` backend crate by path and writes raw timing samples
-//! (nanoseconds) and exact wire sizes as JSON on stdout. Statistics are
-//! computed afterwards by `paper/scripts/make_evidence.py`, so no summary
-//! number is produced here. Build with `cargo run --release`.
+//! Links the `garudanet` backend crate and the `garudanet-core` crate by path
+//! and writes raw timing samples (nanoseconds) and exact wire sizes as JSON on
+//! stdout. Statistics are computed afterwards by
+//! `paper/scripts/make_evidence.py`, so no summary number is produced here.
+//! Build with `cargo run --release`.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::time::Instant;
 
 use garudanet::{
     NodeId, Seed,
-    aggregation::{MaskingNode, RecoveryShares, Submission, unmask},
-    crypto::hash,
+    aggregation::{
+        OsEntropy, PairwiseRoots, RosterEcho, SecAggNode, ShareDeal, ShareDelivery, Submission,
+        SurvivorRoster, UnmaskRelease, collusion_bound, mask_reading, unmask,
+    },
+    crypto::{hash, os_random},
     demo::run_gateway_demo_with_readings,
     join::{DeviceRole, JoinParameters},
+    mask_keys::{MaskKeyConfirm, PeerDirectory, establish_pairwise_roots},
     pqc::{
         MlDsa44Identity, MlDsa65Identity, MlDsa65Verifier, MlKem512Decapsulator,
         ml_kem_512_encapsulate,
@@ -21,11 +26,11 @@ use garudanet::{
     pqc_join::{SensorJoin, gateway_accept_request, issue_ml_dsa_certificate},
     protocol::{Aggregator, AttestationSigner, AttestationVerifier},
     research::{CoapDatagram, CompactEnvelope, ProtectedObject},
-    shamir::{reconstruct, split},
+    shamir::{commit, reconstruct, reconstruct_verified, split},
 };
 use serde_json::{Value, json};
 
-/// Cheap keyed-hash signer so that dropout-recovery timings exclude ML-DSA.
+/// Cheap keyed-hash signer so that aggregation timings exclude ML-DSA.
 struct HashSigner;
 impl AttestationSigner for HashSigner {
     fn sign(&self, message: &[u8]) -> Vec<u8> {
@@ -44,24 +49,109 @@ fn time<T>(reps: usize, mut f: impl FnMut() -> T) -> Vec<u64> {
     out
 }
 
-fn complete_graph(n: usize) -> (Vec<NodeId>, Vec<Seed>, Vec<MaskingNode>, BTreeMap<(NodeId, NodeId), Seed>) {
-    let ids: Vec<NodeId> = (1..=n as NodeId).collect();
-    let seeds: Vec<Seed> = ids.iter().map(|id| [*id as u8; 32]).collect();
-    let mut nodes: Vec<MaskingNode> = ids
-        .iter()
-        .enumerate()
-        .map(|(i, id)| MaskingNode { id: *id, self_seed: seeds[i], pairwise: BTreeMap::new() })
-        .collect();
-    let mut edges = BTreeMap::new();
-    for l in 0..n {
-        for r in (l + 1)..n {
-            let seed = [((l * 31 + r * 17 + 1) & 0xff) as u8; 32];
-            nodes[l].pairwise.insert(ids[r], seed);
-            nodes[r].pairwise.insert(ids[l], seed);
-            edges.insert((ids[l], ids[r]), seed);
+fn timed<T>(sink: &mut Vec<u64>, f: impl FnOnce() -> T) -> T {
+    let s = Instant::now();
+    let v = f();
+    sink.push(s.elapsed().as_nanos() as u64);
+    v
+}
+
+fn random_seed() -> Seed {
+    let mut seed = [0u8; 32];
+    os_random(&mut seed).unwrap();
+    seed
+}
+
+/// Sensors with fresh random pairwise roots. The ML-KEM establishment of the
+/// roots is measured separately below; the per-epoch rounds do not depend on
+/// how the roots were agreed.
+fn cluster(n: usize, threshold: usize) -> Vec<SecAggNode> {
+    let mut edge: BTreeMap<(NodeId, NodeId), Seed> = BTreeMap::new();
+    for l in 1..=n as NodeId {
+        for r in (l + 1)..=n as NodeId {
+            edge.insert((l, r), random_seed());
         }
     }
-    (ids, seeds, nodes, edges)
+    (1..=n as NodeId)
+        .map(|id| {
+            let roots = (1..=n as NodeId)
+                .filter(|p| *p != id)
+                .map(|p| (p, edge[&(id.min(p), id.max(p))]))
+                .collect();
+            SecAggNode::new(PairwiseRoots::new(1, 1, id, roots).unwrap(), threshold).unwrap()
+        })
+        .collect()
+}
+
+#[derive(Default)]
+struct RoundTimes {
+    deal: Vec<u64>,
+    receive: Vec<u64>,
+    mask: Vec<u64>,
+    echo: Vec<u64>,
+    release: Vec<u64>,
+    verify: Vec<u64>,
+    finalize: Vec<u64>,
+}
+
+/// One complete aggregation epoch through the aggregator state machine, with
+/// the last `dropouts` sensors losing their masked input. Per-sensor steps
+/// are timed per sensor; `verify` is the aggregator's check of every released
+/// share and `finalize` its reconstruction, unmasking and accumulator.
+fn epoch(
+    nodes: &mut [SecAggNode],
+    aggregator: &mut Aggregator,
+    epoch: u32,
+    dropouts: usize,
+    times: &mut RoundTimes,
+) -> (bool, usize, usize) {
+    let n = nodes.len();
+    let mut rng = OsEntropy;
+    aggregator.advertise(epoch).unwrap();
+    for node in nodes.iter_mut() {
+        let deal = timed(&mut times.deal, || node.deal(epoch, &mut rng).unwrap());
+        aggregator.accept_deal(deal).unwrap();
+    }
+    let participants = aggregator.close_dealing().unwrap();
+    let mut expected = vec![0u32; 4];
+    for (index, node) in nodes.iter_mut().enumerate() {
+        let deliveries = aggregator.deliveries_for(node.id()).unwrap();
+        timed(&mut times.receive, || {
+            for delivery in &deliveries {
+                node.receive_share(delivery).unwrap();
+            }
+        });
+        let reading = [index as u32 + 1, 2, 3, 4];
+        let submission = timed(&mut times.mask, || node.mask(&participants, &reading).unwrap());
+        if index < n - dropouts {
+            aggregator.submit(submission).unwrap();
+            for (total, value) in expected.iter_mut().zip(reading) {
+                *total += value;
+            }
+        }
+    }
+    let roster = aggregator.freeze_roster(&HashSigner).unwrap().roster.clone();
+    for node in nodes.iter_mut().take(n - dropouts) {
+        let echoes = timed(&mut times.echo, || node.echo(&roster).unwrap());
+        aggregator.relay_echoes(node.id(), &echoes).unwrap();
+    }
+    let mut releases = Vec::new();
+    for node in nodes.iter_mut().take(n - dropouts) {
+        let echoes = aggregator.echoes_for(node.id());
+        releases.push(timed(&mut times.release, || node.release(&roster, &echoes).unwrap()));
+    }
+    let shares: usize = releases
+        .iter()
+        .map(|r| r.self_mask_shares.len() + r.recovery_shares.len())
+        .sum();
+    let release_bytes: usize = releases.iter().map(|r| r.encode().unwrap().len()).sum();
+    timed(&mut times.verify, || {
+        for release in releases {
+            aggregator.accept_release(release).unwrap();
+        }
+    });
+    let (attestation, _) = timed(&mut times.finalize, || aggregator.finalize(&HashSigner).unwrap());
+    (attestation.aggregate == expected, shares, release_bytes)
 }
 
 fn main() {
@@ -124,6 +214,22 @@ fn main() {
         "public_key_after_erase_rejected": pk_after_erase_rejected,
     });
 
+    // ---------------- embedded core: fixed join buffers ----------------
+    let core = json!({
+        "max_join_request_bytes": garudanet_core::MAX_JOIN_REQUEST_BYTES,
+        "max_join_response_bytes": garudanet_core::MAX_JOIN_RESPONSE_BYTES,
+        "max_join_confirmation_bytes": garudanet_core::MAX_JOIN_CONFIRMATION_BYTES,
+        "join_roster_ack_bytes": garudanet_core::JOIN_ROSTER_ACK_BYTES,
+        "max_join_fragments": garudanet_core::MAX_JOIN_FRAGMENTS,
+        "max_certificate_bytes": garudanet_core::MAX_CERTIFICATE_BYTES,
+        "join_object_buffer_bytes": std::mem::size_of::<garudanet_core::JoinObjectBuffer>(),
+        "sensor_join_state_bytes": std::mem::size_of::<garudanet_core::SensorJoin<'static>>(),
+        "host_m1_fits": m1.len() <= garudanet_core::MAX_JOIN_REQUEST_BYTES,
+        "host_m2_fits": m2.len() <= garudanet_core::MAX_JOIN_RESPONSE_BYTES,
+        "host_m3_fits": m3.len() <= garudanet_core::MAX_JOIN_CONFIRMATION_BYTES,
+        "host_m4_fits": m4.len() == garudanet_core::JOIN_ROSTER_ACK_BYTES,
+    });
+
     // ---------------- primitive timings ----------------
     let reps = 1000;
     samples.insert("ml_kem_512_keygen".into(), json!(time(reps, MlKem512Decapsulator::generate)));
@@ -163,99 +269,148 @@ fn main() {
     })));
 
     // ---------------- Shamir at the normative profile ----------------
-    let secret: Seed = [0x42; 32];
-    let random = vec![0x33u8; 21 * 32];
+    let secret: Seed = random_seed();
+    let mut random = vec![0u8; 21 * 32];
+    os_random(&mut random).unwrap();
     samples.insert("shamir_split_t22_n32".into(), json!(time(reps, || split(&secret, 22, 32, &random).unwrap())));
     let shares = split(&secret, 22, 32, &random).unwrap();
     assert_eq!(reconstruct(&shares[..22], 22).unwrap(), secret);
     samples.insert("shamir_reconstruct_t22".into(), json!(time(reps, || reconstruct(&shares[..22], 22).unwrap())));
+    let commitments = commit(b"probe", &secret, &shares).unwrap();
+    assert_eq!(reconstruct_verified(b"probe", &shares[..22], 22, &commitments).unwrap(), secret);
+    samples.insert("shamir_reconstruct_verified_t22".into(),
+        json!(time(reps, || reconstruct_verified(b"probe", &shares[..22], 22, &commitments).unwrap())));
 
-    // ---------------- masking round, complete graph, d = 4 ----------------
+    // ---------------- masking arithmetic, complete graph, d = 4 ----------------
     let mut mask = BTreeMap::new();
     for n in [5usize, 8, 16, 24, 32, 48, 64] {
-        let (ids, seeds, nodes, _edges) = complete_graph(n);
-        let readings: Vec<Vec<u32>> = (0..n).map(|i| vec![i as u32 + 1, 2, 3, 4]).collect();
-        let expected = vec![(n * (n + 1) / 2) as u32, (n * 2) as u32, (n * 3) as u32, (n * 4) as u32];
-        let self_seeds: BTreeMap<NodeId, Seed> = ids.iter().copied().zip(seeds.iter().copied()).collect();
-        let mut exact = true;
-        let t = time(200, || {
-            let subs: Vec<Submission> = nodes.iter().zip(&readings).map(|(nd, r)| nd.mask(7, r)).collect();
-            let agg = unmask(7, &subs, 4, &self_seeds, &BTreeMap::new()).unwrap();
-            exact &= agg == expected;
-        });
-        mask.insert(n.to_string(), json!({"edges": n * (n - 1) / 2, "seed_bytes": n * (n - 1) / 2 * 32, "exact": exact, "ns": t}));
-    }
-
-    // ---------------- dropout recovery at n = 32, t = 22, d = 4 ----------------
-    let mut dropout = BTreeMap::new();
-    let (n, th) = (32usize, 22usize);
-    let (ids, seeds, nodes, edges) = complete_graph(n);
-    let readings: Vec<Vec<u32>> = (0..n).map(|i| vec![i as u32 + 1, 2, 3, 4]).collect();
-    let rnd = vec![0x71u8; (th - 1) * 32];
-    for d in [0usize, 2, 5, 10] {
-        let survivors: Vec<NodeId> = ids[..n - d].to_vec();
-        let dropped: Vec<NodeId> = ids[n - d..].to_vec();
-        let subs: Vec<Submission> = survivors.iter().map(|id| nodes[(*id - 1) as usize].mask(9, &readings[(*id - 1) as usize])).collect();
-        let mut rec = RecoveryShares::default();
-        for id in &survivors {
-            let sh = split(&seeds[(*id - 1) as usize], th as u8, n as u8, &rnd).unwrap();
-            rec.survivor_self.insert(*id, sh[..th].to_vec());
-        }
-        for s in &survivors {
-            for dd in &dropped {
-                let e = edges[&(*s.min(dd), *s.max(dd))];
-                let sh = split(&e, th as u8, n as u8, &rnd).unwrap();
-                rec.dropout_pairwise.insert((*s, *dd), sh[..th].to_vec());
+        let ids: Vec<NodeId> = (1..=n as NodeId).collect();
+        let participants: BTreeSet<NodeId> = ids.iter().copied().collect();
+        let self_seeds: BTreeMap<NodeId, Seed> = ids.iter().map(|id| (*id, random_seed())).collect();
+        let mut pair: Vec<BTreeMap<NodeId, Seed>> = vec![BTreeMap::new(); n];
+        for l in 0..n {
+            for r in (l + 1)..n {
+                let seed = random_seed();
+                pair[l].insert(ids[r], seed);
+                pair[r].insert(ids[l], seed);
             }
         }
-        let share_count = (rec.survivor_self.len() + rec.dropout_pairwise.len()) * th;
-        let expected: Vec<u32> = (0..4).map(|k| survivors.iter().map(|id| readings[(*id - 1) as usize][k]).sum()).collect();
-        let reps_d = 100;
-        let mut t = Vec::with_capacity(reps_d);
+        let readings: Vec<Vec<u32>> = (0..n).map(|i| vec![i as u32 + 1, 2, 3, 4]).collect();
+        let expected = vec![(n * (n + 1) / 2) as u32, (n * 2) as u32, (n * 3) as u32, (n * 4) as u32];
         let mut exact = true;
-        for r in 0..reps_d {
-            let mut agg = Aggregator::new(ids.clone(), th, 4, [0; 32]).unwrap();
-            agg.advertise(9 + r as u32).unwrap();
-            // submissions are bound to epoch 9; re-mask for the advertised epoch
-            let epoch = 9 + r as u32;
-            let subs_e: Vec<Submission> = if r == 0 { subs.clone() } else {
-                survivors.iter().map(|id| nodes[(*id - 1) as usize].mask(epoch, &readings[(*id - 1) as usize])).collect()
-            };
-            for s in &subs_e { agg.submit(s.clone()).unwrap(); }
-            agg.freeze_roster(&HashSigner).unwrap();
-            let shares = rec.clone();
-            let s = Instant::now();
-            let (att, _acc) = agg.finalize_from_shares(shares, &HashSigner).unwrap();
-            t.push(s.elapsed().as_nanos() as u64);
-            exact &= att.aggregate == expected;
-        }
-        dropout.insert(d.to_string(), json!({
-            "survivors": survivors.len(), "edges_recovered": survivors.len() * d,
-            "shares": share_count, "share_bytes": share_count * 33, "exact": exact, "ns": t }));
+        let t = time(200, || {
+            let subs: Vec<Submission> = ids.iter().enumerate()
+                .map(|(i, id)| mask_reading(*id, 7, &readings[i], &self_seeds[id], &pair[i])).collect();
+            let agg = unmask(7, &participants, &subs, 4, &self_seeds, &BTreeMap::new()).unwrap();
+            exact &= agg == expected;
+        });
+        mask.insert(n.to_string(), json!({"edges": n * (n - 1) / 2, "roots_per_sensor_bytes": (n - 1) * 32, "exact": exact, "ns": t}));
     }
 
+    // ---------------- pairwise mask-key establishment ----------------
+    let mut setup = BTreeMap::new();
+    for (n, reps_n) in [(5usize, 20usize), (8, 20), (16, 10), (32, 6), (64, 3)] {
+        let authority = MlDsa65Identity::generate();
+        let identities: BTreeMap<u16, MlDsa44Identity> = (1..=n as u16).map(|id| (id, MlDsa44Identity::generate())).collect();
+        let certificates: Vec<_> = identities.iter()
+            .map(|(id, identity)| issue_ml_dsa_certificate(*id, DeviceRole::Sensor, 0, 10_000, identity, &authority)).collect();
+        let certificate_bytes = certificates[0].encode().unwrap().len();
+        let directory = PeerDirectory::verified(certificates, 1, &BTreeSet::new(), &authority.verifier()).unwrap();
+        let mut bytes = None;
+        let mut pairs = 0;
+        let t = time(reps_n, || {
+            let (roots, b) = establish_pairwise_roots(1, 1, &directory, &identities).unwrap();
+            pairs = roots.values().map(|r| r.peers().len()).sum::<usize>() / 2;
+            bytes = Some(b);
+        });
+        let b = bytes.unwrap();
+        setup.insert(n.to_string(), json!({
+            "pairs": pairs, "adverts": b.adverts, "bundles": b.bundles, "deliveries": b.deliveries,
+            "confirmations": b.confirmations, "confirm_bytes": MaskKeyConfirm::ENCODED_BYTES,
+            "peer_certificate_bytes": certificate_bytes, "ns": t }));
+    }
+
+    // ---------------- per-epoch object sizes ----------------
+    let mut epoch_sizes = BTreeMap::new();
+    for n in [5usize, 8, 16, 24, 32, 48, 64] {
+        let threshold = n * 2 / 3 + 1;
+        epoch_sizes.insert(n.to_string(), json!({
+            "threshold": threshold, "collusion_bound": collusion_bound(n, threshold),
+            "deal": ShareDeal::encoded_len(n), "delivery_each": ShareDelivery::ENCODED_BYTES,
+            "echo_each": RosterEcho::ENCODED_BYTES, "release": UnmaskRelease::encoded_len(n),
+            "roster": SurvivorRoster::ENCODED_BYTES }));
+    }
+
+    // ---------------- aggregation epoch at n = 32, t = 22, d = 4 ----------------
+    let (n, th) = (32usize, 22usize);
+    let mut nodes = cluster(n, th);
+    let mut aggregator = Aggregator::new(1, 1, 1..=n as NodeId, th, 4, [0; 32]).unwrap();
+    let mut next_epoch = 0u32;
+    let mut dropout = BTreeMap::new();
+    let mut rounds = RoundTimes::default();
+    for d in [0usize, 2, 5, 10] {
+        let mut times = RoundTimes::default();
+        let mut exact = true;
+        let (mut shares, mut release_bytes) = (0, 0);
+        for _ in 0..30 {
+            next_epoch += 1;
+            let (ok, s, b) = epoch(&mut nodes, &mut aggregator, next_epoch, d, &mut times);
+            exact &= ok;
+            shares = s;
+            release_bytes = b;
+        }
+        let survivors = n - d;
+        dropout.insert(d.to_string(), json!({
+            "survivors": survivors, "secrets_reconstructed": survivors + d, "pair_seeds_derived": survivors * d,
+            "shares": shares, "release_bytes": release_bytes, "exact": exact,
+            "verify_ns": times.verify, "finalize_ns": times.finalize }));
+        if d == 0 {
+            // Per-sensor round costs are taken from the no-dropout epochs only.
+            rounds = times;
+        }
+    }
+    samples.insert("secagg_deal_n32_t22".into(), json!(rounds.deal));
+    samples.insert("secagg_receive_31_shares".into(), json!(rounds.receive));
+    samples.insert("secagg_mask_n32_d4".into(), json!(rounds.mask));
+    samples.insert("secagg_echo_n32".into(), json!(rounds.echo));
+    samples.insert("secagg_release_n32".into(), json!(rounds.release));
+
     // ---------------- full post-quantum transaction ----------------
+    // Joins, pairwise mask-key establishment, and three epochs when the roster
+    // can lose a sensor: all present, one dropout, the dropout returned.
     let mut txn = BTreeMap::new();
-    for n in [2usize, 5, 8, 16, 32, 48, 63] {
+    for (n, reps_n) in [(2usize, 20usize), (5, 20), (8, 20), (16, 10), (32, 6), (48, 4), (63, 3)] {
         let readings: Vec<Vec<u32>> = (0..n).map(|i| vec![20 + i as u32, 50 + i as u32]).collect();
         let exp0: u32 = readings.iter().map(|r| r[0]).sum();
+        let last0 = readings[n - 1][0];
         let mut ok = true;
-        let mut frame = 0usize;
-        let t = time(30, || {
+        let (mut frame, mut deal, mut roots, mut epochs) = (0usize, 0usize, 0usize, 1usize);
+        let t = time(reps_n, || {
             let r = run_gateway_demo_with_readings(readings.clone()).unwrap();
-            ok &= r.aggregate[0] == exp0 && r.witness_count == n && r.tamper_rejected && r.replay_rejected;
+            ok &= r.aggregate[0] == exp0 && r.witness_count == n && r.tamper_rejected && r.replay_rejected
+                && r.forged_share_rejected;
+            if let (Some(dropped), Some(rejoined)) = (&r.dropout_epoch_aggregate, &r.rejoined_epoch_aggregate) {
+                ok &= dropped[0] == exp0 - last0 && rejoined[0] == exp0;
+                epochs = 3;
+            }
             frame = r.encrypted_frame_bytes[0];
+            deal = r.share_deal_bytes;
+            roots = r.pairwise_roots;
         });
-        txn.insert(n.to_string(), json!({"correct": ok, "frame_bytes_d2": frame, "ns": t}));
+        txn.insert(n.to_string(), json!({"correct": ok, "frame_bytes_d2": frame, "share_deal_bytes": deal,
+            "pairwise_roots": roots, "epochs": epochs, "ns": t}));
     }
 
     let out = json!({
-        "probe_version": 2,
+        "probe_version": 3,
         "sizes": sizes,
+        "core": core,
         "ephemeral_key_lifecycle": lifecycle,
         "samples_ns": samples,
         "mask_round_d4": mask,
-        "dropout_recovery_n32_t22_d4": dropout,
+        "mask_key_setup": setup,
+        "epoch_sizes": epoch_sizes,
+        "epoch_n32_t22_d4": dropout,
         "transaction": txn,
     });
     println!("{}", serde_json::to_string(&out).unwrap());
