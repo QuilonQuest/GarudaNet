@@ -1,4 +1,4 @@
-<work>/src/fuzz/target/aarch64-apple-darwin/release/fuzz_frame_open <work>/corpus/fuzz_frame_open -artifact_prefix=<work>/out/fuzz_frame_open/artifacts/ -max_total_time=3600 -max_len=4096 -timeout=25 -print_final_stats=1 >fuzz-0.log 2>&1
 <work>/src/fuzz/target/aarch64-apple-darwin/release/fuzz_frame_open <work>/corpus/fuzz_frame_open -artifact_prefix=<work>/out/fuzz_frame_open/artifacts/ -max_total_time=3600 -max_len=4096 -timeout=25 -print_final_stats=1 >fuzz-1.log 2>&1
+<work>/src/fuzz/target/aarch64-apple-darwin/release/fuzz_frame_open <work>/corpus/fuzz_frame_open -artifact_prefix=<work>/out/fuzz_frame_open/artifacts/ -max_total_time=3600 -max_len=4096 -timeout=25 -print_final_stats=1 >fuzz-0.log 2>&1
 ================== Job 1 exited with exit code 0 ============
 ================== Job 0 exited with exit code 0 ============

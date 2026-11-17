@@ -1,0 +1,33 @@
+INFO: Running with entropic power schedule (0xFF, 100).
+INFO: Seed: 3815516385
+INFO: Loaded 1 modules   (143986 inline 8-bit counters): 143986 [0x1013ead50, 0x10140dfc2), 
+INFO: Loaded 1 PC tables (143986 PCs): 143986 [0x10140dfc8,0x1016406e8), 
+INFO:       10 files found in <work>/corpus/fuzz_core_secagg
+INFO: seed corpus: files: 10 min: 470b max: 570b total: 5560b rss: 52Mb
+#11	INITED cov: 2052 ft: 2689 corp: 8/4420b exec/s: 0 rss: 54Mb
+#12	NEW    cov: 2061 ft: 2798 corp: 9/4990b lim: 570 exec/s: 0 rss: 54Mb L: 570/570 MS: 1 ChangeByte-
+#13	NEW    cov: 2065 ft: 2882 corp: 10/5560b lim: 570 exec/s: 0 rss: 54Mb L: 570/570 MS: 1 ChangeBit-
+	NEW_FUNC[1/5]: 0x0001011e7b50 in _RINvNvMs5_NtCs3gMUvsoDHeY_5alloc7raw_vecINtB8_11RawVecInnerpE7reserve21do_reserve_and_handleNtNtBa_5alloc6GlobalECsgvyOJnn79TU_16fuzz_core_secagg mod.rs:683
+	NEW_FUNC[2/5]: 0x0001011e7d64 in _RNvMs8_NtCs3gMUvsoDHeY_5alloc7raw_vecNtB5_11RawVecInner11finish_growCsgvyOJnn79TU_16fuzz_core_secagg mod.rs:565
+#14	NEW    cov: 2173 ft: 3220 corp: 11/6130b lim: 570 exec/s: 14 rss: 56Mb L: 570/570 MS: 1 CopyPart-
+[... 1951 lines omitted ...]
+"\313\377\377\377" # Uses: 3867
+"\000\000\000\000\000\000\000\002" # Uses: 3742
+"\0009" # Uses: 3815
+"\316\377\377\377" # Uses: 3763
+";\002\000\000\000\000\000\000" # Uses: 3553
+"\037\000\000\000\000\000\000\000" # Uses: 3366
+"\004\000\000\000" # Uses: 3291
+"\212\002\000\000\000\000\000\000" # Uses: 3197
+"\001\000\000\000\000\000\000P" # Uses: 2987
+"\013\000\000\000" # Uses: 2287
+"\004\000\000\000\000\000\000\000" # Uses: 1217
+"\000\000\000\000\000\000\001\307" # Uses: 953
+"\000\000\000\000\000\000\001\311" # Uses: 845
+###### End of recommended dictionary. ######
+Done 5430018 runs in 3601 second(s)
+stat::number_of_executed_units: 5430018
+stat::average_exec_per_sec:     1507
+stat::new_units_added:          1729
+stat::slowest_unit_time_sec:    0
+stat::peak_rss_mb:              422

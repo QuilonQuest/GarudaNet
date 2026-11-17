@@ -1,7 +1,7 @@
 Host evidence environment (all host-reference, not MCU evidence)
 ----------------------------------------------------------------
 Source repository : GarudaNet (EPIC-PQ-WSN-2026-DD01 reference implementation), github.com/Epiisteme/GarudaNet
-Git commit        : c98a5e6 (2026-11-16), clean working tree
+Git commit        : 95f61c1 (2026-11-17), clean working tree
 Rust toolchain    : rustc 1.99.1 (58cf8f9c3 2026-10-13), cargo 1.99.1
 Dependencies      : resolved by the repository Cargo.lock for every executable, including the probe:
                     ml-kem 0.3.2, ml-dsa 0.1.1, ascon-aead 0.6.0, ascon-hash 0.4.0, getrandom 0.4.3, sha3 0.11.0,
@@ -13,11 +13,11 @@ OS                : macOS 27.3
 Tamarin           : tamarin-prover 1.12.0 with Maude 3.5.1
 TLC               : tla2tools 1.7.2 (TLC 2.17), OpenJDK 27.0.1, 12 workers
 Apalache          : 0.63.0 (build 67b8ec6)
-Date of capture   : 2026-11-16 and 2026-11-17 (revision 4); proof and lifecycle logs 2026-11-12 (see below)
+Date of capture   : 2026-11-17 (revision 5); aggregation-model logs 2026-11-16; proof and lifecycle logs 2026-11-12 (see below)
 
 Commands (run from the implementation checkout unless noted)
-  cargo test --workspace --all-features                       -> data/test-summary.txt (120 tests)
-  cargo test -p garudanet --no-default-features               -> NO_PQC_PASSED line of the same file (62 tests)
+  cargo test --workspace --all-features                       -> data/test-summary.txt (176 tests)
+  cargo test -p garudanet --no-default-features               -> NO_PQC_PASSED line of the same file (82 tests)
   cargo clippy --workspace --all-targets --all-features -- -D warnings   (exit 0)
   cargo fmt --check                                           (exit 0)
   garudanet-bench --output run-N.json, ten process runs       -> data/host-benchmark.json (run 1), data/bench/bench-runs.json
@@ -39,6 +39,47 @@ Changes to the measurement protocol since the first version of the article
   newer dependency versions under the default release profile), signs a different message on every
   iteration (ML-DSA signing time depends on the number of rejection-sampling iterations), records raw
   samples, and is run as three independent processes. All timings were re-measured.
+
+Revision 5 (2026-11-17): what was re-run at commit 95f61c1 and what was kept
+---------------------------------------------------------------------------
+Re-run at 95f61c1: the test suite, the linter and formatter, the benchmark (ten processes; it now
+  reports sixteen security cases, framed traffic per sensor and the core's static memory), the probe
+  (three processes; source unchanged from revision 4), and the fuzz campaign (nine targets).
+  The probe and the benchmark ran first, alone, on mains power under caffeinate; pmset records no
+  sleep or power change during them (09:14 to 09:16 local time).
+Kept from 2026-11-16: the fourteen TLC logs of the aggregation specification. The digest in
+  data/tla/secagg/secagg-model-sha256.txt equals that of security/tla/GarudaNetSecAgg.tla at 95f61c1.
+Kept from 2026-11-12: the Tamarin proof logs, the three TLC lifecycle logs, the Apalache logs and the
+  mutation results. Between c98a5e6 and 95f61c1 nothing under security/model changed and under
+  security/tla only README.md changed; the digest of GarudaNetLifecycle.tla was compared again.
+No-std build: garudanet-core was built in release mode for wasm32-unknown-unknown with the stable
+  toolchain of rustup (rustc 1.97.1). It was not built for a Cortex-M target; none is installed.
+Core memory figures: std::mem::size_of on the host (aarch64), reported by the benchmark binary.
+
+Fuzz campaign (revision 5, 2026-11-17): the gate FAILS
+------------------------------------------------------
+Toolchain, build, source handling and seeds as in revision 4 (below), at commit 95f61c1, with nine
+  targets: the seven of revision 4, fuzz_core_secagg and fuzz_link. Eighteen libFuzzer processes on
+  twelve cores.
+Commands: caffeinate -ims scripts/run_fuzz_campaign.sh <checkout> <work> 3600 2
+          scripts/fuzz_summary.py <work>/out data/fuzz <dir of the fuzz binaries>
+Timeline (local time, UTC+5:30): fuzzing 09:27 to 10:27. At 10:12:47 the host changed from mains
+  power to battery (pmset log: "Summary- [System: PrevIdle DeclUser kDisp] Using Batt(Charge: 100)").
+  It did not sleep; pmset records no sleep or dark-wake entry during the campaign. Between 10:14 and
+  10:18 libFuzzer wrote three timeout reports (29, 30 and 33 s for one execution) and six slow-unit
+  reports (12 to 25 s) for three targets. A libFuzzer process exits on a timeout, so three processes
+  stopped there: both of fuzz_core_join (about 2,940 s each) and one of fuzz_link (about 3,070 s).
+  The other fifteen processes report 3601 s.
+Re-execution: each of the nine reported inputs was run three times against the same binaries and
+  takes at most 5 ms (fuzz-summary.json, slow_units and timeouts). data/fuzz/corpus-additions.txt
+  shows corpus activity per target in five-minute intervals around the event.
+Outcome: no crash, sanitizer, out-of-memory or leak artefact; no failed harness assertion. The gate
+  requires every process to reach its budget and admits no timeout, so it fails, and the article
+  reports G25 as failing at this commit. The campaign was not repeated: the host was still on
+  battery, and the authors chose to publish the revision with the gate failing.
+
+Earlier revisions
+=================
 
 Revision 4 (2026-11-16/17): what was re-run at commit c98a5e6 and what was kept
 -------------------------------------------------------------------------------

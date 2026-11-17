@@ -85,7 +85,7 @@ ID & Seeded fault & Model & Detected by \\
 
 \begin{table}[!htbp]
 \centering
-\caption{Negative security cases executed by the benchmark (\hostverified{}). All thirteen pass in all ten archived runs.}
+\caption{Negative security cases executed by the benchmark (\hostverified{}). All sixteen pass in all ten archived runs.}
 \label{tab:cases}
 \footnotesize
 \begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
@@ -105,6 +105,9 @@ byzantine\_shard & Trimmed mean over five shards with one extreme & $[10,11]$ re
 forged\_share & Five sensors, one dropout; one survivor flips a bit in its share of the dropout's recovery seed & Release rejected and attributed to its holder; exact aggregate from the honest holders \\
 roster\_equivocation & Two rosters shown to every split of five sensors, differing in whether sensor 5 survives & No sensor echoes twice; at most one roster released; never both secrets of sensor 5 \\
 epoch\_scoped\_recovery & Sensor 4 of four drops in one epoch and returns in the next & Both aggregates exact; three recovery shares released in the first epoch, none in the second \\
+framed\_objects & Two epochs of five sensors with every object in link frames; one fragment corrupted, one repeated, one sensor dropped & Corrupted fragment fails authentication; repeated fragment refused as a replay; both aggregates exact \\
+object\_origin & Sensor 2 presents its share deal with sensor 1 named as the dealer & Refused by the gateway; the genuine deals accepted \\
+embedded\_core\_rounds & Two of five sensors run the allocation-free core; three epochs with two dropouts and their return; one deal compared with the host sensor's under the same entropy & All three aggregates exact; no share fault; deal bytes identical \\
 \bottomrule
 \end{tabularx}
 \end{table}

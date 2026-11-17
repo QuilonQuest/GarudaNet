@@ -1,33 +1,33 @@
 INFO: Running with entropic power schedule (0xFF, 100).
-INFO: Seed: 1824578379
-INFO: Loaded 1 modules   (130451 inline 8-bit counters): 130451 [0x104c3c540, 0x104c5c2d3), 
-INFO: Loaded 1 PC tables (130451 PCs): 130451 [0x104c5c2d8,0x104e59c08), 
+INFO: Seed: 3815335756
+INFO: Loaded 1 modules   (139794 inline 8-bit counters): 139794 [0x104c22ca0, 0x104c44eb2), 
+INFO: Loaded 1 PC tables (139794 PCs): 139794 [0x104c44eb8,0x104e66fd8), 
 INFO:        3 files found in <work>/corpus/fuzz_fragment_reassembly
 INFO: seed corpus: files: 3 min: 136b max: 268b total: 540b rss: 50Mb
 #4	INITED cov: 142 ft: 209 corp: 3/540b exec/s: 0 rss: 51Mb
-#7	NEW    cov: 147 ft: 225 corp: 4/677b lim: 268 exec/s: 0 rss: 51Mb L: 137/268 MS: 3 ChangeByte-ChangeBit-InsertByte-
-#9	NEW    cov: 150 ft: 229 corp: 5/815b lim: 268 exec/s: 0 rss: 51Mb L: 138/268 MS: 2 ChangeBit-InsertByte-
-#14	NEW    cov: 150 ft: 232 corp: 6/955b lim: 268 exec/s: 0 rss: 51Mb L: 140/268 MS: 5 ChangeBinInt-ShuffleBytes-ChangeByte-CMP-InsertRepeatedBytes- DE: "\000\000"-
-#17	NEW    cov: 153 ft: 239 corp: 7/1223b lim: 268 exec/s: 0 rss: 51Mb L: 268/268 MS: 3 ShuffleBytes-ShuffleBytes-CopyPart-
-#24	NEW    cov: 153 ft: 242 corp: 8/1458b lim: 268 exec/s: 0 rss: 51Mb L: 235/268 MS: 2 ShuffleBytes-CopyPart-
-[... 926 lines omitted ...]
-"\001\000\000f" # Uses: 60498
-"\001\000\000\000\000\000\000\004" # Uses: 55693
-"\324\377\377\377" # Uses: 53739
-"\304\377\377\377" # Uses: 45142
-"\000\000\000\360" # Uses: 42696
-"\377\377\377\011" # Uses: 42395
-"\376\377\377\306" # Uses: 41996
-"\274\340?\377?\001\000\000" # Uses: 41013
-"\326\377\377\377" # Uses: 40813
-"\016\001\000\000\000\000\000\000" # Uses: 31608
-"e\003\000\000\000\000\000\000" # Uses: 11801
-"\216\000\000\000" # Uses: 4657
-"\000\000\000\000\000\000\000\006" # Uses: 2706
+#5	NEW    cov: 146 ft: 218 corp: 4/778b lim: 268 exec/s: 0 rss: 51Mb L: 238/268 MS: 1 EraseBytes-
+#9	NEW    cov: 149 ft: 230 corp: 5/1046b lim: 268 exec/s: 0 rss: 51Mb L: 268/268 MS: 4 ChangeByte-ChangeBit-ChangeByte-CMP- DE: "\001\000"-
+#13	NEW    cov: 149 ft: 242 corp: 6/1054b lim: 268 exec/s: 0 rss: 51Mb L: 8/268 MS: 4 ChangeBinInt-CrossOver-CMP-CrossOver- DE: "\000\000\000\300\000\000\015\254"-
+#14	NEW    cov: 149 ft: 244 corp: 7/1322b lim: 268 exec/s: 0 rss: 51Mb L: 268/268 MS: 1 CopyPart-
+#25	NEW    cov: 153 ft: 258 corp: 8/1459b lim: 268 exec/s: 0 rss: 51Mb L: 137/268 MS: 1 InsertByte-
+[... 996 lines omitted ...]
+"\376\000\000\000" # Uses: 49634
+"7\000" # Uses: 49450
+"\377\377\377\377\377\377\377\007" # Uses: 47086
+"U\001\000\000\000\000\000\000" # Uses: 42374
+"7\003\000\000\000\000\000\000" # Uses: 37591
+"\271\001\000\000\000\000\000\000" # Uses: 36942
+"\0012" # Uses: 35303
+"\370\377\377\377" # Uses: 33644
+"\326\000\000\000\000\000\000\000" # Uses: 28324
+"\000\000\000\000\000\000\000\004" # Uses: 27576
+"\376\377\377\362" # Uses: 21921
+"\225\000" # Uses: 8519
+"\000\000\000\372" # Uses: 1345
 ###### End of recommended dictionary. ######
-Done 40017717 runs in 3601 second(s)
-stat::number_of_executed_units: 40017717
-stat::average_exec_per_sec:     11112
-stat::new_units_added:          854
+Done 26443658 runs in 3601 second(s)
+stat::number_of_executed_units: 26443658
+stat::average_exec_per_sec:     7343
+stat::new_units_added:          934
 stat::slowest_unit_time_sec:    0
-stat::peak_rss_mb:              276
+stat::peak_rss_mb:              283

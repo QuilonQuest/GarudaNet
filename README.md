@@ -7,13 +7,16 @@ ML-KEM-512/ML-DSA joins, Ascon-AEAD128 frames, double-masked secure
 aggregation with sensor-to-sensor ML-KEM key establishment and verifiable
 Shamir recovery, a chained Merkle accumulator, crash-consistent hardware-rooted
 persistence, a formal analysis in Tamarin and TLA+, and a fuzz campaign. The
-article is at revision 4, written against implementation commit `c98a5e6` of
+article is at revision 5, written against implementation commit `95f61c1` of
 <https://github.com/Epiisteme/GarudaNet>.
 
-Revision 4 follows a change to the implementation that makes the aggregation
-layer private. The article now defines sum privacy, proves it on paper, and
-model-checks the proof's counting lemmas; 7 of 36 claim gates fail. The proof
-is unreviewed and the article is long, so read
+Revision 5 follows a second change to the implementation: the sensor side of
+the aggregation rounds now runs in the allocation-free core, and every
+aggregation object travels in authenticated fragments. The article defines
+sum privacy, proves it on paper, and model-checks the proof's counting
+lemmas; 7 of 37 claim gates fail, one of them the fuzz gate, whose campaign
+was interrupted by a power change. The proof is unreviewed outside the
+project, nothing has run on hardware, and the article is long, so read
 [`paper/SUBMISSION-READINESS.md`](paper/SUBMISSION-READINESS.md) before
 submitting.
 

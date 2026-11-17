@@ -7,18 +7,19 @@ LaTeX source of the manuscript
 
 by Gokul Alex and Vishnu Vasudev, written from an end-to-end study of the
 GarudaNet reference implementation (EPIC-PQ-WSN-2026-DD01). The compiled
-article is `GarudaNet-PQ-WSN-SecAgg.pdf` in this directory (64 pages
+article is `GarudaNet-PQ-WSN-SecAgg.pdf` in this directory (70 pages
 including five appendices).
 
-Revision 4 (2026-11-17) is written against implementation commit `c98a5e6`
-of <https://github.com/Epiisteme/GarudaNet>. The implementation's own proof
-document was corrected afterwards in the documentation-only commit `8949eb1`. That commit implements private
-aggregation: sensor-to-sensor ML-KEM key establishment, epoch-scoped secrets,
-verifiable shares, a pairwise roster echo, and a sensor core that completes
-the join. The article now claims sum privacy for the aggregation layer, with
-a written proof, and 7 of 36 claim gates fail. Read
+Revision 5 (2026-11-17) is written against implementation commit `95f61c1`
+of <https://github.com/Epiisteme/GarudaNet>. That commit implements private
+aggregation (sensor-to-sensor ML-KEM key establishment, epoch-scoped secrets,
+verifiable shares, a pairwise roster echo), a sensor core that completes the
+join and runs the aggregation rounds without allocation, and a framed
+transport that carries every aggregation object in authenticated fragments.
+The article claims sum privacy for the aggregation layer, with a written
+proof, and 7 of 37 claim gates fail. Read
 [`SUBMISSION-READINESS.md`](SUBMISSION-READINESS.md) before submitting; see
-also "What changed in revision 4" below.
+also "What changed in revision 5" below.
 
 ## Layout
 
@@ -36,7 +37,7 @@ also "What changed in revision 4" below.
 | `data/environment.txt` | Toolchain, dependency versions, tools, machine, commands |
 | `data/host-benchmark.json`, `data/bench/` | `garudanet-bench` report (run 1) and all ten process runs |
 | `data/probe/` | Probe source and manifest (links both crates), and raw timing samples of three process runs |
-| `data/test-summary.txt` | `cargo test --workspace --all-features` (120 tests passing), the run without the `pqc` feature (62), and the linter and formatter exit codes |
+| `data/test-summary.txt` | `cargo test --workspace --all-features` (176 tests passing), the run without the `pqc` feature (82), and the linter and formatter exit codes |
 | `data/formal/` | Tamarin proof logs, summaries, version and model SHA-256 digests |
 | `data/tla/` | TLC logs for three lifecycle profiles, Apalache logs to lengths 7, 8 and 10, digests; one archived earlier log |
 | `data/tla/secagg/` | The fourteen TLC runs of the aggregation release-rule specification: six safe profiles, two reachability profiles and six mutants, with their configurations and digests |
@@ -96,10 +97,54 @@ python3 scripts/fuzz_summary.py <work dir>/out data/fuzz
 
 The first command clones the checkout into the work directory, fuzzes it as
 committed with the lockfile the fuzz package ships, generates seeds, runs all
-seven targets concurrently (two processes each, one hour per process) and
+nine targets concurrently (two processes each, one hour per process) and
 exports source coverage. The second writes `data/fuzz/fuzz-summary.json`.
-`make` then fails unless every process ran to its budget, exited cleanly and
-left no crash artefact.
+`make` fails if a crash, sanitizer, out-of-memory or leak artefact exists or
+if a reported slow input does not re-execute quickly. It computes whether
+the gate passes (every process to its budget, no timeout) and requires the
+ledger row of G25 to say the same.
+
+## What changed in revision 5
+
+- **The implementation was changed again, and the article follows it.**
+  Revision 4 left two gates failing: the sensor side of the aggregation
+  rounds was not in the allocation-free core (G35), and only the masked
+  input travelled in an authenticated frame (G36). Commit `95f61c1` of the
+  implementation closes both. Both passes carry a qualifier: the evidence is
+  from a host, with frames passed in process.
+- **The rounds in the sensor core (G35).** The core now holds the sensor
+  state machine, a link layer and a driver. A core sensor and the reference
+  sensor produce the same deal, masked input, echoes and release byte for
+  byte. At `n = 32` the rounds need 15,315 bytes of static memory, measured
+  with `size_of` on a host.
+- **Framed objects (G36).** Every object of an epoch travels in fragments of
+  at most 97 bytes, each authenticated on its own. At `n = 32` a sensor sends
+  120 frames and 11,517 bytes per epoch and receives 140 frames and 13,431
+  bytes. The cluster figure rises to 798 kB per epoch, 8.5% of a 300-second
+  epoch at 250 kbit/s, because the signed roster now goes to every survivor
+  under its own link key.
+- **A defect found by review.** An independent review of the new code found
+  that a restarted gateway reused downlink nonces. Sensor and gateway now
+  commit each epoch to a counter that survives a restart before they seal a
+  frame for it. The article reports the finding as a result.
+- **One new failing gate (G37).** The sensor side of mask-key establishment
+  is still in the host crate only.
+- **The fuzz gate fails at this commit (G25).** The campaign over nine
+  targets found no crash and no violated harness property in 17.5
+  processor-hours and 2.6 billion executions. Forty-six minutes in, the host
+  changed from mains power to battery. Within four minutes libFuzzer wrote
+  three timeout and six slow-unit reports for three targets, and three of
+  eighteen processes stopped. All nine inputs re-execute in at most 5 ms.
+  The gate admits no timeout, so it is reported as failing. The campaign was
+  not repeated. The ledger has 37 gates, 30 passing and 7 failing.
+- **Evidence regenerated at the new commit.** Tests (176), benchmark (16
+  security cases, framed traffic, core memory), probe, and the full fuzz
+  campaign over nine targets (see the previous item). The Tamarin, TLC and Apalache logs
+  are kept: their inputs are byte-identical at the new commit.
+- **Small changes to earlier numbers.** The share-delivery object now
+  carries an 8-byte participant bitmap (4,844 bytes at `n = 32`, was 4,836).
+  The masked-input frame is 82 bytes (was 77) because it carries a fragment
+  header like every other object.
 
 ## What changed in revision 4
 
@@ -187,7 +232,7 @@ left no crash artefact.
 
 ## Adapting to a journal template
 
-The body is about 22,000 words, which is long for most journals; see
+The body is about 24,000 words, which is long for most journals; see
 `SUBMISSION-READINESS.md` for options. The manuscript is written in the single-column Springer Nature style
 (numbered references in citation order with DOIs, `Fig.`/`Table` captions,
 Declarations section). To port it to `sn-jnl.cls`, replace the title block in

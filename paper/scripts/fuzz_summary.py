@@ -23,7 +23,7 @@ import sys
 
 TARGETS = ["fuzz_frame_open", "fuzz_join_decode", "fuzz_fragment_reassembly",
            "fuzz_journal_recover", "fuzz_gateway_verify", "fuzz_secagg_decode",
-           "fuzz_core_join"]
+           "fuzz_core_join", "fuzz_core_secagg", "fuzz_link"]
 STATUS = re.compile(r"^#(\d+)\s+(INITED|NEW|REDUCE|pulse|RELOAD|DONE)\s+cov: (\d+) ft: (\d+) corp: (\d+)/(\S+)")
 LIB = ("backend/src/", "crates/garudanet-core/src/")
 
@@ -32,7 +32,7 @@ def parse_job(path):
     job = {"log": path.name, "executions": None, "seconds": None, "exec_per_s": None,
            "new_units": None, "peak_rss_mb": None, "slowest_unit_s": None,
            "cov_inited": None, "cov_final": 0, "ft_final": 0, "corpus_final": 0,
-           "last_cov_gain_exec": 0, "crash_markers": 0}
+           "last_cov_gain_exec": 0, "crash_markers": 0, "timeout_seconds": None, "completed": False}
     best = 0
     for line in path.read_text(errors="replace").splitlines():
         m = STATUS.match(line)
@@ -48,7 +48,13 @@ def parse_job(path):
             continue
         m = re.match(r"^Done (\d+) runs in (\d+) second", line)
         if m:
-            job["executions"], job["seconds"] = int(m[1]), int(m[2])
+            job["executions"], job["seconds"], job["completed"] = int(m[1]), int(m[2]), True
+        m = re.match(r"^stat::number_of_executed_units:\s+(\d+)", line)
+        if m and job["executions"] is None:
+            job["executions"] = int(m[1])   # a job stopped by a timeout prints no "Done" line
+        m = re.search(r"ERROR: libFuzzer: timeout after (\d+) seconds", line)
+        if m:
+            job["timeout_seconds"] = int(m[1])
         for key, field in (("average_exec_per_sec", "exec_per_s"), ("new_units_added", "new_units"),
                            ("peak_rss_mb", "peak_rss_mb"), ("slowest_unit_time_sec", "slowest_unit_s")):
             m = re.match(rf"^stat::{key}:\s+(\d+)", line)
@@ -56,6 +62,8 @@ def parse_job(path):
                 job[field] = int(m[1])
         if re.search(r"ERROR: (libFuzzer|AddressSanitizer)|panicked at|SUMMARY: (libFuzzer|AddressSanitizer)", line):
             job["crash_markers"] += 1
+    if job["seconds"] is None and job["executions"] and job["exec_per_s"]:
+        job["seconds"] = round(job["executions"] / job["exec_per_s"])   # run time of a job that stopped early
     return job
 
 
@@ -117,10 +125,11 @@ def main():
             "peak_rss_mb": max(j["peak_rss_mb"] or 0 for j in jobs),
             "slowest_unit_s": max(j["slowest_unit_s"] or 0 for j in jobs),
         }
-        entry["slow_units"] = []
+        entry["slow_units"], entry["timeouts"] = [], []
+        entry["jobs_completed"] = sum(1 for j in jobs if j["completed"])
         for a in artifacts:
             name = a.lstrip("./")
-            if not name.startswith("slow-unit-"):
+            if not name.startswith(("slow-unit-", "timeout-")):
                 continue
             rec = {"name": name, "bytes": (d / "artifacts" / name).stat().st_size,
                    "reported_seconds": entry["slowest_unit_s"], "reexecution_ms": []}
@@ -130,7 +139,7 @@ def main():
                                        capture_output=True, text=True, env=dict(os.environ, ASAN_OPTIONS="detect_odr_violation=0"))
                     m = re.search(r"Executed .* in (\d+) ms", r.stderr)
                     rec["reexecution_ms"].append(int(m[1]) if m and r.returncode == 0 else None)
-            entry["slow_units"].append(rec)
+            entry["slow_units" if name.startswith("slow-unit-") else "timeouts"].append(rec)
         cov = d / "coverage.json"
         if cov.exists() and cov.stat().st_size:
             entry["coverage"] = coverage(cov)

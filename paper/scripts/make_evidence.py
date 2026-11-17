@@ -38,11 +38,18 @@ passed = [int(x) for x in re.findall(r"test result: ok\. (\d+) passed; 0 failed"
 assert "TEST_EXIT=0" in tests and "FAILED" not in tests
 total_tests = sum(passed)
 nonzero = [x for x in passed if x]
-# cargo prints the backend library first, then its integration suite, then the core
-assert nonzero == [94, 11, 15] and total_tests == 120, passed
-backend_tests, interop_tests, core_tests = nonzero
-no_pqc = int(re.search(r"NO_PQC_PASSED=(\d+)", tests).group(1)); assert no_pqc == 62
+# cargo prints the backend library first, then its two integration suites (the core join, the core
+# aggregation rounds), then the core
+assert nonzero == [114, 11, 13, 38] and total_tests == 176, passed
+backend_tests, join_tests, rounds_tests, core_tests = nonzero
+interop_tests = join_tests + rounds_tests
+for name in ("core_objects_are_byte_identical_to_the_host_objects", "normative_profile_runs_in_the_fixed_buffers",
+             "an_equivocating_gateway_gets_no_release_for_a_second_roster", "a_restarted_gateway_cannot_work_in_an_epoch_it_already_used",
+             "host_and_core_links_agree_under_loss_reordering_replay_and_tampering", "the_epoch_is_committed_to_storage_before_the_deal"):
+    assert f"{name} ... ok" in tests, name
+no_pqc = int(re.search(r"NO_PQC_PASSED=(\d+)", tests).group(1)); assert no_pqc == 82
 m("TestsTotal", total_tests); m("TestsBackend", backend_tests); m("TestsInterop", interop_tests); m("TestsCore", core_tests)
+m("TestsInteropJoin", join_tests); m("TestsInteropRounds", rounds_tests)
 m("TestsNoPqc", no_pqc)
 
 # ------------------------------------------------------------------ probe
@@ -177,24 +184,43 @@ m("SetupPerEpochBytes", num((s32["mean_sent"] + s32["mean_recv"]) / 1024, 0))
 
 # per-epoch object sizes
 ep, rows = {}, []
-ROSTER_SIGNED = 26 + sizes["mldsa65_sig"]
+ROSTER_SIGNED = 26 + 2 + sizes["mldsa65_sig"]          # roster, length prefix, ML-DSA-65 signature
+ADVERT_CTX, INPUT, FRAGMENT, OVERHEAD = 10, 49, 64, 12 + 5 + 16
+frames = lambda size: -(-size // FRAGMENT)
+framed = lambda size: size + frames(size) * OVERHEAD
 for n_s in sorted(runs[0]["epoch_sizes"], key=int):
     n = int(n_s); e = runs[0]["epoch_sizes"][n_s]; assert all(r["epoch_sizes"][n_s] == e for r in runs)
     assert e["deal"] == 77 + 66 * n + 114 * (n - 1) and e["delivery_each"] == 156 and e["echo_each"] == 20 and e["release"] == 45 + 35 * n and e["roster"] == 26
     assert e["threshold"] == 2 * n // 3 + 1 and e["collusion_bound"] == 2 * e["threshold"] - n - 1
-    shares_in, echoes = (n - 1) * e["delivery_each"], (n - 1) * e["echo_each"]
-    e = dict(e, shares_in=shares_in, echoes=echoes, sent=e["deal"] + echoes + e["release"], received=shares_in + ROSTER_SIGNED + echoes)
+    # the share-delivery object: an 8-byte participant bitmap, then one delivery per other participant
+    shares_in, echoes = 8 + (n - 1) * e["delivery_each"], (n - 1) * e["echo_each"]
+    e = dict(e, shares_in=shares_in, echoes=echoes, sent=e["deal"] + echoes + e["release"], received=ADVERT_CTX + shares_in + ROSTER_SIGNED + echoes)
+    # on the framed link: 64-byte fragments, 33 bytes of frame header, fragment header and tag each
+    up, down = [e["deal"], INPUT, echoes, e["release"]], [ADVERT_CTX, shares_in, ROSTER_SIGNED, echoes]
+    e.update(up_frames=sum(map(frames, up)), up_air=sum(map(framed, up)), down_frames=sum(map(frames, down)), down_air=sum(map(framed, down)),
+             up_objects=sum(up), down_objects=sum(down))
     ep[n] = e
     rows.append(f"{n} & {e['threshold']} & {e['collusion_bound']} & {num(e['deal'])} & {num(shares_in)} & {num(echoes)} & {num(e['release'])} & {num(e['sent'])} & {num(e['received'])} \\\\")
 m("EpochRows", "\n".join(rows)); summary["epoch_sizes"] = ep
-e32 = ep[32]; FRAME = 77
-assert (e32["deal"], e32["shares_in"], e32["echoes"], e32["release"], e32["sent"], e32["threshold"], e32["collusion_bound"]) == (5723, 4836, 620, 1165, 7508, 22, 11)
+m("FramedRows", "\n".join(f"{n} & {num(e['up_frames'])} & {num(e['up_objects'])} & {num(e['up_air'])} & {num(e['down_frames'])} & {num(e['down_objects'])} & {num(e['down_air'])} \\\\"
+                          for n, e in sorted(ep.items())))
+e32 = ep[32]; FRAME = framed(INPUT)
+assert (e32["deal"], e32["shares_in"], e32["echoes"], e32["release"], e32["sent"], e32["threshold"], e32["collusion_bound"]) == (5723, 4844, 620, 1165, 7508, 22, 11)
+assert (FRAME, ROSTER_SIGNED, e32["received"]) == (82, 3337, 8811)
+assert (e32["up_frames"], e32["up_air"], e32["down_frames"], e32["down_air"]) == (120, 11517, 140, 13431)
+m("EpochUpFrames", e32["up_frames"]); m("EpochUpAirBytes", num(e32["up_air"])); m("EpochDownFrames", e32["down_frames"]); m("EpochDownAirBytes", num(e32["down_air"]))
+m("EpochUpObjectBytes", num(e32["up_objects"])); m("FramingOverheadPercent", num(100 * (e32["up_air"] / e32["up_objects"] - 1), 0))
+m("EpochUpEightAirBytes", num(ep[8]["up_air"])); m("EpochDownEightAirBytes", num(ep[8]["down_air"]))
+m("SignedRosterBytes", num(ROSTER_SIGNED)); m("MaskedInputBytes", INPUT); m("AdvertBytes", ADVERT_CTX);
+m("DealFrames", frames(e32["deal"])); m("DeliveryFrames", frames(e32["shares_in"])); m("RosterFrames", frames(ROSTER_SIGNED)); m("EchoFrames", frames(e32["echoes"])); m("ReleaseFrames", frames(e32["release"]))
+assert (frames(e32["deal"]), frames(e32["shares_in"]), frames(ROSTER_SIGNED), frames(e32["echoes"]), frames(e32["release"])) == (90, 76, 53, 10, 19)
+m("ReadingFrameBytes", FRAME); m("FrameOverheadBytes", OVERHEAD); m("MaxFrameBytes", OVERHEAD + FRAGMENT)
 m("DealBytes", num(e32["deal"])); m("DeliveryBytes", num(e32["shares_in"])); m("EchoBytes", num(e32["echoes"])); m("ReleaseBytes", num(e32["release"]))
 m("EpochUpBytes", num(e32["sent"])); m("EpochDownBytes", num(e32["received"])); m("EpochUpEightBytes", num(ep[8]["sent"]))
 m("EpochUpRatio", num(e32["sent"] / FRAME, 0))
 m("EpochUpFragments", sum(-(-e32[k] // 64) for k in ("deal", "echoes", "release")))
 m("DealCommitPercent", num(100 * 64 * 32 / e32["deal"], 0)); m("DealSealedPercent", num(100 * 82 * 31 / e32["deal"], 0)); m("DealHintPercent", num(100 * 32 * 31 / e32["deal"], 0))
-air = 32 * (e32["sent"] + FRAME) + 32 * (e32["shares_in"] + e32["echoes"]) + ROSTER_SIGNED   # the signed roster is one broadcast
+air = 32 * (e32["up_air"] + e32["down_air"])   # every object framed on each sensor's link, in both directions
 m("EpochAirBytes", num(air)); m("EpochAirSeconds", num(air * 8 / 250e3, 1)); m("EpochAirPercent", num(100 * air * 8 / 250e3 / 300, 1))
 open(os.path.join(GEN, "epochcost.dat"), "w").write("object bytes\n" + "\n".join(f"{k} {v}" for k, v in [
     ("reading", FRAME), ("release", e32["release"]), ("echoes-out", e32["echoes"]), ("deal", e32["deal"]),
@@ -204,7 +230,7 @@ open(os.path.join(GEN, "epochcost.dat"), "w").write("object bytes\n" + "\n".join
 txn, rows, lines = {}, [], ["n median lo hi p95"]
 for n in sorted(runs[0]["transaction"], key=int):
     e = runs[0]["transaction"][n]
-    assert all(r["transaction"][n]["correct"] for r in runs) and e["frame_bytes_d2"] == 69
+    assert all(r["transaction"][n]["correct"] for r in runs) and e["frame_bytes_d2"] == 74
     assert e["pairwise_roots"] == int(n) * (int(n) - 1) // 2 and e["epochs"] == (1 if int(n) == 2 else 3)
     s = stats(pooled(lambda r: r["transaction"][n]["ns"]), 1e6); s["runs"] = s["n"]; txn[int(n)] = s
     rows.append(f"{n} & {s['n']} & {e['epochs']} & {num(s['median'], 1)} & {num(s['ci_lo'], 1)}--{num(s['ci_hi'], 1)} & {num(s['p95'], 1)} & yes \\\\")
@@ -236,8 +262,25 @@ m("EpochAggregatorMaxMs", num(max(x["verify"]["median"] + x["finalize"]["median"
 
 # ------------------------------------------------------------------ benchmark binary, ten process runs
 bench = json.load(open(os.path.join(DATA, "bench", "bench-runs.json"))); assert len(bench) == 10
-assert all(all(c["passed"] for c in r["security_cases"]) and len(r["security_cases"]) == 13 for r in bench)
-assert [c["id"] for c in bench[0]["security_cases"]][-3:] == ["forged_share", "roster_equivocation", "epoch_scoped_recovery"]
+assert all(all(c["passed"] for c in r["security_cases"]) and len(r["security_cases"]) == 16 for r in bench)
+assert [c["id"] for c in bench[0]["security_cases"]][-6:] == ["forged_share", "roster_equivocation", "epoch_scoped_recovery",
+                                                              "framed_objects", "object_origin", "embedded_core_rounds"]
+# the framed-link figures the implementation reports must equal the size model above, in every process
+for r in bench:
+    for row in r["scale"]:
+        e = ep[row["members"]]
+        assert (row["epoch_uplink_frames"], row["epoch_uplink_air_bytes"], row["epoch_downlink_frames"], row["epoch_downlink_air_bytes"]) == \
+               (e["up_frames"], e["up_air"], e["down_frames"], e["down_air"]), row["members"]
+    assert r["core_memory"] == bench[0]["core_memory"]
+cm = {x["members"]: x for x in bench[0]["core_memory"]}
+assert sorted(cm) == [16, 32, 64] and all(x["total_bytes"] == x["driver_bytes"] + x["root_table_bytes"] + x["reply_buffer_bytes"] + x["radio_frame_bytes"] for x in cm.values())
+assert cm[32]["reply_buffer_bytes"] == e32["deal"] and cm[32]["total_bytes"] < 16 * 1024
+m("CoreMemRows", "\n".join(f"{n} & {num(x['driver_bytes'])} & {num(x['root_table_bytes'])} & {num(x['reply_buffer_bytes'])} & {num(x['radio_frame_bytes'])} & {num(x['total_bytes'])} \\\\"
+                           for n, x in sorted(cm.items())))
+m("CoreRoundsDriverBytes", num(cm[32]["driver_bytes"])); m("CoreRoundsRootBytes", num(cm[32]["root_table_bytes"]))
+m("CoreRoundsStaticBytes", num(cm[32]["total_bytes"])); m("CoreRoundsStaticSixtyFourBytes", num(cm[64]["total_bytes"]))
+m("BenchCases", len(bench[0]["security_cases"]))
+summary["core_rounds_memory"] = cm
 assert all(r["scale"][2]["share_deal_bytes"] == 5723 and r["scale"][2]["collusion_bound"] == 11 for r in bench)
 assert all(all(s["aggregate_correct"] for s in r["scale"]) for r in bench)
 assert all(r["wire"] == {"json_bytes": 111, "canonical_cbor_bytes": 30, "coap_bytes": 39, "protected_object_bytes": 52, "reduction_bps": 7297} for r in bench)
@@ -419,49 +462,72 @@ fz = json.load(open(os.path.join(DATA, "fuzz", "fuzz-summary.json")))
 FUZZ = [("fuzz_frame_open", "Frame open"), ("fuzz_join_decode", "Join and configuration decode"),
         ("fuzz_fragment_reassembly", "Fragment reassembly"), ("fuzz_journal_recover", "Journal recovery"),
         ("fuzz_gateway_verify", "Gateway policy"), ("fuzz_secagg_decode", "Aggregation and mask-key decoders"),
-        ("fuzz_core_join", "Core join parsers and reassembly")]
-COMMIT = "c98a5e6"
+        ("fuzz_core_join", "Core join parsers and reassembly"),
+        ("fuzz_core_secagg", "Core aggregation rounds against the host sensor"),
+        ("fuzz_link", "Framed link, host and core receivers")]
+COMMIT = "95f61c1"
 assert fz["versions"]["implementation_commit"].startswith(COMMIT) and int(fz["versions"]["seconds_per_job"]) >= 3600
-assert fz["versions"]["fuzz_lock_unchanged_by_build"] == "yes" and len(fz["targets"]) == len(FUZZ) == 7
-rows, execs, cpu, plateau, regcov, slow_units = [], 0, 0, [], [], []
+assert fz["versions"]["fuzz_lock_unchanged_by_build"] == "yes" and len(fz["targets"]) == len(FUZZ) == 9
+# The gate. It passes only if every process ran to its time budget and exited cleanly and no artefact other than a
+# slow-unit report was written. Two things are asserted whatever the outcome, because the text states them: no
+# crash, sanitizer, out-of-memory or leak artefact exists, and every stall report (slow unit or timeout) names an
+# input that re-executes three times in under a second. The outcome itself is computed and written to the ledger.
+LIBFUZZER_TIMEOUT_EXIT = 70 << 8
+rows, execs, cpu, plateau, regcov, slow_units, timeouts, stopped, processes = [], 0, 0, {}, [], [], [], 0, 0
 for key, label in FUZZ:
     t = fz["targets"][key]
-    # the gate: every job ran to its time budget and exited cleanly, and no crash, timeout, out-of-memory or
-    # leak artefact was written. A slow-unit report is admitted only if the input re-executes in under a second.
-    assert t["crash_markers"] == 0 and t["driver_exit_code"] == 0, key
-    assert all(a.lstrip("./").startswith("slow-unit-") for a in t["artifacts"]) and len(t["slow_units"]) == len(t["artifacts"]), key
-    for su in t["slow_units"]:
-        assert len(su["reexecution_ms"]) == 3 and all(x is not None and x < 1000 for x in su["reexecution_ms"]), su
-        slow_units.append((label, su))
-    assert len(t["jobs"]) == int(fz["versions"]["jobs_per_target"]) and all(c == 0 for c in t["job_exit_codes"]), key
-    assert all(j["seconds"] >= int(fz["versions"]["seconds_per_job"]) for j in t["jobs"]), key
+    assert all(a.lstrip("./").startswith(("slow-unit-", "timeout-")) for a in t["artifacts"]), key
+    assert len(t["slow_units"]) + len(t["timeouts"]) == len(t["artifacts"]), key
+    for kind, bucket in ((t["slow_units"], slow_units), (t["timeouts"], timeouts)):
+        for report in kind:
+            assert len(report["reexecution_ms"]) == 3 and all(x is not None and x < 1000 for x in report["reexecution_ms"]), report
+            bucket.append((key, report))
+    # the only error lines in any log are those of a timeout: one ERROR and one SUMMARY line per stopped process
+    assert t["crash_markers"] == 2 * len(t["timeouts"]), key
+    assert len(t["jobs"]) == int(fz["versions"]["jobs_per_target"]) and all(c in (0, LIBFUZZER_TIMEOUT_EXIT) for c in t["job_exit_codes"]), key
+    assert sum(1 for c in t["job_exit_codes"] if c) == len(t["timeouts"]) == len(t["jobs"]) - t["jobs_completed"], key
+    assert all(j["seconds"] >= int(fz["versions"]["seconds_per_job"]) for j in t["jobs"] if j["completed"]), key
+    stopped += len(t["jobs"]) - t["jobs_completed"]; processes += len(t["jobs"])
     c = t["coverage"]; rc = 100 * c["regions_hit_in_reached_functions"] / c["regions_in_reached_functions"]
-    execs += t["executions"]; cpu += t["cpu_seconds"]; plateau.append(t["plateau_fraction"]); regcov.append(rc)
+    execs += t["executions"]; cpu += t["cpu_seconds"]; plateau[key] = t["plateau_fraction"]; regcov.append(rc)
+    stalls = len(t["slow_units"]) + len(t["timeouts"])
     rows.append(f"{label} & {t['seed_inputs']} & {num(t['executions'] / 1e6, 1)} & {num(t['exec_per_s'])} & {t['edges']} & {num(t['corpus_inputs'])} & "
-                f"{c['library_functions_reached']} & {num(rc, 0)} & {num(100 * t['plateau_fraction'], 1)} & 0 \\\\")
+                f"{c['library_functions_reached']} & {num(rc, 0)} & {num(100 * t['plateau_fraction'], 1)} & 0 & {stalls} \\\\")
+fuzz_gate = stopped == 0 and not timeouts
 m("FuzzRows", "\n".join(rows)); m("FuzzExecsTotal", num(execs))
 m("FuzzExecsWords", f"{execs / 1e9:.1f} billion" if execs >= 1e9 else f"{execs / 1e6:.0f} million")
-m("FuzzCpuHours", num(cpu / 3600, 0)); m("FuzzSecondsPerJob", int(fz["versions"]["seconds_per_job"])); m("FuzzJobs", fz["versions"]["jobs_per_target"])
+m("FuzzCpuHours", num(cpu / 3600, 1)); m("FuzzSecondsPerJob", int(fz["versions"]["seconds_per_job"])); m("FuzzJobs", fz["versions"]["jobs_per_target"])
 deep = execs - fz["targets"]["fuzz_gateway_verify"]["executions"]
 m("FuzzExecsDeepWords", f"{deep / 1e6:.0f} million"); m("FuzzExecsShallowWords", f"{(execs - deep) / 1e9:.1f} billion")
-m("FuzzPlateauMinPercent", num(100 * min(plateau), 0)); m("FuzzRegionCovMin", num(min(regcov), 0)); m("FuzzRegionCovMax", num(max(regcov), 0))
-WORDS_SMALL = {0: "none", 1: "one", 2: "two", 3: "three", 4: "four", 5: "five", 6: "six", 7: "all"}
-m("FuzzPlateauHighCount", WORDS_SMALL[sum(1 for x in plateau if x > 0.95)])
-# the text names the two targets whose coverage had not saturated
-assert sorted(FUZZ, key=lambda kl: fz["targets"][kl[0]]["plateau_fraction"])[0][0] == "fuzz_join_decode"
-assert fz["targets"]["fuzz_secagg_decode"]["plateau_fraction"] < 0.6 and fz["targets"]["fuzz_join_decode"]["plateau_fraction"] < 0.6
+m("FuzzPlateauMinPercent", num(100 * min(plateau.values()), 0)); m("FuzzRegionCovMin", num(min(regcov), 0)); m("FuzzRegionCovMax", num(max(regcov), 0))
+WORDS_SMALL = {0: "none", 1: "one", 2: "two", 3: "three", 4: "four", 5: "five", 6: "six", 7: "seven", 8: "eight", 9: "nine",
+               15: "fifteen", 18: "eighteen"}
+m("FuzzPlateauHighCount", WORDS_SMALL[sum(1 for x in plateau.values() if x > 0.95)])
+m("FuzzPlateauRoundsPercent", num(100 * plateau["fuzz_core_secagg"], 0)); m("FuzzPlateauLinkPercent", num(100 * plateau["fuzz_link"], 0))
+m("FuzzRoundsExecsMillions", num(fz["targets"]["fuzz_core_secagg"]["executions"] / 1e6, 1)); m("FuzzLinkExecsMillions", num(fz["targets"]["fuzz_link"]["executions"] / 1e6, 1))
+m("FuzzProcesses", WORDS_SMALL[processes]); m("FuzzProcessesCompleted", WORDS_SMALL[processes - stopped]); m("FuzzProcessesStopped", WORDS_SMALL[stopped])
+m("FuzzTimeouts", WORDS_SMALL[len(timeouts)]); m("FuzzSlowUnits", WORDS_SMALL[len(slow_units)])
+m("FuzzStallTargets", WORDS_SMALL[len({k for k, _ in slow_units + timeouts})])
+m("FuzzStallReexecMaxMs", max(max(r["reexecution_ms"]) for _, r in slow_units + timeouts))
+m("FuzzStallSecondsMax", max(j["timeout_seconds"] or 0 for t in fz["targets"].values() for j in t["jobs"]))
+m("FuzzGate", "Pass" if fuzz_gate else "Fail")
+# what the text says about this campaign; fail the build if the evidence says otherwise
+assert not fuzz_gate and (processes, stopped, len(timeouts), len(slow_units)) == (18, 3, 3, 6)
+assert {k for k, _ in timeouts} == {"fuzz_core_join", "fuzz_link"} and {k for k, _ in slow_units} == {"fuzz_link", "fuzz_secagg_decode"}
+assert fz["targets"]["fuzz_core_join"]["jobs_completed"] == 0 and fz["targets"]["fuzz_link"]["jobs_completed"] == 1
+assert fz["targets"]["fuzz_core_secagg"]["jobs_completed"] == 2 and not fz["targets"]["fuzz_core_secagg"]["artifacts"]
+assert min(plateau, key=plateau.get) == "fuzz_core_join" and sum(1 for x in plateau.values() if x > 0.95) == 3
 assert os.path.exists(os.path.join(DATA, "fuzz", "corpus-additions.txt"))
-# the text describes exactly one slow-unit report, in the core target; fail if the evidence says otherwise
-assert len(slow_units) == 1 and slow_units[0][0] == "Core join parsers and reassembly", slow_units
-m("FuzzSlowUnitSeconds", slow_units[0][1]["reported_seconds"]); m("FuzzSlowUnitReexecMs", max(slow_units[0][1]["reexecution_ms"]))
-m("FuzzSlowUnitBytes", num(slow_units[0][1]["bytes"]))
-summary["fuzz"] = {"executions": execs, "cpu_seconds": cpu, "targets": {k: {x: fz["targets"][k][x] for x in ("executions", "edges", "corpus_inputs", "plateau_fraction")} for k, _ in FUZZ}}
+summary["fuzz"] = {"gate": fuzz_gate, "executions": execs, "cpu_seconds": cpu, "processes": processes, "processes_stopped": stopped,
+                   "timeouts": len(timeouts), "slow_units": len(slow_units),
+                   "targets": {k: {x: fz["targets"][k][x] for x in ("executions", "edges", "corpus_inputs", "plateau_fraction", "jobs_completed")} for k, _ in FUZZ}}
 
 # ---------------- claim ledger totals ----------------
-WORDS = {36: "thirty-six", 29: "twenty-nine", 7: "seven"}
+WORDS = {37: "thirty-seven", 30: "thirty", 7: "seven"}
 ledger = re.findall(r"^G(\d+) & .*? & (Pass|Fail)[^&]*& [^&]*\\\\$", open(os.path.join(HERE, "..", "sections", "07-results.tex")).read(), re.M)
-assert [int(g) for g, _ in ledger] == list(range(1, 37)), ledger
+assert [int(g) for g, _ in ledger] == list(range(1, 38)), ledger
 n_pass = sum(1 for _, st in ledger if st == "Pass"); n_fail = len(ledger) - n_pass
+assert dict(ledger)["25"] == ("Pass" if fuzz_gate else "Fail"), "the ledger row of the fuzz gate must state the computed outcome"
 main_tex = open(os.path.join(HERE, "..", "main.tex")).read()
 for macro, value in (("GatesTotal", len(ledger)), ("GatesPass", n_pass), ("GatesFail", n_fail)):
     assert f"\\newcommand{{\\{macro}}}{{{WORDS[value]}}}" in main_tex, (macro, value)

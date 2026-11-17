@@ -1,17 +1,19 @@
-Corpus files written per five-minute interval, all seven targets, local time (UTC+5:30).
-The campaign ran 05:18:14 to 06:19:13. The lid was closed 05:56:42 to 06:07:46 (pmset log:
-'Entering DarkWake state due to Clamshell Sleep ... Using AC', then 'DarkWake to FullWake').
-interval_start files
-05:15 1546
-05:20 909
-05:25 224
-05:30 205
-05:35 126
-05:40 100
-05:45 67
-05:50 61
-05:55 75
-06:00 91
-06:05 63
-06:10 64
-06:15 58
+Corpus files written per five-minute interval, by target, local time (UTC+5:30).
+The campaign fuzzed from 09:27 to 10:27. The host switched from mains power to battery at 10:12:47
+(pmset log: 'Summary- [System: PrevIdle DeclUser kDisp] Using Batt'). It did not sleep. Between 10:14 and
+10:18 libFuzzer wrote three timeout and six slow-unit reports for three targets; both processes of
+fuzz_core_join and one of fuzz_link stopped there, which is why their columns fall to zero or to half.
+interval_start core_join core_secagg fragment_reassembly frame_open gateway_verify join_decode journal_recover link secagg_decode total
+09:25 217 710 302 43 23 227 29 1065 1293 3909
+09:30 56 355 139 2 0 42 22 347 93 1056
+09:35 36 218 111 0 0 13 6 176 62 622
+09:40 42 216 60 0 0 10 6 140 45 519
+09:45 26 187 65 0 0 5 5 148 42 478
+09:50 30 91 33 0 0 6 5 112 47 324
+09:55 30 69 26 0 0 4 5 117 41 292
+10:00 16 67 25 0 0 6 4 114 20 252
+10:05 21 58 27 0 0 14 1 89 26 236
+10:10 14 35 15 0 0 2 2 68 9 145
+10:15 0 21 23 0 0 2 0 14 13 73
+10:20 0 61 36 0 0 15 5 40 20 177
+10:25 0 32 17 0 0 3 1 19 10 82

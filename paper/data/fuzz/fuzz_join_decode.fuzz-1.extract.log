@@ -1,33 +1,33 @@
 INFO: Running with entropic power schedule (0xFF, 100).
-INFO: Seed: 1824572422
-INFO: Loaded 1 modules   (130358 inline 8-bit counters): 130358 [0x102cac450, 0x102ccc186), 
-INFO: Loaded 1 PC tables (130358 PCs): 130358 [0x102ccc188,0x102ec94e8), 
+INFO: Seed: 3815304703
+INFO: Loaded 1 modules   (139701 inline 8-bit counters): 139701 [0x104ef2a70, 0x104f14c25), 
+INFO: Loaded 1 PC tables (139701 PCs): 139701 [0x104f14c28,0x105136778), 
 INFO:       12 files found in <work>/corpus/fuzz_join_decode
 INFO: seed corpus: files: 12 min: 12b max: 9374b total: 54495b rss: 50Mb
-#13	INITED cov: 142 ft: 152 corp: 8/31Kb exec/s: 0 rss: 51Mb
-	NEW_FUNC[1/1]: 0x000102461114 in _RINvNtCs4Etoi2s8gff_4core3ptr9drop_glueNtNtCscK5WZ8VW43A_9garudanet4join17DeviceCertificateEBF_+0x0 (fuzz_join_decode:arm64+0x10006d114)
-#14	NEW    cov: 151 ft: 161 corp: 9/36Kb lim: 9374 exec/s: 0 rss: 53Mb L: 5277/9374 MS: 1 InsertByte-
-#19	REDUCE cov: 151 ft: 161 corp: 9/36Kb lim: 9374 exec/s: 0 rss: 53Mb L: 38/9374 MS: 5 ChangeByte-ChangeBit-ChangeBinInt-InsertByte-EraseBytes-
-#20	REDUCE cov: 151 ft: 161 corp: 9/36Kb lim: 9374 exec/s: 0 rss: 53Mb L: 22/9374 MS: 1 EraseBytes-
-#35	NEW    cov: 154 ft: 168 corp: 10/37Kb lim: 9374 exec/s: 0 rss: 53Mb L: 453/9374 MS: 5 InsertRepeatedBytes-ChangeByte-ChangeBit-ChangeByte-CrossOver-
-[... 605 lines omitted ...]
-"\355\023\000\000\000\000\000\000" # Uses: 81841
-"\265\007\000\000\000\000\000\000" # Uses: 78329
-"\001\000\000\014" # Uses: 89982
-"\000\000\000\000\000\000\000\006" # Uses: 77282
-"\327\000\000\000\000\000\000\000" # Uses: 77014
-"3\000\000\000" # Uses: 89063
-"\000\000\000\000\000\000\2315" # Uses: 76198
-"\305\025\000\377" # Uses: 87995
-"\377\377\377\377\377\377\377]" # Uses: 72682
-"\014\000\000\000\000\000\000\000" # Uses: 68773
-"&\022\000\000\000\000\000\000" # Uses: 64413
-"\022\000\000\010\000\000\000\000" # Uses: 64502
-"\000\003\000\000\000\000\000\000" # Uses: 45487
+#13	INITED cov: 142 ft: 152 corp: 7/26Kb exec/s: 0 rss: 52Mb
+	NEW_FUNC[1/1]: 0x00010464389c in _RINvNtCs4Etoi2s8gff_4core3ptr9drop_glueNtNtCshmHD0Rr0lyy_9garudanet4join17DeviceCertificateEBF_+0x0 (fuzz_join_decode:arm64+0x10008f89c)
+#14	NEW    cov: 152 ft: 163 corp: 8/31Kb lim: 9374 exec/s: 0 rss: 53Mb L: 4638/9374 MS: 1 CMP- DE: "\377\377"-
+#15	REDUCE cov: 152 ft: 163 corp: 8/29Kb lim: 9374 exec/s: 0 rss: 53Mb L: 2812/9374 MS: 1 EraseBytes-
+#31	NEW    cov: 155 ft: 170 corp: 9/31Kb lim: 9374 exec/s: 0 rss: 53Mb L: 1676/9374 MS: 1 CrossOver-
+#33	NEW    cov: 157 ft: 172 corp: 10/36Kb lim: 9374 exec/s: 0 rss: 53Mb L: 5284/9374 MS: 2 ShuffleBytes-CMP- DE: "\000\000\000\000\000\000\000\000"-
+[... 524 lines omitted ...]
+"\003\000\000\000\000\000\000\000" # Uses: 70307
+"\377/\0040" # Uses: 68768
+"\001\004" # Uses: 54572
+"\237$\000\000\000\000\000\000" # Uses: 41376
+"\001\004\004=" # Uses: 44048
+"\033\022\000\000\000\000\000\000" # Uses: 21125
+"\000\000\000\000\000\000\000\014" # Uses: 20618
+"\000\000\001\000" # Uses: 11619
+"\001\000\000\000\000\000\000\014" # Uses: 10903
+"\000\000" # Uses: 12364
+"\001\000\000\000\000\000\000Y" # Uses: 8891
+"\377\377\000\000" # Uses: 1886
+"\000\004\000\274" # Uses: 759
 ###### End of recommended dictionary. ######
-Done 43192822 runs in 3601 second(s)
-stat::number_of_executed_units: 43192822
-stat::average_exec_per_sec:     11994
-stat::new_units_added:          557
+Done 28807257 runs in 3601 second(s)
+stat::number_of_executed_units: 28807257
+stat::average_exec_per_sec:     7999
+stat::new_units_added:          473
 stat::slowest_unit_time_sec:    0
-stat::peak_rss_mb:              394
+stat::peak_rss_mb:              360

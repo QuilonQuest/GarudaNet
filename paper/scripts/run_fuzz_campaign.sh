@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Fuzz campaign over the seven GarudaNet cargo-fuzz targets.
+# Fuzz campaign over the nine GarudaNet cargo-fuzz targets.
 #
 #   run_fuzz_campaign.sh <GarudaNet checkout> <work dir> [seconds per job] [jobs per target]
 #
 # The checkout is never modified: it is cloned into <work dir>/src and the
 # clone is fuzzed as committed, with the lockfile the fuzz crate ships.
 # Requires a nightly cargo and cargo-fuzz on PATH (the sanitizer and coverage
-# flags are nightly-only). All seven targets run concurrently, each with
+# flags are nightly-only). All nine targets run concurrently, each with
 # <jobs> libFuzzer processes that share one corpus, under AddressSanitizer with
 # debug assertions (the cargo-fuzz defaults).
 #
@@ -21,7 +21,7 @@ SECONDS_PER_JOB=${3:-3600}
 JOBS=${4:-2}
 HERE=$(cd "$(dirname "$0")" && pwd)
 DATA="$HERE/../data/fuzz"
-TARGETS="fuzz_frame_open fuzz_join_decode fuzz_fragment_reassembly fuzz_journal_recover fuzz_gateway_verify fuzz_secagg_decode fuzz_core_join"
+TARGETS="fuzz_frame_open fuzz_join_decode fuzz_fragment_reassembly fuzz_journal_recover fuzz_gateway_verify fuzz_secagg_decode fuzz_core_join fuzz_core_secagg fuzz_link"
 TRIPLE=$(rustc -vV | sed -n 's/^host: //p')
 OUT="$WORK/out"
 export CARGO_NET_OFFLINE=${CARGO_NET_OFFLINE:-true}
@@ -68,7 +68,8 @@ garudanet = { path = "$WORK/src/backend" }
 TOML
 (cd "$WORK/seedgen" && CARGO_TARGET_DIR="$WORK/target-seedgen" cargo run --release --quiet -- "$WORK/seeds")
 # The implementation ships its own generator for the object-parser targets
-# (secure aggregation, mask keys, the embedded join). Both write into one tree.
+# (secure aggregation, mask keys, the embedded join, the embedded rounds and
+# the framed link). Both write into one tree.
 (cd "$WORK/src" && CARGO_TARGET_DIR="$WORK/target-seedgen" cargo run --release --quiet -p garudanet \
     --example fuzz_seeds -- "$WORK/seeds" > "$OUT/seed-example.log" 2>&1)
 

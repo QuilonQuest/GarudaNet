@@ -1,8 +1,8 @@
 {
   "profile": "GARUDA-PQ-CRASH-SECAGG-1",
-  "generated_at_ms": 1794872886039,
+  "generated_at_ms": 1794887155460,
   "host_reference": true,
-  "crypto_transaction_ms": 23,
+  "crypto_transaction_ms": 31,
   "crypto_witnesses": 5,
   "security_cases": [
     {
@@ -69,15 +69,30 @@
       "id": "epoch_scoped_recovery",
       "passed": true,
       "evidence": "returned dropout masked by seeds never released"
+    },
+    {
+      "id": "framed_objects",
+      "passed": true,
+      "evidence": "every round object in authenticated fragments; tamper and replay refused"
+    },
+    {
+      "id": "object_origin",
+      "passed": true,
+      "evidence": "deal naming another sensor refused by the gateway"
+    },
+    {
+      "id": "embedded_core_rounds",
+      "passed": true,
+      "evidence": "core sensors aggregate with host sensors; deal bytes identical"
     }
   ],
   "scale": [
     {
       "members": 5,
       "pairwise_edges": 10,
-      "median_ns": 10708,
-      "p95_ns": 11750,
-      "worst_ns": 16959,
+      "median_ns": 9792,
+      "p95_ns": 14583,
+      "worst_ns": 18083,
       "aggregate_correct": true,
       "estimated_pairwise_seed_bytes": 320,
       "threshold": 4,
@@ -85,14 +100,18 @@
       "share_deal_bytes": 863,
       "share_delivery_bytes": 624,
       "roster_echo_bytes": 80,
-      "unmask_release_bytes": 220
+      "unmask_release_bytes": 220,
+      "epoch_uplink_frames": 21,
+      "epoch_uplink_air_bytes": 1905,
+      "epoch_downlink_frames": 66,
+      "epoch_downlink_air_bytes": 6237
     },
     {
       "members": 16,
       "pairwise_edges": 120,
-      "median_ns": 80500,
-      "p95_ns": 83917,
-      "worst_ns": 85458,
+      "median_ns": 72959,
+      "p95_ns": 90250,
+      "worst_ns": 90792,
       "aggregate_correct": true,
       "estimated_pairwise_seed_bytes": 3840,
       "threshold": 11,
@@ -100,14 +119,18 @@
       "share_deal_bytes": 2843,
       "share_delivery_bytes": 2340,
       "roster_echo_bytes": 300,
-      "unmask_release_bytes": 605
+      "unmask_release_bytes": 605,
+      "epoch_uplink_frames": 61,
+      "epoch_uplink_air_bytes": 5810,
+      "epoch_downlink_frames": 96,
+      "epoch_downlink_air_bytes": 9163
     },
     {
       "members": 32,
       "pairwise_edges": 496,
-      "median_ns": 410875,
-      "p95_ns": 424375,
-      "worst_ns": 428000,
+      "median_ns": 265666,
+      "p95_ns": 289708,
+      "worst_ns": 291250,
       "aggregate_correct": true,
       "estimated_pairwise_seed_bytes": 15872,
       "threshold": 22,
@@ -115,14 +138,18 @@
       "share_deal_bytes": 5723,
       "share_delivery_bytes": 4836,
       "roster_echo_bytes": 620,
-      "unmask_release_bytes": 1165
+      "unmask_release_bytes": 1165,
+      "epoch_uplink_frames": 120,
+      "epoch_uplink_air_bytes": 11517,
+      "epoch_downlink_frames": 140,
+      "epoch_downlink_air_bytes": 13431
     },
     {
       "members": 64,
       "pairwise_edges": 2016,
-      "median_ns": 1141083,
-      "p95_ns": 1155125,
-      "worst_ns": 1168167,
+      "median_ns": 1147500,
+      "p95_ns": 1159291,
+      "worst_ns": 1184834,
       "aggregate_correct": true,
       "estimated_pairwise_seed_bytes": 64512,
       "threshold": 43,
@@ -130,7 +157,37 @@
       "share_deal_bytes": 11483,
       "share_delivery_bytes": 9828,
       "roster_echo_bytes": 1260,
-      "unmask_release_bytes": 2285
+      "unmask_release_bytes": 2285,
+      "epoch_uplink_frames": 237,
+      "epoch_uplink_air_bytes": 22898,
+      "epoch_downlink_frames": 228,
+      "epoch_downlink_air_bytes": 21967
+    }
+  ],
+  "core_memory": [
+    {
+      "members": 16,
+      "driver_bytes": 5232,
+      "root_table_bytes": 528,
+      "reply_buffer_bytes": 2843,
+      "radio_frame_bytes": 272,
+      "total_bytes": 8875
+    },
+    {
+      "members": 32,
+      "driver_bytes": 8280,
+      "root_table_bytes": 1040,
+      "reply_buffer_bytes": 5723,
+      "radio_frame_bytes": 272,
+      "total_bytes": 15315
+    },
+    {
+      "members": 64,
+      "driver_bytes": 16344,
+      "root_table_bytes": 2064,
+      "reply_buffer_bytes": 11483,
+      "radio_frame_bytes": 272,
+      "total_bytes": 30163
     }
   ],
   "packet_loss": [

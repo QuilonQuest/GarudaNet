@@ -1,33 +1,33 @@
 INFO: Running with entropic power schedule (0xFF, 100).
-INFO: Seed: 1824546977
-INFO: Loaded 1 modules   (130339 inline 8-bit counters): 130339 [0x100e5c270, 0x100e7bf93), 
-INFO: Loaded 1 PC tables (130339 PCs): 130339 [0x100e7bf98,0x1010791c8), 
-INFO:        6 files found in <work>/corpus/fuzz_frame_open
-INFO: seed corpus: files: 6 min: 36b max: 76b total: 336b rss: 50Mb
-#7	INITED cov: 114 ft: 137 corp: 6/336b exec/s: 0 rss: 50Mb
-#8	NEW    cov: 120 ft: 143 corp: 7/380b lim: 76 exec/s: 0 rss: 51Mb L: 44/76 MS: 1 ChangeBit-
-#10	NEW    cov: 128 ft: 151 corp: 8/447b lim: 76 exec/s: 0 rss: 51Mb L: 67/76 MS: 2 ShuffleBytes-InsertRepeatedBytes-
-#11	NEW    cov: 129 ft: 152 corp: 9/468b lim: 76 exec/s: 0 rss: 51Mb L: 21/76 MS: 1 CrossOver-
-#12	REDUCE cov: 129 ft: 152 corp: 9/454b lim: 76 exec/s: 0 rss: 51Mb L: 54/76 MS: 1 CrossOver-
-#33	REDUCE cov: 129 ft: 152 corp: 9/444b lim: 76 exec/s: 0 rss: 51Mb L: 42/76 MS: 1 EraseBytes-
-[... 103 lines omitted ...]
-#33554432	pulse  cov: 140 ft: 217 corp: 30/5308b lim: 4096 exec/s: 13357 rss: 92Mb
-#48523981	DONE   cov: 140 ft: 217 corp: 30/5308b lim: 4096 exec/s: 13475 rss: 109Mb
+INFO: Seed: 3815280845
+INFO: Loaded 1 modules   (139682 inline 8-bit counters): 139682 [0x104a5aac0, 0x104a7cc62), 
+INFO: Loaded 1 PC tables (139682 PCs): 139682 [0x104a7cc68,0x104c9e688), 
+INFO:        7 files found in <work>/corpus/fuzz_frame_open
+INFO: seed corpus: files: 7 min: 36b max: 76b total: 411b rss: 50Mb
+#8	INITED cov: 139 ft: 162 corp: 5/291b exec/s: 0 rss: 51Mb
+#23	NEW    cov: 140 ft: 163 corp: 6/310b lim: 76 exec/s: 0 rss: 51Mb L: 19/76 MS: 5 EraseBytes-CopyPart-CMP-CopyPart-CrossOver- DE: "\376\377\377\377\377\377\377\327"-
+#54	REDUCE cov: 140 ft: 163 corp: 6/302b lim: 76 exec/s: 0 rss: 51Mb L: 67/76 MS: 1 EraseBytes-
+#76	REDUCE cov: 140 ft: 163 corp: 6/300b lim: 76 exec/s: 0 rss: 51Mb L: 17/76 MS: 2 PersAutoDict-EraseBytes- DE: "\376\377\377\377\377\377\377\327"-
+#104	REDUCE cov: 140 ft: 163 corp: 6/284b lim: 76 exec/s: 0 rss: 51Mb L: 51/76 MS: 3 ChangeByte-ChangeBinInt-EraseBytes-
+#143	REDUCE cov: 143 ft: 166 corp: 7/318b lim: 76 exec/s: 0 rss: 51Mb L: 34/76 MS: 4 ShuffleBytes-InsertByte-CopyPart-CopyPart-
+[... 46 lines omitted ...]
+#1456063	REDUCE cov: 145 ft: 222 corp: 20/5029b lim: 4096 exec/s: 11465 rss: 65Mb L: 2093/2093 MS: 5 CopyPart-CrossOver-PersAutoDict-CrossOver-CMP- DE: "\376\377\377\377\377\377\377\327"-"\004\000\000\000\000\000\000\000"-
+#2097152	pulse  cov: 145 ft: 222 corp: 20/5029b lim: 4096 exec/s: 11214 rss: 65Mb
+#3499839	REDUCE cov: 145 ft: 222 corp: 20/5028b lim: 4096 exec/s: 11040 rss: 66Mb L: 2092/2092 MS: 5 InsertByte-ChangeBinInt-ChangeBinInt-EraseBytes-CopyPart-
+#4194304	pulse  cov: 145 ft: 222 corp: 20/5028b lim: 4096 exec/s: 10618 rss: 66Mb
+#8388608	pulse  cov: 145 ft: 222 corp: 20/5028b lim: 4096 exec/s: 9939 rss: 73Mb
+#16777216	pulse  cov: 145 ft: 222 corp: 20/5028b lim: 4096 exec/s: 9436 rss: 88Mb
+#33554432	pulse  cov: 145 ft: 222 corp: 20/5028b lim: 4096 exec/s: 9611 rss: 118Mb
+#34853060	DONE   cov: 145 ft: 222 corp: 20/5028b lim: 4096 exec/s: 9678 rss: 119Mb
 ###### Recommended dictionary. ######
-"\377\377\377\377" # Uses: 439999
-"\001\000\000\000\000\000\000\017" # Uses: 437846
-"\024\000\000\000\000\000\000\000" # Uses: 437885
-"\377\377" # Uses: 442174
-"\000\000" # Uses: 441052
-"\377\377\377\377\377\377\377\377" # Uses: 436731
-"\377\377\377\377\377\377\001\014" # Uses: 437067
-"\020\000\000\000\000\000\000\000" # Uses: 435612
-"\000\000\000\000" # Uses: 437226
-"\034\000\000\000\000\000\000\000" # Uses: 435337
+"\376\377\377\377\377\377\377\327" # Uses: 790853
+"\037\000\000\000\000\000\000\000" # Uses: 790087
+"\001\000" # Uses: 790349
+"\004\000\000\000\000\000\000\000" # Uses: 746506
 ###### End of recommended dictionary. ######
-Done 48523981 runs in 3601 second(s)
-stat::number_of_executed_units: 48523981
-stat::average_exec_per_sec:     13475
-stat::new_units_added:          98
+Done 34853060 runs in 3601 second(s)
+stat::number_of_executed_units: 34853060
+stat::average_exec_per_sec:     9678
+stat::new_units_added:          47
 stat::slowest_unit_time_sec:    0
-stat::peak_rss_mb:              109
+stat::peak_rss_mb:              119

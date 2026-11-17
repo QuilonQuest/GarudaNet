@@ -1,0 +1,33 @@
+INFO: Running with entropic power schedule (0xFF, 100).
+INFO: Seed: 3815559728
+INFO: Loaded 1 modules   (141447 inline 8-bit counters): 141447 [0x1010a0eb0, 0x1010c3737), 
+INFO: Loaded 1 PC tables (141447 PCs): 141447 [0x1010c3738,0x1012ebfa8), 
+INFO:        4 files found in <work>/corpus/fuzz_link
+INFO: seed corpus: files: 4 min: 85b max: 85b total: 340b rss: 50Mb
+#5	INITED cov: 777 ft: 900 corp: 3/255b exec/s: 0 rss: 52Mb
+#6	NEW    cov: 778 ft: 1239 corp: 4/312b lim: 85 exec/s: 0 rss: 53Mb L: 57/85 MS: 1 EraseBytes-
+#7	NEW    cov: 787 ft: 1294 corp: 5/397b lim: 85 exec/s: 0 rss: 53Mb L: 85/85 MS: 1 CrossOver-
+#8	NEW    cov: 808 ft: 1466 corp: 6/482b lim: 85 exec/s: 0 rss: 53Mb L: 85/85 MS: 1 CopyPart-
+#9	NEW    cov: 814 ft: 1831 corp: 7/496b lim: 85 exec/s: 0 rss: 53Mb L: 14/85 MS: 1 CrossOver-
+#10	NEW    cov: 814 ft: 1842 corp: 8/581b lim: 85 exec/s: 0 rss: 53Mb L: 85/85 MS: 1 ShuffleBytes-
+[... 2558 lines omitted ...]
+    #25 0x000100748108 in _RINvNtCs4Etoi2s8gff_4core3ptr9drop_glueINtNtNtNtCs3gMUvsoDHeY_5alloc11collections5btree3map8BTreeMapTmhEINtNtBK_3vec3VechEEECsdwx0ISiosmB_9fuzz_link mod.rs:839
+    #26 0x000100757924 in _RNvNvCsdwx0ISiosmB_9fuzz_link1__19___libfuzzer_sys_run fuzz_link.rs:247
+    #27 0x00010075e824 in rust_fuzzer_test_input lib.rs:276
+    #28 0x00010075f730 in _RINvNvNtCs843LOKoCbxv_3std9panicking12catch_unwind7do_callNCNvCs3OA0TtLavCo_13libfuzzer_sys15test_input_wrap0lEBY_+0xc4 (fuzz_link:arm64+0x10001b730)
+    #29 0x000100760520 in __rust_try+0x18 (fuzz_link:arm64+0x10001c520)
+    #30 0x00010075f000 in LLVMFuzzerTestOneInput+0x16c (fuzz_link:arm64+0x10001b000)
+    #31 0x000100762b4c in fuzzer::Fuzzer::ExecuteCallback(unsigned char const*, unsigned long)+0x158 (fuzz_link:arm64+0x10001eb4c)
+    #32 0x0001007621f0 in fuzzer::Fuzzer::RunOne(unsigned char const*, unsigned long, bool, fuzzer::InputInfo*, bool, bool*)+0x48 (fuzz_link:arm64+0x10001e1f0)
+    #33 0x0001007640f4 in fuzzer::Fuzzer::MutateAndTestOne()+0x22c (fuzz_link:arm64+0x1000200f4)
+    #34 0x000100764e50 in fuzzer::Fuzzer::Loop(std::__1::vector<fuzzer::SizedFile, std::__1::allocator<fuzzer::SizedFile>>&)+0x354 (fuzz_link:arm64+0x100020e50)
+    #35 0x000100784118 in fuzzer::FuzzerDriver(int*, char***, int (*)(unsigned char const*, unsigned long))+0x1a3c (fuzz_link:arm64+0x100040118)
+    #36 0x000100791cbc in main+0x24 (fuzz_link:arm64+0x10004dcbc)
+    #37 0x00018bd88f8c in start+0x19f8 (dyld:arm64e+0x31f8c)
+
+SUMMARY: libFuzzer: timeout
+stat::number_of_executed_units: 2562616
+stat::average_exec_per_sec:     834
+stat::new_units_added:          2392
+stat::slowest_unit_time_sec:    19
+stat::peak_rss_mb:              560

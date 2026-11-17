@@ -1,33 +1,33 @@
 INFO: Running with entropic power schedule (0xFF, 100).
-INFO: Seed: 1824795766
-INFO: Loaded 1 modules   (132550 inline 8-bit counters): 132550 [0x103366700, 0x103386cc6), 
-INFO: Loaded 1 PC tables (132550 PCs): 132550 [0x103386cc8,0x10358c928), 
+INFO: Seed: 3815511478
+INFO: Loaded 1 modules   (141219 inline 8-bit counters): 141219 [0x102ddc780, 0x102dfef23), 
+INFO: Loaded 1 PC tables (141219 PCs): 141219 [0x102dfef28,0x103026958), 
 INFO:        9 files found in <work>/corpus/fuzz_core_join
 INFO: seed corpus: files: 9 min: 13b max: 9374b total: 27890b rss: 50Mb
-#10	INITED cov: 355 ft: 673 corp: 9/27Kb exec/s: 0 rss: 53Mb
-#12	NEW    cov: 355 ft: 709 corp: 10/27Kb lim: 9374 exec/s: 0 rss: 53Mb L: 362/9374 MS: 2 ChangeBit-CopyPart-
-#15	NEW    cov: 355 ft: 711 corp: 11/29Kb lim: 9374 exec/s: 0 rss: 54Mb L: 1709/9374 MS: 3 ChangeASCIIInt-ChangeASCIIInt-EraseBytes-
-#21	NEW    cov: 355 ft: 712 corp: 12/37Kb lim: 9374 exec/s: 0 rss: 56Mb L: 8209/9374 MS: 1 CopyPart-
-#23	NEW    cov: 356 ft: 721 corp: 13/37Kb lim: 9374 exec/s: 0 rss: 56Mb L: 219/9374 MS: 2 ChangeBinInt-InsertRepeatedBytes-
-#30	NEW    cov: 357 ft: 722 corp: 14/37Kb lim: 9374 exec/s: 0 rss: 56Mb L: 10/9374 MS: 2 ShuffleBytes-EraseBytes-
-[... 997 lines omitted ...]
-"\377\377\377\377\377\377\377\021" # Uses: 6798
-"\377h" # Uses: 7202
-"\001\000\000\000\000\000\000\013" # Uses: 6627
-"\002\000\000\000\000\000\000\000" # Uses: 6593
-"\001\000\000\000\000\000\004\231" # Uses: 6548
-"\010\000\000\000\000\000\000\000" # Uses: 6471
-"\376\377\377\227" # Uses: 6489
-"\333\377\377\377" # Uses: 6395
-"\242\000" # Uses: 6377
-"\000\000\000\000\000\000\000\013" # Uses: 5802
-"\377\377\377\206" # Uses: 6217
-"\336\000" # Uses: 5068
-"\001\000\000\000\000\000\000;" # Uses: 1182
-###### End of recommended dictionary. ######
-Done 7474743 runs in 3601 second(s)
-stat::number_of_executed_units: 7474743
-stat::average_exec_per_sec:     2075
-stat::new_units_added:          910
+#10	INITED cov: 357 ft: 676 corp: 9/27Kb exec/s: 0 rss: 53Mb
+#16	NEW    cov: 357 ft: 678 corp: 10/28Kb lim: 9374 exec/s: 0 rss: 55Mb L: 837/9374 MS: 1 CrossOver-
+#23	NEW    cov: 357 ft: 680 corp: 11/33Kb lim: 9374 exec/s: 0 rss: 56Mb L: 5477/9374 MS: 2 ChangeBinInt-CMP- DE: "0\000"-
+#26	NEW    cov: 357 ft: 711 corp: 12/33Kb lim: 9374 exec/s: 0 rss: 56Mb L: 350/9374 MS: 3 ShuffleBytes-ShuffleBytes-InsertRepeatedBytes-
+#29	NEW    cov: 358 ft: 715 corp: 13/38Kb lim: 9374 exec/s: 0 rss: 57Mb L: 4990/9374 MS: 3 ChangeASCIIInt-InsertByte-EraseBytes-
+#36	NEW    cov: 358 ft: 719 corp: 14/42Kb lim: 9374 exec/s: 0 rss: 57Mb L: 3965/9374 MS: 2 ChangeASCIIInt-CrossOver-
+[... 894 lines omitted ...]
+    #16 0x0001024841b4 in drop_glue<alloc::vec::Vec<u8, alloc::alloc::Global>> mod.rs:839
+    #17 0x0001024841b4 in _RNvNvCsdTeKPnRjzCQ_14fuzz_core_join1__19___libfuzzer_sys_run fuzz_core_join.rs:74
+    #18 0x000102488498 in rust_fuzzer_test_input lib.rs:276
+    #19 0x000102489380 in _RINvNvNtCs843LOKoCbxv_3std9panicking12catch_unwind7do_callNCNvCs3OA0TtLavCo_13libfuzzer_sys15test_input_wrap0lEBY_+0xc4 (fuzz_core_join:arm64+0x100009380)
+    #20 0x00010248a170 in __rust_try+0x18 (fuzz_core_join:arm64+0x10000a170)
+    #21 0x000102488c50 in LLVMFuzzerTestOneInput+0x16c (fuzz_core_join:arm64+0x100008c50)
+    #22 0x00010248c79c in fuzzer::Fuzzer::ExecuteCallback(unsigned char const*, unsigned long)+0x158 (fuzz_core_join:arm64+0x10000c79c)
+    #23 0x00010248be40 in fuzzer::Fuzzer::RunOne(unsigned char const*, unsigned long, bool, fuzzer::InputInfo*, bool, bool*)+0x48 (fuzz_core_join:arm64+0x10000be40)
+    #24 0x00010248dd44 in fuzzer::Fuzzer::MutateAndTestOne()+0x22c (fuzz_core_join:arm64+0x10000dd44)
+    #25 0x00010248eaa0 in fuzzer::Fuzzer::Loop(std::__1::vector<fuzzer::SizedFile, std::__1::allocator<fuzzer::SizedFile>>&)+0x354 (fuzz_core_join:arm64+0x10000eaa0)
+    #26 0x0001024add68 in fuzzer::FuzzerDriver(int*, char***, int (*)(unsigned char const*, unsigned long))+0x1a3c (fuzz_core_join:arm64+0x10002dd68)
+    #27 0x0001024bb90c in main+0x24 (fuzz_core_join:arm64+0x10003b90c)
+    #28 0x00018bd88f8c in start+0x19f8 (dyld:arm64e+0x31f8c)
+
+SUMMARY: libFuzzer: timeout
+stat::number_of_executed_units: 3405399
+stat::average_exec_per_sec:     1159
+stat::new_units_added:          854
 stat::slowest_unit_time_sec:    0
-stat::peak_rss_mb:              513
+stat::peak_rss_mb:              488
