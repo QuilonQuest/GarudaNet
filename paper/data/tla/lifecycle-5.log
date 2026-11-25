@@ -1,5 +1,5 @@
 TLC2 Version 2.17 of 02 February 2022 (rev: 3c7caa5)
-Running breadth-first search Model-Checking with fp 129 and seed -4334758848066974802 with 12 workers on 12 cores with 5461MB heap and 64MB offheap memory [pid: 38421] (Mac OS X 27.3 aarch64, Homebrew 27.0.1.0.3 x86_64, MSBDiskFPSet, DiskStateQueue).
+Running breadth-first search Model-Checking with fp 34 and seed -5949244432210951615 with 12 workers on 12 cores with 5461MB heap and 64MB offheap memory [pid: 52704] (Mac OS X 27.3 aarch64, Homebrew 27.0.1.0.3 x86_64, MSBDiskFPSet, DiskStateQueue).
 Parsing file <checkout>/security/tla/GarudaNetLifecycle.tla
 Parsing file /private/var/folders/z1/jv6j4l290_n4w75vycftxchw0000gn/T/Naturals.tla
 Parsing file /private/var/folders/z1/jv6j4l290_n4w75vycftxchw0000gn/T/Integers.tla
@@ -12,15 +12,15 @@ Semantic processing of module Sequences
 Semantic processing of module FiniteSets
 Semantic processing of module TLC
 Semantic processing of module GarudaNetLifecycle
-Starting... (2026-11-12 10:58:09)
+Starting... (2026-11-25 08:02:10)
 Computing initial states...
-Finished computing initial states: 1 distinct state generated at 2026-11-12 10:58:09.
+Finished computing initial states: 1 distinct state generated at 2026-11-25 08:02:10.
 Model checking completed. No error has been found.
   Estimates of the probability that TLC did not check all reachable states
   because two distinct states had the same fingerprint:
-  calculated (optimistic):  val = 6.3E-9
-  based on the actual fingerprints:  val = 1.6E-8
-811336 states generated, 187491 distinct states found, 0 states left on queue.
-The depth of the complete state graph search is 38.
+  calculated (optimistic):  val = 7.4E-9
+  based on the actual fingerprints:  val = 4.2E-9
+867257 states generated, 207996 distinct states found, 0 states left on queue.
+The depth of the complete state graph search is 39.
 The average outdegree of the complete state graph is 1 (minimum is 0, the maximum 10 and the 95th percentile is 3).
-Finished in 01s at (2026-11-12 10:58:11)
+Finished in 02s at (2026-11-25 08:02:12)

@@ -1,33 +1,33 @@
 INFO: Running with entropic power schedule (0xFF, 100).
-INFO: Seed: 3815210866
-INFO: Loaded 1 modules   (419 inline 8-bit counters): 419 [0x1023a5600, 0x1023a57a3), 
-INFO: Loaded 1 PC tables (419 PCs): 419 [0x1023a57a8,0x1023a71d8), 
+INFO: Seed: 974077624
+INFO: Loaded 1 modules   (419 inline 8-bit counters): 419 [0x104b8d600, 0x104b8d7a3), 
+INFO: Loaded 1 PC tables (419 PCs): 419 [0x104b8d7a8,0x104b8f1d8), 
 INFO:        4 files found in <work>/corpus/fuzz_gateway_verify
-INFO: seed corpus: files: 4 min: 72b max: 72b total: 288b rss: 45Mb
+INFO: seed corpus: files: 4 min: 72b max: 72b total: 288b rss: 46Mb
 #5	INITED cov: 27 ft: 27 corp: 1/72b exec/s: 0 rss: 46Mb
-#10	REDUCE cov: 27 ft: 27 corp: 1/39b lim: 72 exec/s: 0 rss: 46Mb L: 39/39 MS: 5 ChangeByte-ChangeByte-ChangeBit-ShuffleBytes-EraseBytes-
-#12	REDUCE cov: 27 ft: 27 corp: 1/37b lim: 72 exec/s: 0 rss: 46Mb L: 37/37 MS: 2 ChangeBinInt-EraseBytes-
-#13	REDUCE cov: 27 ft: 27 corp: 1/23b lim: 72 exec/s: 0 rss: 46Mb L: 23/23 MS: 1 EraseBytes-
-#22	REDUCE cov: 27 ft: 27 corp: 1/19b lim: 72 exec/s: 0 rss: 46Mb L: 19/19 MS: 4 ChangeBinInt-InsertByte-ShuffleBytes-EraseBytes-
-#26	REDUCE cov: 27 ft: 27 corp: 1/11b lim: 72 exec/s: 0 rss: 46Mb L: 11/11 MS: 4 ChangeBit-ChangeByte-ShuffleBytes-EraseBytes-
-[... 5 lines omitted ...]
-#123	REDUCE cov: 28 ft: 28 corp: 2/11b lim: 72 exec/s: 0 rss: 47Mb L: 1/10 MS: 1 EraseBytes-
-#201	REDUCE cov: 28 ft: 28 corp: 2/10b lim: 72 exec/s: 0 rss: 47Mb L: 9/9 MS: 3 InsertByte-ChangeBit-EraseBytes-
-#204	REDUCE cov: 31 ft: 31 corp: 3/18b lim: 72 exec/s: 0 rss: 47Mb L: 8/9 MS: 3 ShuffleBytes-ShuffleBytes-EraseBytes-
-#2097152	pulse  cov: 31 ft: 31 corp: 3/18b lim: 4096 exec/s: 699050 rss: 128Mb
-#4194304	pulse  cov: 31 ft: 31 corp: 3/18b lim: 4096 exec/s: 599186 rss: 174Mb
-#8388608	pulse  cov: 31 ft: 31 corp: 3/18b lim: 4096 exec/s: 524288 rss: 326Mb
-#16777216	pulse  cov: 31 ft: 31 corp: 3/18b lim: 4096 exec/s: 493447 rss: 326Mb
-#33554432	pulse  cov: 31 ft: 31 corp: 3/18b lim: 4096 exec/s: 472597 rss: 326Mb
-#67108864	pulse  cov: 31 ft: 31 corp: 3/18b lim: 4096 exec/s: 444429 rss: 351Mb
-#134217728	pulse  cov: 31 ft: 31 corp: 3/18b lim: 4096 exec/s: 426088 rss: 351Mb
-#268435456	pulse  cov: 31 ft: 31 corp: 3/18b lim: 4096 exec/s: 377546 rss: 351Mb
-#536870912	pulse  cov: 31 ft: 31 corp: 3/18b lim: 4096 exec/s: 349525 rss: 351Mb
-#1073741824	pulse  cov: 31 ft: 31 corp: 3/18b lim: 4096 exec/s: 321961 rss: 483Mb
-#1184185179	DONE   cov: 31 ft: 31 corp: 3/18b lim: 4096 exec/s: 328848 rss: 483Mb
-Done 1184185179 runs in 3601 second(s)
-stat::number_of_executed_units: 1184185179
-stat::average_exec_per_sec:     328848
+#14	REDUCE cov: 27 ft: 27 corp: 1/27b lim: 72 exec/s: 0 rss: 47Mb L: 27/27 MS: 4 ChangeBit-CopyPart-ChangeBinInt-CrossOver-
+#40	REDUCE cov: 27 ft: 27 corp: 1/21b lim: 72 exec/s: 0 rss: 47Mb L: 21/21 MS: 1 EraseBytes-
+#67	REDUCE cov: 27 ft: 27 corp: 1/20b lim: 72 exec/s: 0 rss: 47Mb L: 20/20 MS: 2 CrossOver-EraseBytes-
+#75	REDUCE cov: 27 ft: 27 corp: 1/16b lim: 72 exec/s: 0 rss: 47Mb L: 16/16 MS: 3 ShuffleBytes-ChangeBit-EraseBytes-
+#84	REDUCE cov: 27 ft: 27 corp: 1/12b lim: 72 exec/s: 0 rss: 47Mb L: 12/12 MS: 4 ChangeBinInt-CMP-ChangeByte-EraseBytes- DE: "\000\000\000\020\000\000\005\330"-
+[... 8 lines omitted ...]
+#2097152	pulse  cov: 31 ft: 31 corp: 3/18b lim: 4096 exec/s: 699050 rss: 130Mb
+#4194304	pulse  cov: 31 ft: 31 corp: 3/18b lim: 4096 exec/s: 524288 rss: 165Mb
+#8388608	pulse  cov: 31 ft: 31 corp: 3/18b lim: 4096 exec/s: 441505 rss: 431Mb
+#16777216	pulse  cov: 31 ft: 31 corp: 3/18b lim: 4096 exec/s: 399457 rss: 431Mb
+#33554432	pulse  cov: 31 ft: 31 corp: 3/18b lim: 4096 exec/s: 353204 rss: 431Mb
+#67108864	pulse  cov: 31 ft: 31 corp: 3/18b lim: 4096 exec/s: 345921 rss: 441Mb
+#134217728	pulse  cov: 31 ft: 31 corp: 3/18b lim: 4096 exec/s: 337230 rss: 441Mb
+#268435456	pulse  cov: 31 ft: 31 corp: 3/18b lim: 4096 exec/s: 305040 rss: 441Mb
+#536870912	pulse  cov: 31 ft: 31 corp: 3/18b lim: 4096 exec/s: 277883 rss: 441Mb
+#961255971	DONE   cov: 31 ft: 31 corp: 3/18b lim: 4096 exec/s: 266941 rss: 523Mb
+###### Recommended dictionary. ######
+"\000\000\000\020\000\000\005\330" # Uses: 40996373
+"9\000\000\000\000\000\000\000" # Uses: 40995874
+###### End of recommended dictionary. ######
+Done 961255971 runs in 3601 second(s)
+stat::number_of_executed_units: 961255971
+stat::average_exec_per_sec:     266941
 stat::new_units_added:          13
 stat::slowest_unit_time_sec:    0
-stat::peak_rss_mb:              483
+stat::peak_rss_mb:              523

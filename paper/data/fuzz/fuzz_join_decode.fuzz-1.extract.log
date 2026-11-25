@@ -1,33 +1,33 @@
 INFO: Running with entropic power schedule (0xFF, 100).
-INFO: Seed: 3815304703
-INFO: Loaded 1 modules   (139701 inline 8-bit counters): 139701 [0x104ef2a70, 0x104f14c25), 
-INFO: Loaded 1 PC tables (139701 PCs): 139701 [0x104f14c28,0x105136778), 
+INFO: Seed: 974084780
+INFO: Loaded 1 modules   (140846 inline 8-bit counters): 140846 [0x1049a4230, 0x1049c685e), 
+INFO: Loaded 1 PC tables (140846 PCs): 140846 [0x1049c6860,0x104becb40), 
 INFO:       12 files found in <work>/corpus/fuzz_join_decode
 INFO: seed corpus: files: 12 min: 12b max: 9374b total: 54495b rss: 50Mb
 #13	INITED cov: 142 ft: 152 corp: 7/26Kb exec/s: 0 rss: 52Mb
-	NEW_FUNC[1/1]: 0x00010464389c in _RINvNtCs4Etoi2s8gff_4core3ptr9drop_glueNtNtCshmHD0Rr0lyy_9garudanet4join17DeviceCertificateEBF_+0x0 (fuzz_join_decode:arm64+0x10008f89c)
-#14	NEW    cov: 152 ft: 163 corp: 8/31Kb lim: 9374 exec/s: 0 rss: 53Mb L: 4638/9374 MS: 1 CMP- DE: "\377\377"-
-#15	REDUCE cov: 152 ft: 163 corp: 8/29Kb lim: 9374 exec/s: 0 rss: 53Mb L: 2812/9374 MS: 1 EraseBytes-
-#31	NEW    cov: 155 ft: 170 corp: 9/31Kb lim: 9374 exec/s: 0 rss: 53Mb L: 1676/9374 MS: 1 CrossOver-
-#33	NEW    cov: 157 ft: 172 corp: 10/36Kb lim: 9374 exec/s: 0 rss: 53Mb L: 5284/9374 MS: 2 ShuffleBytes-CMP- DE: "\000\000\000\000\000\000\000\000"-
-[... 524 lines omitted ...]
-"\003\000\000\000\000\000\000\000" # Uses: 70307
-"\377/\0040" # Uses: 68768
-"\001\004" # Uses: 54572
-"\237$\000\000\000\000\000\000" # Uses: 41376
-"\001\004\004=" # Uses: 44048
-"\033\022\000\000\000\000\000\000" # Uses: 21125
-"\000\000\000\000\000\000\000\014" # Uses: 20618
-"\000\000\001\000" # Uses: 11619
-"\001\000\000\000\000\000\000\014" # Uses: 10903
-"\000\000" # Uses: 12364
-"\001\000\000\000\000\000\000Y" # Uses: 8891
-"\377\377\000\000" # Uses: 1886
-"\000\004\000\274" # Uses: 759
+	NEW_FUNC[1/1]: 0x0001040de328 in _RINvNtCs6bOKqyXtsC7_4core3ptr9drop_glueNtNtCsdHYFxDIyRoM_9garudanet4join17DeviceCertificateEBF_+0x0 (fuzz_join_decode:arm64+0x100092328)
+#19	NEW    cov: 151 ft: 161 corp: 8/31Kb lim: 9374 exec/s: 19 rss: 54Mb L: 5362/9374 MS: 1 InsertRepeatedBytes-
+#25	RELOAD cov: 153 ft: 163 corp: 9/31Kb lim: 9374 exec/s: 25 rss: 54Mb
+#26	NEW    cov: 159 ft: 169 corp: 10/37Kb lim: 9374 exec/s: 26 rss: 54Mb L: 5589/9374 MS: 1 InsertRepeatedBytes-
+	NEW_FUNC[1/1]: 0x0001040bfd74 in _RINvNtCs6bOKqyXtsC7_4core3ptr9drop_glueINtNtCs76hZhlvtcE2_5alloc3vec3VechEECsdHYFxDIyRoM_9garudanet+0x0 (fuzz_join_decode:arm64+0x100073d74)
+[... 435 lines omitted ...]
+"\003-" # Uses: 92566
+"\001\000\000\000\000\000\000\013" # Uses: 82376
+"\376\377\377\377\377\377\377\377" # Uses: 81971
+"\003\000\000\000\000\000\000\000" # Uses: 82262
+"\000\010\001\010" # Uses: 90496
+"\001\000\000\000\000\000\000T" # Uses: 82073
+"DI" # Uses: 90646
+"\003+\026\004" # Uses: 89040
+"\004\000\000\000\000\000\000\000" # Uses: 80061
+"\377\377\000\000" # Uses: 87708
+"\001\000\006\014" # Uses: 87674
+"\001\000\000\000\000\000\003\002" # Uses: 73986
+"\003," # Uses: 81028
 ###### End of recommended dictionary. ######
-Done 28807257 runs in 3601 second(s)
-stat::number_of_executed_units: 28807257
-stat::average_exec_per_sec:     7999
-stat::new_units_added:          473
+Done 23493945 runs in 3601 second(s)
+stat::number_of_executed_units: 23493945
+stat::average_exec_per_sec:     6524
+stat::new_units_added:          400
 stat::slowest_unit_time_sec:    0
-stat::peak_rss_mb:              360
+stat::peak_rss_mb:              377

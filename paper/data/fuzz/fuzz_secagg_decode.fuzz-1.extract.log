@@ -1,33 +1,33 @@
 INFO: Running with entropic power schedule (0xFF, 100).
-INFO: Seed: 3815476702
-INFO: Loaded 1 modules   (141169 inline 8-bit counters): 141169 [0x1011a0af0, 0x1011c3261), 
-INFO: Loaded 1 PC tables (141169 PCs): 141169 [0x1011c3268,0x1013ea978), 
-INFO:        9 files found in <work>/corpus/fuzz_secagg_decode
-INFO: seed corpus: files: 9 min: 20b max: 3970b total: 11363b rss: 50Mb
-#10	INITED cov: 1192 ft: 1525 corp: 9/11363b exec/s: 0 rss: 53Mb
-#15	NEW    cov: 1195 ft: 1528 corp: 10/11439b lim: 3970 exec/s: 0 rss: 53Mb L: 76/3970 MS: 5 ChangeByte-EraseBytes-CopyPart-CopyPart-EraseBytes-
-#16	NEW    cov: 1209 ft: 1568 corp: 11/11465b lim: 3970 exec/s: 0 rss: 53Mb L: 26/3970 MS: 1 InsertRepeatedBytes-
-#18	NEW    cov: 1209 ft: 1574 corp: 12/14366b lim: 3970 exec/s: 0 rss: 53Mb L: 2901/3970 MS: 2 ChangeBinInt-EraseBytes-
-#19	NEW    cov: 1209 ft: 1587 corp: 13/14386b lim: 3970 exec/s: 0 rss: 53Mb L: 20/3970 MS: 1 ShuffleBytes-
-#20	NEW    cov: 1209 ft: 1588 corp: 14/14410b lim: 3970 exec/s: 0 rss: 53Mb L: 24/3970 MS: 1 CMP- DE: "\377\377\377\377"-
-[... 1558 lines omitted ...]
-"\033\000\000\000\000\000\000\000" # Uses: 26916
-"\001\000\000\000\000\000\000\017" # Uses: 27283
-"\377\377\377\377\377\377\377\375" # Uses: 27021
-"\000\000\000\000\000\000\000\012" # Uses: 26680
-"\001\000\000\000\000\000\000@" # Uses: 26742
-"@\000\000\000\000\000\000\000" # Uses: 26392
-"\003\000\000\000\000\000\000\000" # Uses: 26893
-"\000\000\000\000\000\000\000\010" # Uses: 25783
-"\371\377\377\377\377\377\377\177" # Uses: 24239
-"\000\000\000\000\000\000\012s" # Uses: 17455
-"\001\000\000\000\000\000\000\005" # Uses: 16170
-"\000\000\000\000\000\000\001\020" # Uses: 8041
-"\376\377\377\377\377\377\377\375" # Uses: 4688
+INFO: Seed: 974245823
+INFO: Loaded 1 modules   (142315 inline 8-bit counters): 142315 [0x104d523f0, 0x104d74fdb), 
+INFO: Loaded 1 PC tables (142315 PCs): 142315 [0x104d74fe0,0x104fa0e90), 
+INFO:       12 files found in <work>/corpus/fuzz_secagg_decode
+INFO: seed corpus: files: 12 min: 20b max: 3970b total: 12025b rss: 51Mb
+#13	INITED cov: 1268 ft: 1731 corp: 12/12025b exec/s: 0 rss: 53Mb
+#18	NEW    cov: 1268 ft: 1740 corp: 13/12162b lim: 3970 exec/s: 0 rss: 54Mb L: 137/3970 MS: 5 EraseBytes-ChangeByte-CMP-ChangeASCIIInt-CrossOver- DE: "\001\000\000\000\000\000\000\000"-
+	NEW_FUNC[1/1]: 0x0001044b3154 in _RINvNtCs6bOKqyXtsC7_4core3ptr9drop_glueINtNtNtNtCs76hZhlvtcE2_5alloc11collections5btree3map8BTreeMaptNtNtCsdHYFxDIyRoM_9garudanet6shamir5ShareEEB1F_+0x0 (fuzz_secagg_decode:arm64+0x1000cf154)
+#19	NEW    cov: 1272 ft: 1789 corp: 14/12401b lim: 3970 exec/s: 9 rss: 55Mb L: 239/3970 MS: 1 CopyPart-
+#32	pulse  cov: 1375 ft: 2031 corp: 26/18Kb lim: 3970 exec/s: 16 rss: 55Mb
+	NEW_FUNC[1/1]: 0x0001045faddc in _RNvMsh_NtNtNtCs76hZhlvtcE2_5alloc11collections5btree4nodeINtB5_7NodeRefNtNtB5_6marker5DyingtNtNtCsdHYFxDIyRoM_9garudanet6shamir5ShareNtB19_14LeafOrInternalE8drop_kvsB1w_+0x0 (fuzz_secagg_decode:arm64+0x100216ddc)
+[... 1386 lines omitted ...]
+"\001\000\000\000\000\000\000\034" # Uses: 32340
+"\002\000\000\000\000\000\000\000" # Uses: 32095
+"\001\000\000\000\000\000\003\000" # Uses: 32561
+"/\000\000\000\000\000\000\000" # Uses: 32399
+"\000\000\000\000\000\000\000\031" # Uses: 32173
+"C\034\000\000\000\000\000\000" # Uses: 32235
+"\030\000\000\000\000\000\000\000" # Uses: 31539
+"\376\377\377\377\377\377\377\177" # Uses: 31241
+"\000\000\000\000\000\000\000@" # Uses: 23682
+"\020\000\000\000\000\000\000\000" # Uses: 18169
+"\377\377\377\377\377\377\377\004" # Uses: 11461
+"\000\000\000\000\000\000\000\007" # Uses: 7728
+"\377\377\377\377\377\377\377\375" # Uses: 6391
 ###### End of recommended dictionary. ######
-Done 12808293 runs in 3601 second(s)
-stat::number_of_executed_units: 12808293
-stat::average_exec_per_sec:     3556
-stat::new_units_added:          1410
-stat::slowest_unit_time_sec:    14
-stat::peak_rss_mb:              470
+Done 15023052 runs in 3601 second(s)
+stat::number_of_executed_units: 15023052
+stat::average_exec_per_sec:     4171
+stat::new_units_added:          1244
+stat::slowest_unit_time_sec:    10
+stat::peak_rss_mb:              487

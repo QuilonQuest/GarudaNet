@@ -1,33 +1,33 @@
 INFO: Running with entropic power schedule (0xFF, 100).
-INFO: Seed: 3815523976
-INFO: Loaded 1 modules   (141219 inline 8-bit counters): 141219 [0x100b64780, 0x100b86f23), 
-INFO: Loaded 1 PC tables (141219 PCs): 141219 [0x100b86f28,0x100dae958), 
+INFO: Seed: 974301109
+INFO: Loaded 1 modules   (142365 inline 8-bit counters): 142365 [0x102dca080, 0x102decc9d), 
+INFO: Loaded 1 PC tables (142365 PCs): 142365 [0x102decca0,0x103018e70), 
 INFO:        9 files found in <work>/corpus/fuzz_core_join
 INFO: seed corpus: files: 9 min: 13b max: 9374b total: 27890b rss: 50Mb
-#10	INITED cov: 357 ft: 676 corp: 9/27Kb exec/s: 0 rss: 53Mb
-#11	NEW    cov: 357 ft: 683 corp: 10/27Kb lim: 9374 exec/s: 0 rss: 53Mb L: 340/9374 MS: 1 InsertRepeatedBytes-
-#16	NEW    cov: 361 ft: 692 corp: 11/36Kb lim: 9374 exec/s: 0 rss: 56Mb L: 9150/9374 MS: 5 ChangeASCIIInt-ChangeBinInt-CrossOver-ChangeBinInt-EraseBytes-
-#27	NEW    cov: 363 ft: 694 corp: 12/36Kb lim: 9374 exec/s: 0 rss: 59Mb L: 13/9374 MS: 1 ChangeBinInt-
-#28	NEW    cov: 363 ft: 695 corp: 13/41Kb lim: 9374 exec/s: 0 rss: 59Mb L: 4822/9374 MS: 1 EraseBytes-
-#37	NEW    cov: 364 ft: 703 corp: 14/50Kb lim: 9374 exec/s: 0 rss: 62Mb L: 9319/9374 MS: 4 ChangeASCIIInt-ShuffleBytes-ChangeBinInt-CopyPart-
-[... 793 lines omitted ...]
-    #10 0x00010020a66c in _RNCNvNvCsdTeKPnRjzCQ_14fuzz_core_join1__19___libfuzzer_sys_run0B5_ fuzz_core_join.rs:57
-    #11 0x00010020c1a4 in _RNvNvCsdTeKPnRjzCQ_14fuzz_core_join1__19___libfuzzer_sys_run fuzz_core_join.rs:73
-    #12 0x000100210498 in rust_fuzzer_test_input lib.rs:276
-    #13 0x000100211380 in _RINvNvNtCs843LOKoCbxv_3std9panicking12catch_unwind7do_callNCNvCs3OA0TtLavCo_13libfuzzer_sys15test_input_wrap0lEBY_+0xc4 (fuzz_core_join:arm64+0x100009380)
-    #14 0x000100212170 in __rust_try+0x18 (fuzz_core_join:arm64+0x10000a170)
-    #15 0x000100210c50 in LLVMFuzzerTestOneInput+0x16c (fuzz_core_join:arm64+0x100008c50)
-    #16 0x00010021479c in fuzzer::Fuzzer::ExecuteCallback(unsigned char const*, unsigned long)+0x158 (fuzz_core_join:arm64+0x10000c79c)
-    #17 0x000100213e40 in fuzzer::Fuzzer::RunOne(unsigned char const*, unsigned long, bool, fuzzer::InputInfo*, bool, bool*)+0x48 (fuzz_core_join:arm64+0x10000be40)
-    #18 0x000100215d44 in fuzzer::Fuzzer::MutateAndTestOne()+0x22c (fuzz_core_join:arm64+0x10000dd44)
-    #19 0x000100216aa0 in fuzzer::Fuzzer::Loop(std::__1::vector<fuzzer::SizedFile, std::__1::allocator<fuzzer::SizedFile>>&)+0x354 (fuzz_core_join:arm64+0x10000eaa0)
-    #20 0x000100235d68 in fuzzer::FuzzerDriver(int*, char***, int (*)(unsigned char const*, unsigned long))+0x1a3c (fuzz_core_join:arm64+0x10002dd68)
-    #21 0x00010024390c in main+0x24 (fuzz_core_join:arm64+0x10003b90c)
-    #22 0x00018bd88f8c in start+0x19f8 (dyld:arm64e+0x31f8c)
+#10	INITED cov: 356 ft: 674 corp: 9/27Kb exec/s: 0 rss: 53Mb
+#20	NEW    cov: 356 ft: 677 corp: 10/32Kb lim: 9374 exec/s: 0 rss: 55Mb L: 5504/9374 MS: 5 EraseBytes-CMP-ShuffleBytes-ChangeASCIIInt-InsertRepeatedBytes- DE: "\000\000\000\000\000\000\000\000"-
+#21	NEW    cov: 358 ft: 679 corp: 11/32Kb lim: 9374 exec/s: 0 rss: 55Mb L: 13/9374 MS: 1 CopyPart-
+#26	NEW    cov: 359 ft: 687 corp: 12/32Kb lim: 9374 exec/s: 0 rss: 55Mb L: 189/9374 MS: 5 EraseBytes-ChangeBit-CopyPart-ChangeBit-CopyPart-
+#29	NEW    cov: 359 ft: 690 corp: 13/34Kb lim: 9374 exec/s: 0 rss: 56Mb L: 1604/9374 MS: 3 InsertByte-InsertRepeatedBytes-CrossOver-
+#32	NEW    cov: 359 ft: 692 corp: 14/39Kb lim: 9374 exec/s: 0 rss: 57Mb L: 5520/9374 MS: 3 PersAutoDict-PersAutoDict-PersAutoDict- DE: "\000\000\000\000\000\000\000\000"-"\000\000\000\000\000\000\000\000"-"\000\000\000\000\000\000\000\000"-
+[... 949 lines omitted ...]
+    #10 0x00010245a66c in _RNCNvNvCscsRoXLGlyz1_14fuzz_core_join1__19___libfuzzer_sys_run0B5_ fuzz_core_join.rs:57
+    #11 0x00010245c1a4 in _RNvNvCscsRoXLGlyz1_14fuzz_core_join1__19___libfuzzer_sys_run fuzz_core_join.rs:73
+    #12 0x0001024604b4 in rust_fuzzer_test_input lib.rs:276
+    #13 0x00010246139c in _RINvNvNtCs3GcBPvITL5q_3std9panicking12catch_unwind7do_callNCNvCs8nS3GPTOypP_13libfuzzer_sys15test_input_wrap0lEBY_+0xc4 (fuzz_core_join:arm64+0x10000939c)
+    #14 0x00010246218c in __rust_try+0x18 (fuzz_core_join:arm64+0x10000a18c)
+    #15 0x000102460c6c in LLVMFuzzerTestOneInput+0x16c (fuzz_core_join:arm64+0x100008c6c)
+    #16 0x0001024647b8 in fuzzer::Fuzzer::ExecuteCallback(unsigned char const*, unsigned long)+0x158 (fuzz_core_join:arm64+0x10000c7b8)
+    #17 0x000102463e5c in fuzzer::Fuzzer::RunOne(unsigned char const*, unsigned long, bool, fuzzer::InputInfo*, bool, bool*)+0x48 (fuzz_core_join:arm64+0x10000be5c)
+    #18 0x000102465d60 in fuzzer::Fuzzer::MutateAndTestOne()+0x22c (fuzz_core_join:arm64+0x10000dd60)
+    #19 0x000102466abc in fuzzer::Fuzzer::Loop(std::__1::vector<fuzzer::SizedFile, std::__1::allocator<fuzzer::SizedFile>>&)+0x354 (fuzz_core_join:arm64+0x10000eabc)
+    #20 0x000102485d84 in fuzzer::FuzzerDriver(int*, char***, int (*)(unsigned char const*, unsigned long))+0x1a3c (fuzz_core_join:arm64+0x10002dd84)
+    #21 0x000102493928 in main+0x24 (fuzz_core_join:arm64+0x10003b928)
+    #22 0x0001934f4f8c in start+0x19f8 (dyld:arm64e+0x31f8c)
 
 SUMMARY: libFuzzer: timeout
-stat::number_of_executed_units: 3246043
-stat::average_exec_per_sec:     1105
-stat::new_units_added:          757
-stat::slowest_unit_time_sec:    0
-stat::peak_rss_mb:              493
+stat::number_of_executed_units: 2173068
+stat::average_exec_per_sec:     865
+stat::new_units_added:          909
+stat::slowest_unit_time_sec:    13
+stat::peak_rss_mb:              485

@@ -23,7 +23,7 @@ import sys
 
 TARGETS = ["fuzz_frame_open", "fuzz_join_decode", "fuzz_fragment_reassembly",
            "fuzz_journal_recover", "fuzz_gateway_verify", "fuzz_secagg_decode",
-           "fuzz_core_join", "fuzz_core_secagg", "fuzz_link"]
+           "fuzz_core_join", "fuzz_core_secagg", "fuzz_link", "fuzz_core_mask_keys"]
 STATUS = re.compile(r"^#(\d+)\s+(INITED|NEW|REDUCE|pulse|RELOAD|DONE)\s+cov: (\d+) ft: (\d+) corp: (\d+)/(\S+)")
 LIB = ("backend/src/", "crates/garudanet-core/src/")
 

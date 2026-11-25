@@ -1,33 +1,33 @@
 INFO: Running with entropic power schedule (0xFF, 100).
-INFO: Seed: 3815397508
-INFO: Loaded 1 modules   (140034 inline 8-bit counters): 140034 [0x10512afd0, 0x10514d2d2), 
-INFO: Loaded 1 PC tables (140034 PCs): 140034 [0x10514d2d8,0x1053702f8), 
-INFO:        3 files found in <work>/corpus/fuzz_journal_recover
-INFO: seed corpus: files: 3 min: 109b max: 412b total: 771b rss: 50Mb
-#4	INITED cov: 89 ft: 132 corp: 3/771b exec/s: 0 rss: 51Mb
-#5	NEW    cov: 90 ft: 133 corp: 4/983b lim: 412 exec/s: 0 rss: 51Mb L: 212/412 MS: 1 EraseBytes-
-#6	NEW    cov: 97 ft: 140 corp: 5/1092b lim: 412 exec/s: 0 rss: 51Mb L: 109/412 MS: 1 ChangeBinInt-
-#8	NEW    cov: 98 ft: 141 corp: 6/1375b lim: 412 exec/s: 0 rss: 51Mb L: 283/412 MS: 2 ChangeBit-InsertRepeatedBytes-
-#9	NEW    cov: 99 ft: 142 corp: 7/1625b lim: 412 exec/s: 0 rss: 51Mb L: 250/412 MS: 1 ChangeBit-
-#21	NEW    cov: 100 ft: 143 corp: 8/1875b lim: 412 exec/s: 0 rss: 51Mb L: 250/412 MS: 2 ChangeBinInt-CMP- DE: "\377\377"-
-[... 154 lines omitted ...]
-#5050239	REDUCE cov: 106 ft: 281 corp: 27/18Kb lim: 4096 exec/s: 1964 rss: 245Mb L: 2297/3644 MS: 1 EraseBytes-
-#5084802	REDUCE cov: 106 ft: 281 corp: 27/18Kb lim: 4096 exec/s: 1957 rss: 245Mb L: 3640/3640 MS: 1 EraseBytes-
-#5783834	REDUCE cov: 106 ft: 281 corp: 27/18Kb lim: 4096 exec/s: 1754 rss: 258Mb L: 875/3640 MS: 1 EraseBytes-
-#6154310	REDUCE cov: 106 ft: 281 corp: 27/18Kb lim: 4096 exec/s: 1778 rss: 258Mb L: 327/3640 MS: 1 EraseBytes-
-#6358054	REDUCE cov: 106 ft: 281 corp: 27/18Kb lim: 4096 exec/s: 1797 rss: 262Mb L: 859/3640 MS: 3 ChangeBit-EraseBytes-CrossOver-
-#6518009	DONE   cov: 106 ft: 281 corp: 27/18Kb lim: 4096 exec/s: 1810 rss: 288Mb
+INFO: Seed: 974234266
+INFO: Loaded 1 modules   (141179 inline 8-bit counters): 141179 [0x102dc87e0, 0x102deaf5b), 
+INFO: Loaded 1 PC tables (141179 PCs): 141179 [0x102deaf60,0x103012710), 
+INFO:        8 files found in <work>/corpus/fuzz_journal_recover
+INFO: seed corpus: files: 8 min: 47b max: 412b total: 1619b rss: 51Mb
+#9	INITED cov: 99 ft: 150 corp: 8/1619b exec/s: 0 rss: 51Mb
+#30	NEW    cov: 99 ft: 157 corp: 9/2031b lim: 412 exec/s: 0 rss: 52Mb L: 412/412 MS: 1 CopyPart-
+#117	REDUCE cov: 99 ft: 157 corp: 9/2019b lim: 412 exec/s: 0 rss: 52Mb L: 134/412 MS: 2 InsertByte-EraseBytes-
+#143	NEW    cov: 100 ft: 158 corp: 10/2047b lim: 412 exec/s: 0 rss: 52Mb L: 28/412 MS: 1 EraseBytes-
+#257	REDUCE cov: 100 ft: 158 corp: 10/2036b lim: 412 exec/s: 0 rss: 53Mb L: 17/412 MS: 4 ChangeBit-ChangeBinInt-ChangeBit-EraseBytes-
+#424	NEW    cov: 101 ft: 159 corp: 11/2039b lim: 412 exec/s: 0 rss: 53Mb L: 3/412 MS: 2 EraseBytes-CrossOver-
+[... 139 lines omitted ...]
+#3451793	REDUCE cov: 106 ft: 281 corp: 25/17Kb lim: 4096 exec/s: 1669 rss: 182Mb L: 3993/3993 MS: 1 EraseBytes-
+#3494220	REDUCE cov: 106 ft: 281 corp: 25/17Kb lim: 4096 exec/s: 1661 rss: 182Mb L: 113/3993 MS: 1 EraseBytes-
+#3499616	REDUCE cov: 106 ft: 281 corp: 25/17Kb lim: 4096 exec/s: 1661 rss: 182Mb L: 808/3993 MS: 1 EraseBytes-
+#4071529	REDUCE cov: 106 ft: 281 corp: 25/17Kb lim: 4096 exec/s: 1416 rss: 266Mb L: 697/3993 MS: 2 CopyPart-EraseBytes-
+#4072856	REDUCE cov: 106 ft: 281 corp: 25/17Kb lim: 4096 exec/s: 1416 rss: 266Mb L: 2058/3993 MS: 1 EraseBytes-
+#4194304	pulse  cov: 106 ft: 281 corp: 25/17Kb lim: 4096 exec/s: 1422 rss: 266Mb
+#4241763	REDUCE cov: 106 ft: 281 corp: 25/17Kb lim: 4096 exec/s: 1427 rss: 266Mb L: 482/3993 MS: 1 EraseBytes-
+#4383251	REDUCE cov: 106 ft: 281 corp: 25/17Kb lim: 4096 exec/s: 1441 rss: 266Mb L: 3989/3989 MS: 1 EraseBytes-
+#5303009	REDUCE cov: 106 ft: 281 corp: 25/17Kb lim: 4096 exec/s: 1489 rss: 266Mb L: 1252/3989 MS: 2 ChangeBit-EraseBytes-
+#5374500	DONE   cov: 106 ft: 281 corp: 25/17Kb lim: 4096 exec/s: 1492 rss: 266Mb
 ###### Recommended dictionary. ######
-"\377\377" # Uses: 96302
-"m\000\000\000\000\000\000\000" # Uses: 95935
-"/\000" # Uses: 96099
-"\377\377\377\235" # Uses: 95882
-"HNJ2" # Uses: 95729
-"\236\001\000\000\000\000\000\000" # Uses: 94249
+"\377\017" # Uses: 262640
+"\004\000\000\000\000\000\000\000" # Uses: 208681
 ###### End of recommended dictionary. ######
-Done 6518009 runs in 3601 second(s)
-stat::number_of_executed_units: 6518009
-stat::average_exec_per_sec:     1810
-stat::new_units_added:          148
+Done 5374500 runs in 3601 second(s)
+stat::number_of_executed_units: 5374500
+stat::average_exec_per_sec:     1492
+stat::new_units_added:          135
 stat::slowest_unit_time_sec:    0
-stat::peak_rss_mb:              288
+stat::peak_rss_mb:              266

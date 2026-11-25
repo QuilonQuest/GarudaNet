@@ -1,33 +1,27 @@
 INFO: Running with entropic power schedule (0xFF, 100).
-INFO: Seed: 3815211011
-INFO: Loaded 1 modules   (419 inline 8-bit counters): 419 [0x100c69600, 0x100c697a3), 
-INFO: Loaded 1 PC tables (419 PCs): 419 [0x100c697a8,0x100c6b1d8), 
-INFO:        4 files found in <work>/corpus/fuzz_gateway_verify
-INFO: seed corpus: files: 4 min: 72b max: 72b total: 288b rss: 45Mb
-#5	INITED cov: 27 ft: 27 corp: 1/72b exec/s: 0 rss: 46Mb
-#9	REDUCE cov: 27 ft: 27 corp: 1/64b lim: 72 exec/s: 0 rss: 46Mb L: 64/64 MS: 4 CMP-ShuffleBytes-ShuffleBytes-EraseBytes- DE: "\377\377\377\377\377\377\377\377"-
-#23	REDUCE cov: 27 ft: 27 corp: 1/44b lim: 72 exec/s: 0 rss: 46Mb L: 44/44 MS: 4 ChangeByte-InsertByte-ShuffleBytes-EraseBytes-
-#25	REDUCE cov: 27 ft: 27 corp: 1/36b lim: 72 exec/s: 0 rss: 46Mb L: 36/36 MS: 2 CopyPart-EraseBytes-
-#34	REDUCE cov: 27 ft: 27 corp: 1/26b lim: 72 exec/s: 0 rss: 46Mb L: 26/26 MS: 4 CopyPart-ChangeBinInt-CopyPart-EraseBytes-
-#46	REDUCE cov: 27 ft: 27 corp: 1/20b lim: 72 exec/s: 0 rss: 47Mb L: 20/20 MS: 2 InsertByte-EraseBytes-
-[... 9 lines omitted ...]
-#2097152	pulse  cov: 31 ft: 31 corp: 3/18b lim: 4096 exec/s: 699050 rss: 128Mb
-#4194304	pulse  cov: 31 ft: 31 corp: 3/18b lim: 4096 exec/s: 599186 rss: 168Mb
-#8388608	pulse  cov: 31 ft: 31 corp: 3/18b lim: 4096 exec/s: 493447 rss: 336Mb
-#16777216	pulse  cov: 31 ft: 31 corp: 3/18b lim: 4096 exec/s: 479349 rss: 336Mb
-#33554432	pulse  cov: 31 ft: 31 corp: 3/18b lim: 4096 exec/s: 459649 rss: 336Mb
-#67108864	pulse  cov: 31 ft: 31 corp: 3/18b lim: 4096 exec/s: 441505 rss: 353Mb
-#134217728	pulse  cov: 31 ft: 31 corp: 3/18b lim: 4096 exec/s: 422068 rss: 353Mb
-#268435456	pulse  cov: 31 ft: 31 corp: 3/18b lim: 4096 exec/s: 372827 rss: 353Mb
-#536870912	pulse  cov: 31 ft: 31 corp: 3/18b lim: 4096 exec/s: 345476 rss: 353Mb
-#1073741824	pulse  cov: 31 ft: 31 corp: 3/18b lim: 4096 exec/s: 320615 rss: 463Mb
-#1178249162	DONE   cov: 31 ft: 31 corp: 3/18b lim: 4096 exec/s: 327200 rss: 463Mb
-###### Recommended dictionary. ######
-"\377\377\377\377\377\377\377\377" # Uses: 100686729
-###### End of recommended dictionary. ######
-Done 1178249162 runs in 3601 second(s)
-stat::number_of_executed_units: 1178249162
-stat::average_exec_per_sec:     327200
-stat::new_units_added:          14
+INFO: Seed: 974082636
+INFO: Loaded 1 modules   (419 inline 8-bit counters): 419 [0x105009600, 0x1050097a3), 
+INFO: Loaded 1 PC tables (419 PCs): 419 [0x1050097a8,0x10500b1d8), 
+INFO:       11 files found in <work>/corpus/fuzz_gateway_verify
+INFO: seed corpus: files: 11 min: 7b max: 72b total: 399b rss: 46Mb
+#12	INITED cov: 31 ft: 31 corp: 3/27b exec/s: 0 rss: 46Mb
+#26	REDUCE cov: 31 ft: 31 corp: 3/25b lim: 12 exec/s: 0 rss: 47Mb L: 10/10 MS: 4 CrossOver-ShuffleBytes-EraseBytes-CrossOver-
+#83	REDUCE cov: 31 ft: 31 corp: 3/20b lim: 12 exec/s: 0 rss: 47Mb L: 2/10 MS: 2 InsertByte-CrossOver-
+#114	REDUCE cov: 31 ft: 31 corp: 3/19b lim: 12 exec/s: 0 rss: 47Mb L: 1/10 MS: 1 EraseBytes-
+#286	REDUCE cov: 31 ft: 31 corp: 3/18b lim: 12 exec/s: 0 rss: 47Mb L: 9/9 MS: 2 CrossOver-EraseBytes-
+#2097152	pulse  cov: 31 ft: 31 corp: 3/18b lim: 4096 exec/s: 1048576 rss: 134Mb
+#4194304	pulse  cov: 31 ft: 31 corp: 3/18b lim: 4096 exec/s: 599186 rss: 165Mb
+#8388608	pulse  cov: 31 ft: 31 corp: 3/18b lim: 4096 exec/s: 441505 rss: 478Mb
+#16777216	pulse  cov: 31 ft: 31 corp: 3/18b lim: 4096 exec/s: 399457 rss: 478Mb
+#33554432	pulse  cov: 31 ft: 31 corp: 3/18b lim: 4096 exec/s: 353204 rss: 478Mb
+#67108864	pulse  cov: 31 ft: 31 corp: 3/18b lim: 4096 exec/s: 347714 rss: 478Mb
+#134217728	pulse  cov: 31 ft: 31 corp: 3/18b lim: 4096 exec/s: 338079 rss: 478Mb
+#268435456	pulse  cov: 31 ft: 31 corp: 3/18b lim: 4096 exec/s: 304694 rss: 478Mb
+#536870912	pulse  cov: 31 ft: 31 corp: 3/18b lim: 4096 exec/s: 276737 rss: 478Mb
+#956510106	DONE   cov: 31 ft: 31 corp: 3/18b lim: 4096 exec/s: 265623 rss: 494Mb
+Done 956510106 runs in 3601 second(s)
+stat::number_of_executed_units: 956510106
+stat::average_exec_per_sec:     265623
+stat::new_units_added:          4
 stat::slowest_unit_time_sec:    0
-stat::peak_rss_mb:              463
+stat::peak_rss_mb:              494

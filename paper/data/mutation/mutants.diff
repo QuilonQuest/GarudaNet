@@ -1,7 +1,7 @@
 ### L1: Replay commit without prior authentication (GarudaNetReplay_3)
 --- a/GarudaNetLifecycle.tla
 +++ b/GarudaNetLifecycle.tla
-@@ -380,3 +380,2 @@
+@@ -383,3 +383,2 @@
       /\ protocol.phase = "Active"
 -     /\ id \in replay.authenticated
       /\ id[2] = protocol.epoch
@@ -9,7 +9,7 @@
 ### L2: Replay commit without the once-only guards (GarudaNetReplay_3)
 --- a/GarudaNetLifecycle.tla
 +++ b/GarudaNetLifecycle.tla
-@@ -382,5 +382,2 @@
+@@ -385,5 +385,2 @@
       /\ id[2] = protocol.epoch
 -     /\ id \notin replay.accepted
 -     /\ sequence \notin replay.bitmap[node]
@@ -19,7 +19,7 @@
 ### L3: Replay ceiling not advanced on commit (GarudaNetReplay_3)
 --- a/GarudaNetLifecycle.tla
 +++ b/GarudaNetLifecycle.tla
-@@ -388,4 +388,3 @@
+@@ -391,4 +391,3 @@
                       !.acceptCount[id] = @ + 1,
 -                     !.bitmap[node] = @ \cup {sequence},
 -                     !.ceiling[node] = IF sequence > @ THEN sequence ELSE @]
@@ -29,7 +29,7 @@
 ### L4: Rekey slot written below the response threshold (GarudaNetLifecycle_3)
 --- a/GarudaNetLifecycle.tla
 +++ b/GarudaNetLifecycle.tla
-@@ -249,3 +249,2 @@
+@@ -252,3 +252,2 @@
       /\ protocol.phase = "RekeyPrepared"
 -     /\ Cardinality(protocol.responses) >= Threshold
       /\ persistence.journalHead < MaxJournal
@@ -37,7 +37,7 @@
 ### L5: Rekey commit without erasing the old generation (GarudaNetLifecycle_3)
 --- a/GarudaNetLifecycle.tla
 +++ b/GarudaNetLifecycle.tla
-@@ -280,4 +280,4 @@
+@@ -283,4 +283,4 @@
    IN /\ protocol.operational
 -     /\ protocol.phase = "OldKeysErased"
 -     /\ record.status = "KeysErased"
@@ -48,7 +48,7 @@
 ### L6: Pending generation equal to the active generation (GarudaNetLifecycle_3)
 --- a/GarudaNetLifecycle.tla
 +++ b/GarudaNetLifecycle.tla
-@@ -213,3 +213,3 @@
+@@ -216,3 +216,3 @@
    /\ protocol' = [protocol EXCEPT !.phase = "RekeyPrepared",
 -                                   !.pendingGeneration = protocol.activeGeneration + 1,
 +                                   !.pendingGeneration = protocol.activeGeneration,
@@ -57,7 +57,7 @@
 ### L7: Revocation does not clear the pending roster (GarudaNetLifecycle_3)
 --- a/GarudaNetLifecycle.tla
 +++ b/GarudaNetLifecycle.tla
-@@ -202,3 +202,2 @@
+@@ -205,3 +205,2 @@
                                     !.roster = @ \ {node},
 -                                   !.pendingRoster = @ \ {node},
                                     !.responses = @ \ {node}]
@@ -65,7 +65,7 @@
 ### L8: Rekey commit does not advance the journal head (GarudaNetLifecycle_3)
 --- a/GarudaNetLifecycle.tla
 +++ b/GarudaNetLifecycle.tla
-@@ -299,4 +299,3 @@
+@@ -302,4 +302,3 @@
                            !.slots[target].status = "Active",
 -                          !.activeSlot = target,
 -                          !.journalHead = record.journal]
@@ -75,7 +75,7 @@
 ### L9: Update slot written from an incomplete image (GarudaNetLifecycle_3)
 --- a/GarudaNetLifecycle.tla
 +++ b/GarudaNetLifecycle.tla
-@@ -435,3 +435,2 @@
+@@ -438,3 +438,2 @@
       /\ update.manifestAuthorized
 -     /\ update.imageComplete
       /\ persistence.journalHead < MaxJournal
@@ -83,7 +83,7 @@
 ### L10: Old image overwritten when the update slot is written (GarudaNetLifecycle_3)
 --- a/GarudaNetLifecycle.tla
 +++ b/GarudaNetLifecycle.tla
-@@ -438,3 +438,3 @@
+@@ -441,3 +441,3 @@
       /\ persistence' = [persistence EXCEPT !.slots[target] = record]
 -     /\ update' = [update EXCEPT !.phase = "ImageWritten"]
 +     /\ update' = [update EXCEPT !.phase = "ImageWritten", !.oldImageBootable = FALSE]
@@ -92,7 +92,7 @@
 ### L11: Version floors raised while the old image keeps running (GarudaNetLifecycle_3)
 --- a/GarudaNetLifecycle.tla
 +++ b/GarudaNetLifecycle.tla
-@@ -447,4 +447,3 @@
+@@ -450,4 +450,3 @@
       /\ persistence.slots[target].status = "UpdateWritten"
 -     /\ protocol' = [protocol EXCEPT !.operational = FALSE,
 -                                      !.resumePhase = protocol.phase]
@@ -102,7 +102,7 @@
 ### L12: Firmware downgrade may be staged (GarudaNetLifecycle_3)
 --- a/GarudaNetLifecycle.tla
 +++ b/GarudaNetLifecycle.tla
-@@ -399,3 +399,2 @@
+@@ -402,3 +402,2 @@
    /\ config \in Versions
 -  /\ firmware >= update.bootFirmware
    /\ config >= update.bootConfig
@@ -110,7 +110,7 @@
 ### L13: Boot from the old slot below the hardware epoch counter (GarudaNetLifecycle_3)
 --- a/GarudaNetLifecycle.tla
 +++ b/GarudaNetLifecycle.tla
-@@ -494,3 +494,2 @@
+@@ -499,3 +499,2 @@
       /\ active.status = "Active"
 -     /\ active.epoch = persistence.hwCounter
       /\ active.firmware >= update.firmwareFloor
@@ -118,7 +118,7 @@
 ### L14: No strong fairness on recovery steps (GarudaNetLifecycle_3)
 --- a/GarudaNetLifecycle.tla
 +++ b/GarudaNetLifecycle.tla
-@@ -569,3 +569,2 @@
+@@ -580,3 +580,2 @@
          /\ SF_vars(UpdateInternal)
 -        /\ SF_vars(RecoveryStep)
  
@@ -126,50 +126,11 @@
 ### L15: Crash after counter advance fails closed (no roll-forward) (GarudaNetLifecycle_3)
 --- a/GarudaNetLifecycle.tla
 +++ b/GarudaNetLifecycle.tla
-@@ -512,3 +512,3 @@
+@@ -521,3 +521,3 @@
       /\ protocol.phase = "Recovering"
 -     /\ protocol.resumePhase \in {"CounterAdvanced", "OldKeysErased"}
 +     /\ protocol.resumePhase \in {"OldKeysErased"}
       /\ target.epoch = persistence.hwCounter
-
-### S: proposed strengthening (boot epoch observable and NoBootBelowEpochCounter)
---- a/GarudaNetLifecycle.tla
-+++ b/GarudaNetLifecycle.tla
-@@ -91,3 +91,3 @@
-   \*          activeSlot: Str, journalHead: Int, hwCounter: Int,
--  \*          counterHistory: Set(Int) };
-+  \*          counterHistory: Set(Int), bootEpoch: Int, bootFloor: Int };
-   persistence,
-@@ -134,2 +134,4 @@
-   /\ persistence.counterHistory \subseteq Epochs
-+  /\ persistence.bootEpoch \in Epochs
-+  /\ persistence.bootFloor \in Epochs
-   /\ update.phase \in UpdatePhases
-@@ -163,3 +165,4 @@
-                      activeSlot |-> "A", journalHead |-> 0,
--                     hwCounter |-> 0, counterHistory |-> {0}]
-+                     hwCounter |-> 0, counterHistory |-> {0},
-+                     bootEpoch |-> 0, bootFloor |-> 0]
-   /\ update = [phase |-> "None", stagedFirmware |-> 0, stagedConfig |-> 0,
-@@ -506,3 +509,5 @@
-                                     !.bootConfig = active.config]
--     /\ UNCHANGED <<replay, persistence, network>>
-+     /\ persistence' = [persistence EXCEPT !.bootEpoch = active.epoch,
-+                                             !.bootFloor = persistence.hwCounter]
-+     /\ UNCHANGED <<replay, network>>
- 
-@@ -522,3 +527,5 @@
-                          protocol.erasedGenerations]
--     /\ UNCHANGED <<replay, persistence, update, network>>
-+     /\ persistence' = [persistence EXCEPT !.bootEpoch = target.epoch,
-+                                             !.bootFloor = persistence.hwCounter]
-+     /\ UNCHANGED <<replay, update, network>>
- 
-@@ -630,2 +637,4 @@
- 
-+NoBootBelowEpochCounter == persistence.bootEpoch >= persistence.bootFloor
-+
- Safety ==
 
 ### T1: Sensor does not verify the gateway transcript signature (garudanet.spthy)
 --- a/garudanet.spthy

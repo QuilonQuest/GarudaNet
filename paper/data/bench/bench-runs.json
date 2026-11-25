@@ -1,9 +1,9 @@
 [
  {
   "profile": "GARUDA-PQ-CRASH-SECAGG-1",
-  "generated_at_ms": 1794887155460,
+  "generated_at_ms": 1795584812817,
   "host_reference": true,
-  "crypto_transaction_ms": 31,
+  "crypto_transaction_ms": 27,
   "crypto_witnesses": 5,
   "security_cases": [
    {
@@ -44,7 +44,7 @@
    {
     "id": "crash_consistency",
     "passed": true,
-    "evidence": "interrupted transitions recover old/new or fail closed"
+    "evidence": "the counter alone decides: old state before the advance, roll forward after; none strands"
    },
    {
     "id": "vector_consistency",
@@ -85,15 +85,20 @@
     "id": "embedded_core_rounds",
     "passed": true,
     "evidence": "core sensors aggregate with host sensors; deal bytes identical"
+   },
+   {
+    "id": "faulty_dealer",
+    "passed": true,
+    "evidence": "unopenable shares fail closed; dealer named, quarantined, next epoch exact"
    }
   ],
   "scale": [
    {
     "members": 5,
     "pairwise_edges": 10,
-    "median_ns": 9792,
-    "p95_ns": 14583,
-    "worst_ns": 18083,
+    "median_ns": 10833,
+    "p95_ns": 11542,
+    "worst_ns": 12417,
     "aggregate_correct": true,
     "estimated_pairwise_seed_bytes": 320,
     "threshold": 4,
@@ -110,9 +115,9 @@
    {
     "members": 16,
     "pairwise_edges": 120,
-    "median_ns": 72959,
-    "p95_ns": 90250,
-    "worst_ns": 90792,
+    "median_ns": 81333,
+    "p95_ns": 93500,
+    "worst_ns": 102125,
     "aggregate_correct": true,
     "estimated_pairwise_seed_bytes": 3840,
     "threshold": 11,
@@ -129,9 +134,9 @@
    {
     "members": 32,
     "pairwise_edges": 496,
-    "median_ns": 265666,
-    "p95_ns": 289708,
-    "worst_ns": 291250,
+    "median_ns": 294417,
+    "p95_ns": 330042,
+    "worst_ns": 330500,
     "aggregate_correct": true,
     "estimated_pairwise_seed_bytes": 15872,
     "threshold": 22,
@@ -148,9 +153,9 @@
    {
     "members": 64,
     "pairwise_edges": 2016,
-    "median_ns": 1147500,
-    "p95_ns": 1159291,
-    "worst_ns": 1184834,
+    "median_ns": 1135375,
+    "p95_ns": 1169500,
+    "worst_ns": 1180458,
     "aggregate_correct": true,
     "estimated_pairwise_seed_bytes": 64512,
     "threshold": 43,
@@ -172,7 +177,12 @@
     "root_table_bytes": 528,
     "reply_buffer_bytes": 2843,
     "radio_frame_bytes": 272,
-    "total_bytes": 8875
+    "total_bytes": 8875,
+    "key_setup_state_bytes": 1680,
+    "key_setup_bundle_bytes": 13980,
+    "key_setup_delivery_bytes": 3710,
+    "key_setup_advert_bytes": 3229,
+    "key_setup_total_bytes": 22599
    },
    {
     "members": 32,
@@ -180,7 +190,12 @@
     "root_table_bytes": 1040,
     "reply_buffer_bytes": 5723,
     "radio_frame_bytes": 272,
-    "total_bytes": 15315
+    "total_bytes": 15315,
+    "key_setup_state_bytes": 3248,
+    "key_setup_bundle_bytes": 26300,
+    "key_setup_delivery_bytes": 4254,
+    "key_setup_advert_bytes": 3229,
+    "key_setup_total_bytes": 37031
    },
    {
     "members": 64,
@@ -188,7 +203,12 @@
     "root_table_bytes": 2064,
     "reply_buffer_bytes": 11483,
     "radio_frame_bytes": 272,
-    "total_bytes": 30163
+    "total_bytes": 30163,
+    "key_setup_state_bytes": 6384,
+    "key_setup_bundle_bytes": 50940,
+    "key_setup_delivery_bytes": 5342,
+    "key_setup_advert_bytes": 3229,
+    "key_setup_total_bytes": 65895
    }
   ],
   "packet_loss": [
@@ -255,7 +275,281 @@
  },
  {
   "profile": "GARUDA-PQ-CRASH-SECAGG-1",
-  "generated_at_ms": 1794887155530,
+  "generated_at_ms": 1795584812881,
+  "host_reference": true,
+  "crypto_transaction_ms": 23,
+  "crypto_witnesses": 5,
+  "security_cases": [
+   {
+    "id": "attested_range",
+    "passed": true,
+    "evidence": "valid private-range attestation accepted"
+   },
+   {
+    "id": "out_of_range",
+    "passed": true,
+    "evidence": "out-of-range sensor input rejected"
+   },
+   {
+    "id": "corrupt_attestation",
+    "passed": true,
+    "evidence": "corrupted range attestation rejected"
+   },
+   {
+    "id": "telemetry_auth",
+    "passed": true,
+    "evidence": "forged adaptive-policy telemetry rejected"
+   },
+   {
+    "id": "downgrade",
+    "passed": true,
+    "evidence": "non-normative crypto suite rejected"
+   },
+   {
+    "id": "post_compromise",
+    "passed": true,
+    "evidence": "fresh PQ secret changed every node key"
+   },
+   {
+    "id": "revocation",
+    "passed": true,
+    "evidence": "revoked node cannot derive an epoch key"
+   },
+   {
+    "id": "crash_consistency",
+    "passed": true,
+    "evidence": "the counter alone decides: old state before the advance, roll forward after; none strands"
+   },
+   {
+    "id": "vector_consistency",
+    "passed": true,
+    "evidence": "fragment manifest binds dimensions and full vector"
+   },
+   {
+    "id": "byzantine_shard",
+    "passed": true,
+    "evidence": "coordinate trimming removed one extreme shard"
+   },
+   {
+    "id": "forged_share",
+    "passed": true,
+    "evidence": "forged recovery share rejected, attributed, and survived"
+   },
+   {
+    "id": "roster_equivocation",
+    "passed": true,
+    "evidence": "no roster split yields two release quorums or both secrets"
+   },
+   {
+    "id": "epoch_scoped_recovery",
+    "passed": true,
+    "evidence": "returned dropout masked by seeds never released"
+   },
+   {
+    "id": "framed_objects",
+    "passed": true,
+    "evidence": "every round object in authenticated fragments; tamper and replay refused"
+   },
+   {
+    "id": "object_origin",
+    "passed": true,
+    "evidence": "deal naming another sensor refused by the gateway"
+   },
+   {
+    "id": "embedded_core_rounds",
+    "passed": true,
+    "evidence": "core sensors aggregate with host sensors; deal bytes identical"
+   },
+   {
+    "id": "faulty_dealer",
+    "passed": true,
+    "evidence": "unopenable shares fail closed; dealer named, quarantined, next epoch exact"
+   }
+  ],
+  "scale": [
+   {
+    "members": 5,
+    "pairwise_edges": 10,
+    "median_ns": 10834,
+    "p95_ns": 11708,
+    "worst_ns": 12208,
+    "aggregate_correct": true,
+    "estimated_pairwise_seed_bytes": 320,
+    "threshold": 4,
+    "collusion_bound": 2,
+    "share_deal_bytes": 863,
+    "share_delivery_bytes": 624,
+    "roster_echo_bytes": 80,
+    "unmask_release_bytes": 220,
+    "epoch_uplink_frames": 21,
+    "epoch_uplink_air_bytes": 1905,
+    "epoch_downlink_frames": 66,
+    "epoch_downlink_air_bytes": 6237
+   },
+   {
+    "members": 16,
+    "pairwise_edges": 120,
+    "median_ns": 80750,
+    "p95_ns": 82000,
+    "worst_ns": 83000,
+    "aggregate_correct": true,
+    "estimated_pairwise_seed_bytes": 3840,
+    "threshold": 11,
+    "collusion_bound": 5,
+    "share_deal_bytes": 2843,
+    "share_delivery_bytes": 2340,
+    "roster_echo_bytes": 300,
+    "unmask_release_bytes": 605,
+    "epoch_uplink_frames": 61,
+    "epoch_uplink_air_bytes": 5810,
+    "epoch_downlink_frames": 96,
+    "epoch_downlink_air_bytes": 9163
+   },
+   {
+    "members": 32,
+    "pairwise_edges": 496,
+    "median_ns": 311959,
+    "p95_ns": 326375,
+    "worst_ns": 354083,
+    "aggregate_correct": true,
+    "estimated_pairwise_seed_bytes": 15872,
+    "threshold": 22,
+    "collusion_bound": 11,
+    "share_deal_bytes": 5723,
+    "share_delivery_bytes": 4836,
+    "roster_echo_bytes": 620,
+    "unmask_release_bytes": 1165,
+    "epoch_uplink_frames": 120,
+    "epoch_uplink_air_bytes": 11517,
+    "epoch_downlink_frames": 140,
+    "epoch_downlink_air_bytes": 13431
+   },
+   {
+    "members": 64,
+    "pairwise_edges": 2016,
+    "median_ns": 1137625,
+    "p95_ns": 1169500,
+    "worst_ns": 1202333,
+    "aggregate_correct": true,
+    "estimated_pairwise_seed_bytes": 64512,
+    "threshold": 43,
+    "collusion_bound": 21,
+    "share_deal_bytes": 11483,
+    "share_delivery_bytes": 9828,
+    "roster_echo_bytes": 1260,
+    "unmask_release_bytes": 2285,
+    "epoch_uplink_frames": 237,
+    "epoch_uplink_air_bytes": 22898,
+    "epoch_downlink_frames": 228,
+    "epoch_downlink_air_bytes": 21967
+   }
+  ],
+  "core_memory": [
+   {
+    "members": 16,
+    "driver_bytes": 5232,
+    "root_table_bytes": 528,
+    "reply_buffer_bytes": 2843,
+    "radio_frame_bytes": 272,
+    "total_bytes": 8875,
+    "key_setup_state_bytes": 1680,
+    "key_setup_bundle_bytes": 13980,
+    "key_setup_delivery_bytes": 3710,
+    "key_setup_advert_bytes": 3229,
+    "key_setup_total_bytes": 22599
+   },
+   {
+    "members": 32,
+    "driver_bytes": 8280,
+    "root_table_bytes": 1040,
+    "reply_buffer_bytes": 5723,
+    "radio_frame_bytes": 272,
+    "total_bytes": 15315,
+    "key_setup_state_bytes": 3248,
+    "key_setup_bundle_bytes": 26300,
+    "key_setup_delivery_bytes": 4254,
+    "key_setup_advert_bytes": 3229,
+    "key_setup_total_bytes": 37031
+   },
+   {
+    "members": 64,
+    "driver_bytes": 16344,
+    "root_table_bytes": 2064,
+    "reply_buffer_bytes": 11483,
+    "radio_frame_bytes": 272,
+    "total_bytes": 30163,
+    "key_setup_state_bytes": 6384,
+    "key_setup_bundle_bytes": 50940,
+    "key_setup_delivery_bytes": 5342,
+    "key_setup_advert_bytes": 3229,
+    "key_setup_total_bytes": 65895
+   }
+  ],
+  "packet_loss": [
+   {
+    "packet_loss_percent": 0,
+    "retransmission_budget": 4,
+    "modeled_delivery_bps": 10000,
+    "liveness_expected": true
+   },
+   {
+    "packet_loss_percent": 5,
+    "retransmission_budget": 4,
+    "modeled_delivery_bps": 10000,
+    "liveness_expected": true
+   },
+   {
+    "packet_loss_percent": 15,
+    "retransmission_budget": 4,
+    "modeled_delivery_bps": 9999,
+    "liveness_expected": true
+   },
+   {
+    "packet_loss_percent": 30,
+    "retransmission_budget": 4,
+    "modeled_delivery_bps": 9976,
+    "liveness_expected": true
+   }
+  ],
+  "wire": {
+   "json_bytes": 111,
+   "canonical_cbor_bytes": 30,
+   "coap_bytes": 39,
+   "protected_object_bytes": 52,
+   "reduction_bps": 7297
+  },
+  "adaptive_policy": {
+   "suite": 1,
+   "rekey_epochs": 4,
+   "batch_size": 8,
+   "fragment_bytes": 48,
+   "redundancy": 3,
+   "retransmission_budget": 4,
+   "threshold": 17,
+   "estimated_energy_units": 360
+  },
+  "fixed_policy_energy_units": 420,
+  "physical": {
+   "cortex_m4_cycles": null,
+   "cortex_m33_cycles": null,
+   "stack_bytes": null,
+   "flash_bytes": null,
+   "energy_microjoules": null,
+   "tvla_max_abs_t": null,
+   "status": "pending physical Cortex-M4/M33, RF, power and EM instrumentation"
+  },
+  "limitations": [
+   "host timings are not Cortex-M cycle or energy measurements",
+   "packet-loss results are deterministic analytical models, not RF measurements",
+   "attested range proofs trust the secure sensor boundary and are not zero knowledge",
+   "Tamarin and UC deliverables require separate proof-tool execution and academic review",
+   "the secure-aggregation privacy proof is a written hybrid argument, not machine checked",
+   "a malicious sensor can still bias the sum; inputs are range-attested, not proven"
+  ]
+ },
+ {
+  "profile": "GARUDA-PQ-CRASH-SECAGG-1",
+  "generated_at_ms": 1795584812946,
   "host_reference": true,
   "crypto_transaction_ms": 24,
   "crypto_witnesses": 5,
@@ -298,7 +592,7 @@
    {
     "id": "crash_consistency",
     "passed": true,
-    "evidence": "interrupted transitions recover old/new or fail closed"
+    "evidence": "the counter alone decides: old state before the advance, roll forward after; none strands"
    },
    {
     "id": "vector_consistency",
@@ -339,15 +633,20 @@
     "id": "embedded_core_rounds",
     "passed": true,
     "evidence": "core sensors aggregate with host sensors; deal bytes identical"
+   },
+   {
+    "id": "faulty_dealer",
+    "passed": true,
+    "evidence": "unopenable shares fail closed; dealer named, quarantined, next epoch exact"
    }
   ],
   "scale": [
    {
     "members": 5,
     "pairwise_edges": 10,
-    "median_ns": 11000,
-    "p95_ns": 11375,
-    "worst_ns": 13458,
+    "median_ns": 10875,
+    "p95_ns": 14291,
+    "worst_ns": 25833,
     "aggregate_correct": true,
     "estimated_pairwise_seed_bytes": 320,
     "threshold": 4,
@@ -364,9 +663,9 @@
    {
     "members": 16,
     "pairwise_edges": 120,
-    "median_ns": 90125,
-    "p95_ns": 153000,
-    "worst_ns": 172458,
+    "median_ns": 80250,
+    "p95_ns": 88209,
+    "worst_ns": 98209,
     "aggregate_correct": true,
     "estimated_pairwise_seed_bytes": 3840,
     "threshold": 11,
@@ -383,9 +682,9 @@
    {
     "members": 32,
     "pairwise_edges": 496,
-    "median_ns": 371417,
-    "p95_ns": 582209,
-    "worst_ns": 759625,
+    "median_ns": 294791,
+    "p95_ns": 297542,
+    "worst_ns": 307750,
     "aggregate_correct": true,
     "estimated_pairwise_seed_bytes": 15872,
     "threshold": 22,
@@ -402,9 +701,9 @@
    {
     "members": 64,
     "pairwise_edges": 2016,
-    "median_ns": 1127750,
-    "p95_ns": 1225458,
-    "worst_ns": 1248541,
+    "median_ns": 1146417,
+    "p95_ns": 1208542,
+    "worst_ns": 1223834,
     "aggregate_correct": true,
     "estimated_pairwise_seed_bytes": 64512,
     "threshold": 43,
@@ -426,7 +725,12 @@
     "root_table_bytes": 528,
     "reply_buffer_bytes": 2843,
     "radio_frame_bytes": 272,
-    "total_bytes": 8875
+    "total_bytes": 8875,
+    "key_setup_state_bytes": 1680,
+    "key_setup_bundle_bytes": 13980,
+    "key_setup_delivery_bytes": 3710,
+    "key_setup_advert_bytes": 3229,
+    "key_setup_total_bytes": 22599
    },
    {
     "members": 32,
@@ -434,7 +738,12 @@
     "root_table_bytes": 1040,
     "reply_buffer_bytes": 5723,
     "radio_frame_bytes": 272,
-    "total_bytes": 15315
+    "total_bytes": 15315,
+    "key_setup_state_bytes": 3248,
+    "key_setup_bundle_bytes": 26300,
+    "key_setup_delivery_bytes": 4254,
+    "key_setup_advert_bytes": 3229,
+    "key_setup_total_bytes": 37031
    },
    {
     "members": 64,
@@ -442,7 +751,12 @@
     "root_table_bytes": 2064,
     "reply_buffer_bytes": 11483,
     "radio_frame_bytes": 272,
-    "total_bytes": 30163
+    "total_bytes": 30163,
+    "key_setup_state_bytes": 6384,
+    "key_setup_bundle_bytes": 50940,
+    "key_setup_delivery_bytes": 5342,
+    "key_setup_advert_bytes": 3229,
+    "key_setup_total_bytes": 65895
    }
   ],
   "packet_loss": [
@@ -509,7 +823,281 @@
  },
  {
   "profile": "GARUDA-PQ-CRASH-SECAGG-1",
-  "generated_at_ms": 1794887155600,
+  "generated_at_ms": 1795584813011,
+  "host_reference": true,
+  "crypto_transaction_ms": 23,
+  "crypto_witnesses": 5,
+  "security_cases": [
+   {
+    "id": "attested_range",
+    "passed": true,
+    "evidence": "valid private-range attestation accepted"
+   },
+   {
+    "id": "out_of_range",
+    "passed": true,
+    "evidence": "out-of-range sensor input rejected"
+   },
+   {
+    "id": "corrupt_attestation",
+    "passed": true,
+    "evidence": "corrupted range attestation rejected"
+   },
+   {
+    "id": "telemetry_auth",
+    "passed": true,
+    "evidence": "forged adaptive-policy telemetry rejected"
+   },
+   {
+    "id": "downgrade",
+    "passed": true,
+    "evidence": "non-normative crypto suite rejected"
+   },
+   {
+    "id": "post_compromise",
+    "passed": true,
+    "evidence": "fresh PQ secret changed every node key"
+   },
+   {
+    "id": "revocation",
+    "passed": true,
+    "evidence": "revoked node cannot derive an epoch key"
+   },
+   {
+    "id": "crash_consistency",
+    "passed": true,
+    "evidence": "the counter alone decides: old state before the advance, roll forward after; none strands"
+   },
+   {
+    "id": "vector_consistency",
+    "passed": true,
+    "evidence": "fragment manifest binds dimensions and full vector"
+   },
+   {
+    "id": "byzantine_shard",
+    "passed": true,
+    "evidence": "coordinate trimming removed one extreme shard"
+   },
+   {
+    "id": "forged_share",
+    "passed": true,
+    "evidence": "forged recovery share rejected, attributed, and survived"
+   },
+   {
+    "id": "roster_equivocation",
+    "passed": true,
+    "evidence": "no roster split yields two release quorums or both secrets"
+   },
+   {
+    "id": "epoch_scoped_recovery",
+    "passed": true,
+    "evidence": "returned dropout masked by seeds never released"
+   },
+   {
+    "id": "framed_objects",
+    "passed": true,
+    "evidence": "every round object in authenticated fragments; tamper and replay refused"
+   },
+   {
+    "id": "object_origin",
+    "passed": true,
+    "evidence": "deal naming another sensor refused by the gateway"
+   },
+   {
+    "id": "embedded_core_rounds",
+    "passed": true,
+    "evidence": "core sensors aggregate with host sensors; deal bytes identical"
+   },
+   {
+    "id": "faulty_dealer",
+    "passed": true,
+    "evidence": "unopenable shares fail closed; dealer named, quarantined, next epoch exact"
+   }
+  ],
+  "scale": [
+   {
+    "members": 5,
+    "pairwise_edges": 10,
+    "median_ns": 10792,
+    "p95_ns": 11792,
+    "worst_ns": 12125,
+    "aggregate_correct": true,
+    "estimated_pairwise_seed_bytes": 320,
+    "threshold": 4,
+    "collusion_bound": 2,
+    "share_deal_bytes": 863,
+    "share_delivery_bytes": 624,
+    "roster_echo_bytes": 80,
+    "unmask_release_bytes": 220,
+    "epoch_uplink_frames": 21,
+    "epoch_uplink_air_bytes": 1905,
+    "epoch_downlink_frames": 66,
+    "epoch_downlink_air_bytes": 6237
+   },
+   {
+    "members": 16,
+    "pairwise_edges": 120,
+    "median_ns": 81250,
+    "p95_ns": 94458,
+    "worst_ns": 106208,
+    "aggregate_correct": true,
+    "estimated_pairwise_seed_bytes": 3840,
+    "threshold": 11,
+    "collusion_bound": 5,
+    "share_deal_bytes": 2843,
+    "share_delivery_bytes": 2340,
+    "roster_echo_bytes": 300,
+    "unmask_release_bytes": 605,
+    "epoch_uplink_frames": 61,
+    "epoch_uplink_air_bytes": 5810,
+    "epoch_downlink_frames": 96,
+    "epoch_downlink_air_bytes": 9163
+   },
+   {
+    "members": 32,
+    "pairwise_edges": 496,
+    "median_ns": 296500,
+    "p95_ns": 314333,
+    "worst_ns": 326500,
+    "aggregate_correct": true,
+    "estimated_pairwise_seed_bytes": 15872,
+    "threshold": 22,
+    "collusion_bound": 11,
+    "share_deal_bytes": 5723,
+    "share_delivery_bytes": 4836,
+    "roster_echo_bytes": 620,
+    "unmask_release_bytes": 1165,
+    "epoch_uplink_frames": 120,
+    "epoch_uplink_air_bytes": 11517,
+    "epoch_downlink_frames": 140,
+    "epoch_downlink_air_bytes": 13431
+   },
+   {
+    "members": 64,
+    "pairwise_edges": 2016,
+    "median_ns": 1143166,
+    "p95_ns": 1195000,
+    "worst_ns": 1223542,
+    "aggregate_correct": true,
+    "estimated_pairwise_seed_bytes": 64512,
+    "threshold": 43,
+    "collusion_bound": 21,
+    "share_deal_bytes": 11483,
+    "share_delivery_bytes": 9828,
+    "roster_echo_bytes": 1260,
+    "unmask_release_bytes": 2285,
+    "epoch_uplink_frames": 237,
+    "epoch_uplink_air_bytes": 22898,
+    "epoch_downlink_frames": 228,
+    "epoch_downlink_air_bytes": 21967
+   }
+  ],
+  "core_memory": [
+   {
+    "members": 16,
+    "driver_bytes": 5232,
+    "root_table_bytes": 528,
+    "reply_buffer_bytes": 2843,
+    "radio_frame_bytes": 272,
+    "total_bytes": 8875,
+    "key_setup_state_bytes": 1680,
+    "key_setup_bundle_bytes": 13980,
+    "key_setup_delivery_bytes": 3710,
+    "key_setup_advert_bytes": 3229,
+    "key_setup_total_bytes": 22599
+   },
+   {
+    "members": 32,
+    "driver_bytes": 8280,
+    "root_table_bytes": 1040,
+    "reply_buffer_bytes": 5723,
+    "radio_frame_bytes": 272,
+    "total_bytes": 15315,
+    "key_setup_state_bytes": 3248,
+    "key_setup_bundle_bytes": 26300,
+    "key_setup_delivery_bytes": 4254,
+    "key_setup_advert_bytes": 3229,
+    "key_setup_total_bytes": 37031
+   },
+   {
+    "members": 64,
+    "driver_bytes": 16344,
+    "root_table_bytes": 2064,
+    "reply_buffer_bytes": 11483,
+    "radio_frame_bytes": 272,
+    "total_bytes": 30163,
+    "key_setup_state_bytes": 6384,
+    "key_setup_bundle_bytes": 50940,
+    "key_setup_delivery_bytes": 5342,
+    "key_setup_advert_bytes": 3229,
+    "key_setup_total_bytes": 65895
+   }
+  ],
+  "packet_loss": [
+   {
+    "packet_loss_percent": 0,
+    "retransmission_budget": 4,
+    "modeled_delivery_bps": 10000,
+    "liveness_expected": true
+   },
+   {
+    "packet_loss_percent": 5,
+    "retransmission_budget": 4,
+    "modeled_delivery_bps": 10000,
+    "liveness_expected": true
+   },
+   {
+    "packet_loss_percent": 15,
+    "retransmission_budget": 4,
+    "modeled_delivery_bps": 9999,
+    "liveness_expected": true
+   },
+   {
+    "packet_loss_percent": 30,
+    "retransmission_budget": 4,
+    "modeled_delivery_bps": 9976,
+    "liveness_expected": true
+   }
+  ],
+  "wire": {
+   "json_bytes": 111,
+   "canonical_cbor_bytes": 30,
+   "coap_bytes": 39,
+   "protected_object_bytes": 52,
+   "reduction_bps": 7297
+  },
+  "adaptive_policy": {
+   "suite": 1,
+   "rekey_epochs": 4,
+   "batch_size": 8,
+   "fragment_bytes": 48,
+   "redundancy": 3,
+   "retransmission_budget": 4,
+   "threshold": 17,
+   "estimated_energy_units": 360
+  },
+  "fixed_policy_energy_units": 420,
+  "physical": {
+   "cortex_m4_cycles": null,
+   "cortex_m33_cycles": null,
+   "stack_bytes": null,
+   "flash_bytes": null,
+   "energy_microjoules": null,
+   "tvla_max_abs_t": null,
+   "status": "pending physical Cortex-M4/M33, RF, power and EM instrumentation"
+  },
+  "limitations": [
+   "host timings are not Cortex-M cycle or energy measurements",
+   "packet-loss results are deterministic analytical models, not RF measurements",
+   "attested range proofs trust the secure sensor boundary and are not zero knowledge",
+   "Tamarin and UC deliverables require separate proof-tool execution and academic review",
+   "the secure-aggregation privacy proof is a written hybrid argument, not machine checked",
+   "a malicious sensor can still bias the sum; inputs are range-attested, not proven"
+  ]
+ },
+ {
+  "profile": "GARUDA-PQ-CRASH-SECAGG-1",
+  "generated_at_ms": 1795584813076,
   "host_reference": true,
   "crypto_transaction_ms": 24,
   "crypto_witnesses": 5,
@@ -552,7 +1140,7 @@
    {
     "id": "crash_consistency",
     "passed": true,
-    "evidence": "interrupted transitions recover old/new or fail closed"
+    "evidence": "the counter alone decides: old state before the advance, roll forward after; none strands"
    },
    {
     "id": "vector_consistency",
@@ -593,260 +1181,11 @@
     "id": "embedded_core_rounds",
     "passed": true,
     "evidence": "core sensors aggregate with host sensors; deal bytes identical"
-   }
-  ],
-  "scale": [
-   {
-    "members": 5,
-    "pairwise_edges": 10,
-    "median_ns": 9791,
-    "p95_ns": 13542,
-    "worst_ns": 13833,
-    "aggregate_correct": true,
-    "estimated_pairwise_seed_bytes": 320,
-    "threshold": 4,
-    "collusion_bound": 2,
-    "share_deal_bytes": 863,
-    "share_delivery_bytes": 624,
-    "roster_echo_bytes": 80,
-    "unmask_release_bytes": 220,
-    "epoch_uplink_frames": 21,
-    "epoch_uplink_air_bytes": 1905,
-    "epoch_downlink_frames": 66,
-    "epoch_downlink_air_bytes": 6237
    },
    {
-    "members": 16,
-    "pairwise_edges": 120,
-    "median_ns": 73334,
-    "p95_ns": 74375,
-    "worst_ns": 81250,
-    "aggregate_correct": true,
-    "estimated_pairwise_seed_bytes": 3840,
-    "threshold": 11,
-    "collusion_bound": 5,
-    "share_deal_bytes": 2843,
-    "share_delivery_bytes": 2340,
-    "roster_echo_bytes": 300,
-    "unmask_release_bytes": 605,
-    "epoch_uplink_frames": 61,
-    "epoch_uplink_air_bytes": 5810,
-    "epoch_downlink_frames": 96,
-    "epoch_downlink_air_bytes": 9163
-   },
-   {
-    "members": 32,
-    "pairwise_edges": 496,
-    "median_ns": 290667,
-    "p95_ns": 314875,
-    "worst_ns": 315084,
-    "aggregate_correct": true,
-    "estimated_pairwise_seed_bytes": 15872,
-    "threshold": 22,
-    "collusion_bound": 11,
-    "share_deal_bytes": 5723,
-    "share_delivery_bytes": 4836,
-    "roster_echo_bytes": 620,
-    "unmask_release_bytes": 1165,
-    "epoch_uplink_frames": 120,
-    "epoch_uplink_air_bytes": 11517,
-    "epoch_downlink_frames": 140,
-    "epoch_downlink_air_bytes": 13431
-   },
-   {
-    "members": 64,
-    "pairwise_edges": 2016,
-    "median_ns": 1313125,
-    "p95_ns": 1947375,
-    "worst_ns": 2586125,
-    "aggregate_correct": true,
-    "estimated_pairwise_seed_bytes": 64512,
-    "threshold": 43,
-    "collusion_bound": 21,
-    "share_deal_bytes": 11483,
-    "share_delivery_bytes": 9828,
-    "roster_echo_bytes": 1260,
-    "unmask_release_bytes": 2285,
-    "epoch_uplink_frames": 237,
-    "epoch_uplink_air_bytes": 22898,
-    "epoch_downlink_frames": 228,
-    "epoch_downlink_air_bytes": 21967
-   }
-  ],
-  "core_memory": [
-   {
-    "members": 16,
-    "driver_bytes": 5232,
-    "root_table_bytes": 528,
-    "reply_buffer_bytes": 2843,
-    "radio_frame_bytes": 272,
-    "total_bytes": 8875
-   },
-   {
-    "members": 32,
-    "driver_bytes": 8280,
-    "root_table_bytes": 1040,
-    "reply_buffer_bytes": 5723,
-    "radio_frame_bytes": 272,
-    "total_bytes": 15315
-   },
-   {
-    "members": 64,
-    "driver_bytes": 16344,
-    "root_table_bytes": 2064,
-    "reply_buffer_bytes": 11483,
-    "radio_frame_bytes": 272,
-    "total_bytes": 30163
-   }
-  ],
-  "packet_loss": [
-   {
-    "packet_loss_percent": 0,
-    "retransmission_budget": 4,
-    "modeled_delivery_bps": 10000,
-    "liveness_expected": true
-   },
-   {
-    "packet_loss_percent": 5,
-    "retransmission_budget": 4,
-    "modeled_delivery_bps": 10000,
-    "liveness_expected": true
-   },
-   {
-    "packet_loss_percent": 15,
-    "retransmission_budget": 4,
-    "modeled_delivery_bps": 9999,
-    "liveness_expected": true
-   },
-   {
-    "packet_loss_percent": 30,
-    "retransmission_budget": 4,
-    "modeled_delivery_bps": 9976,
-    "liveness_expected": true
-   }
-  ],
-  "wire": {
-   "json_bytes": 111,
-   "canonical_cbor_bytes": 30,
-   "coap_bytes": 39,
-   "protected_object_bytes": 52,
-   "reduction_bps": 7297
-  },
-  "adaptive_policy": {
-   "suite": 1,
-   "rekey_epochs": 4,
-   "batch_size": 8,
-   "fragment_bytes": 48,
-   "redundancy": 3,
-   "retransmission_budget": 4,
-   "threshold": 17,
-   "estimated_energy_units": 360
-  },
-  "fixed_policy_energy_units": 420,
-  "physical": {
-   "cortex_m4_cycles": null,
-   "cortex_m33_cycles": null,
-   "stack_bytes": null,
-   "flash_bytes": null,
-   "energy_microjoules": null,
-   "tvla_max_abs_t": null,
-   "status": "pending physical Cortex-M4/M33, RF, power and EM instrumentation"
-  },
-  "limitations": [
-   "host timings are not Cortex-M cycle or energy measurements",
-   "packet-loss results are deterministic analytical models, not RF measurements",
-   "attested range proofs trust the secure sensor boundary and are not zero knowledge",
-   "Tamarin and UC deliverables require separate proof-tool execution and academic review",
-   "the secure-aggregation privacy proof is a written hybrid argument, not machine checked",
-   "a malicious sensor can still bias the sum; inputs are range-attested, not proven"
-  ]
- },
- {
-  "profile": "GARUDA-PQ-CRASH-SECAGG-1",
-  "generated_at_ms": 1794887155711,
-  "host_reference": true,
-  "crypto_transaction_ms": 30,
-  "crypto_witnesses": 5,
-  "security_cases": [
-   {
-    "id": "attested_range",
+    "id": "faulty_dealer",
     "passed": true,
-    "evidence": "valid private-range attestation accepted"
-   },
-   {
-    "id": "out_of_range",
-    "passed": true,
-    "evidence": "out-of-range sensor input rejected"
-   },
-   {
-    "id": "corrupt_attestation",
-    "passed": true,
-    "evidence": "corrupted range attestation rejected"
-   },
-   {
-    "id": "telemetry_auth",
-    "passed": true,
-    "evidence": "forged adaptive-policy telemetry rejected"
-   },
-   {
-    "id": "downgrade",
-    "passed": true,
-    "evidence": "non-normative crypto suite rejected"
-   },
-   {
-    "id": "post_compromise",
-    "passed": true,
-    "evidence": "fresh PQ secret changed every node key"
-   },
-   {
-    "id": "revocation",
-    "passed": true,
-    "evidence": "revoked node cannot derive an epoch key"
-   },
-   {
-    "id": "crash_consistency",
-    "passed": true,
-    "evidence": "interrupted transitions recover old/new or fail closed"
-   },
-   {
-    "id": "vector_consistency",
-    "passed": true,
-    "evidence": "fragment manifest binds dimensions and full vector"
-   },
-   {
-    "id": "byzantine_shard",
-    "passed": true,
-    "evidence": "coordinate trimming removed one extreme shard"
-   },
-   {
-    "id": "forged_share",
-    "passed": true,
-    "evidence": "forged recovery share rejected, attributed, and survived"
-   },
-   {
-    "id": "roster_equivocation",
-    "passed": true,
-    "evidence": "no roster split yields two release quorums or both secrets"
-   },
-   {
-    "id": "epoch_scoped_recovery",
-    "passed": true,
-    "evidence": "returned dropout masked by seeds never released"
-   },
-   {
-    "id": "framed_objects",
-    "passed": true,
-    "evidence": "every round object in authenticated fragments; tamper and replay refused"
-   },
-   {
-    "id": "object_origin",
-    "passed": true,
-    "evidence": "deal naming another sensor refused by the gateway"
-   },
-   {
-    "id": "embedded_core_rounds",
-    "passed": true,
-    "evidence": "core sensors aggregate with host sensors; deal bytes identical"
+    "evidence": "unopenable shares fail closed; dealer named, quarantined, next epoch exact"
    }
   ],
   "scale": [
@@ -854,8 +1193,8 @@
     "members": 5,
     "pairwise_edges": 10,
     "median_ns": 11125,
-    "p95_ns": 23791,
-    "worst_ns": 51375,
+    "p95_ns": 12083,
+    "worst_ns": 18417,
     "aggregate_correct": true,
     "estimated_pairwise_seed_bytes": 320,
     "threshold": 4,
@@ -872,9 +1211,9 @@
    {
     "members": 16,
     "pairwise_edges": 120,
-    "median_ns": 82916,
-    "p95_ns": 227083,
-    "worst_ns": 231791,
+    "median_ns": 85208,
+    "p95_ns": 92833,
+    "worst_ns": 116000,
     "aggregate_correct": true,
     "estimated_pairwise_seed_bytes": 3840,
     "threshold": 11,
@@ -891,9 +1230,9 @@
    {
     "members": 32,
     "pairwise_edges": 496,
-    "median_ns": 301084,
-    "p95_ns": 1036084,
-    "worst_ns": 2145583,
+    "median_ns": 318750,
+    "p95_ns": 333792,
+    "worst_ns": 335375,
     "aggregate_correct": true,
     "estimated_pairwise_seed_bytes": 15872,
     "threshold": 22,
@@ -910,9 +1249,9 @@
    {
     "members": 64,
     "pairwise_edges": 2016,
-    "median_ns": 1138875,
-    "p95_ns": 2124459,
-    "worst_ns": 2615625,
+    "median_ns": 1188708,
+    "p95_ns": 1223209,
+    "worst_ns": 1224666,
     "aggregate_correct": true,
     "estimated_pairwise_seed_bytes": 64512,
     "threshold": 43,
@@ -934,7 +1273,12 @@
     "root_table_bytes": 528,
     "reply_buffer_bytes": 2843,
     "radio_frame_bytes": 272,
-    "total_bytes": 8875
+    "total_bytes": 8875,
+    "key_setup_state_bytes": 1680,
+    "key_setup_bundle_bytes": 13980,
+    "key_setup_delivery_bytes": 3710,
+    "key_setup_advert_bytes": 3229,
+    "key_setup_total_bytes": 22599
    },
    {
     "members": 32,
@@ -942,7 +1286,12 @@
     "root_table_bytes": 1040,
     "reply_buffer_bytes": 5723,
     "radio_frame_bytes": 272,
-    "total_bytes": 15315
+    "total_bytes": 15315,
+    "key_setup_state_bytes": 3248,
+    "key_setup_bundle_bytes": 26300,
+    "key_setup_delivery_bytes": 4254,
+    "key_setup_advert_bytes": 3229,
+    "key_setup_total_bytes": 37031
    },
    {
     "members": 64,
@@ -950,7 +1299,12 @@
     "root_table_bytes": 2064,
     "reply_buffer_bytes": 11483,
     "radio_frame_bytes": 272,
-    "total_bytes": 30163
+    "total_bytes": 30163,
+    "key_setup_state_bytes": 6384,
+    "key_setup_bundle_bytes": 50940,
+    "key_setup_delivery_bytes": 5342,
+    "key_setup_advert_bytes": 3229,
+    "key_setup_total_bytes": 65895
    }
   ],
   "packet_loss": [
@@ -1017,9 +1371,9 @@
  },
  {
   "profile": "GARUDA-PQ-CRASH-SECAGG-1",
-  "generated_at_ms": 1794887155793,
+  "generated_at_ms": 1795584813141,
   "host_reference": true,
-  "crypto_transaction_ms": 29,
+  "crypto_transaction_ms": 22,
   "crypto_witnesses": 5,
   "security_cases": [
    {
@@ -1060,7 +1414,7 @@
    {
     "id": "crash_consistency",
     "passed": true,
-    "evidence": "interrupted transitions recover old/new or fail closed"
+    "evidence": "the counter alone decides: old state before the advance, roll forward after; none strands"
    },
    {
     "id": "vector_consistency",
@@ -1101,15 +1455,20 @@
     "id": "embedded_core_rounds",
     "passed": true,
     "evidence": "core sensors aggregate with host sensors; deal bytes identical"
+   },
+   {
+    "id": "faulty_dealer",
+    "passed": true,
+    "evidence": "unopenable shares fail closed; dealer named, quarantined, next epoch exact"
    }
   ],
   "scale": [
    {
     "members": 5,
     "pairwise_edges": 10,
-    "median_ns": 11417,
-    "p95_ns": 11834,
-    "worst_ns": 12291,
+    "median_ns": 13209,
+    "p95_ns": 14625,
+    "worst_ns": 16625,
     "aggregate_correct": true,
     "estimated_pairwise_seed_bytes": 320,
     "threshold": 4,
@@ -1126,9 +1485,9 @@
    {
     "members": 16,
     "pairwise_edges": 120,
-    "median_ns": 86084,
-    "p95_ns": 249334,
-    "worst_ns": 594709,
+    "median_ns": 83125,
+    "p95_ns": 97083,
+    "worst_ns": 97708,
     "aggregate_correct": true,
     "estimated_pairwise_seed_bytes": 3840,
     "threshold": 11,
@@ -1145,9 +1504,9 @@
    {
     "members": 32,
     "pairwise_edges": 496,
-    "median_ns": 285083,
-    "p95_ns": 384209,
-    "worst_ns": 1163250,
+    "median_ns": 303500,
+    "p95_ns": 328292,
+    "worst_ns": 332000,
     "aggregate_correct": true,
     "estimated_pairwise_seed_bytes": 15872,
     "threshold": 22,
@@ -1164,9 +1523,9 @@
    {
     "members": 64,
     "pairwise_edges": 2016,
-    "median_ns": 1186458,
-    "p95_ns": 1866125,
-    "worst_ns": 3233000,
+    "median_ns": 1148000,
+    "p95_ns": 1231208,
+    "worst_ns": 1250291,
     "aggregate_correct": true,
     "estimated_pairwise_seed_bytes": 64512,
     "threshold": 43,
@@ -1188,7 +1547,12 @@
     "root_table_bytes": 528,
     "reply_buffer_bytes": 2843,
     "radio_frame_bytes": 272,
-    "total_bytes": 8875
+    "total_bytes": 8875,
+    "key_setup_state_bytes": 1680,
+    "key_setup_bundle_bytes": 13980,
+    "key_setup_delivery_bytes": 3710,
+    "key_setup_advert_bytes": 3229,
+    "key_setup_total_bytes": 22599
    },
    {
     "members": 32,
@@ -1196,7 +1560,12 @@
     "root_table_bytes": 1040,
     "reply_buffer_bytes": 5723,
     "radio_frame_bytes": 272,
-    "total_bytes": 15315
+    "total_bytes": 15315,
+    "key_setup_state_bytes": 3248,
+    "key_setup_bundle_bytes": 26300,
+    "key_setup_delivery_bytes": 4254,
+    "key_setup_advert_bytes": 3229,
+    "key_setup_total_bytes": 37031
    },
    {
     "members": 64,
@@ -1204,7 +1573,12 @@
     "root_table_bytes": 2064,
     "reply_buffer_bytes": 11483,
     "radio_frame_bytes": 272,
-    "total_bytes": 30163
+    "total_bytes": 30163,
+    "key_setup_state_bytes": 6384,
+    "key_setup_bundle_bytes": 50940,
+    "key_setup_delivery_bytes": 5342,
+    "key_setup_advert_bytes": 3229,
+    "key_setup_total_bytes": 65895
    }
   ],
   "packet_loss": [
@@ -1271,9 +1645,9 @@
  },
  {
   "profile": "GARUDA-PQ-CRASH-SECAGG-1",
-  "generated_at_ms": 1794887155890,
+  "generated_at_ms": 1795584813209,
   "host_reference": true,
-  "crypto_transaction_ms": 42,
+  "crypto_transaction_ms": 25,
   "crypto_witnesses": 5,
   "security_cases": [
    {
@@ -1314,7 +1688,7 @@
    {
     "id": "crash_consistency",
     "passed": true,
-    "evidence": "interrupted transitions recover old/new or fail closed"
+    "evidence": "the counter alone decides: old state before the advance, roll forward after; none strands"
    },
    {
     "id": "vector_consistency",
@@ -1355,15 +1729,20 @@
     "id": "embedded_core_rounds",
     "passed": true,
     "evidence": "core sensors aggregate with host sensors; deal bytes identical"
+   },
+   {
+    "id": "faulty_dealer",
+    "passed": true,
+    "evidence": "unopenable shares fail closed; dealer named, quarantined, next epoch exact"
    }
   ],
   "scale": [
    {
     "members": 5,
     "pairwise_edges": 10,
-    "median_ns": 11291,
-    "p95_ns": 42917,
-    "worst_ns": 44417,
+    "median_ns": 11333,
+    "p95_ns": 11667,
+    "worst_ns": 15459,
     "aggregate_correct": true,
     "estimated_pairwise_seed_bytes": 320,
     "threshold": 4,
@@ -1380,9 +1759,9 @@
    {
     "members": 16,
     "pairwise_edges": 120,
-    "median_ns": 83417,
-    "p95_ns": 93834,
-    "worst_ns": 101792,
+    "median_ns": 85708,
+    "p95_ns": 93125,
+    "worst_ns": 97417,
     "aggregate_correct": true,
     "estimated_pairwise_seed_bytes": 3840,
     "threshold": 11,
@@ -1399,9 +1778,9 @@
    {
     "members": 32,
     "pairwise_edges": 496,
-    "median_ns": 313334,
-    "p95_ns": 388375,
-    "worst_ns": 820292,
+    "median_ns": 311750,
+    "p95_ns": 336750,
+    "worst_ns": 357875,
     "aggregate_correct": true,
     "estimated_pairwise_seed_bytes": 15872,
     "threshold": 22,
@@ -1418,9 +1797,9 @@
    {
     "members": 64,
     "pairwise_edges": 2016,
-    "median_ns": 1222917,
-    "p95_ns": 2087041,
-    "worst_ns": 2969125,
+    "median_ns": 1210459,
+    "p95_ns": 1335792,
+    "worst_ns": 1385083,
     "aggregate_correct": true,
     "estimated_pairwise_seed_bytes": 64512,
     "threshold": 43,
@@ -1442,7 +1821,12 @@
     "root_table_bytes": 528,
     "reply_buffer_bytes": 2843,
     "radio_frame_bytes": 272,
-    "total_bytes": 8875
+    "total_bytes": 8875,
+    "key_setup_state_bytes": 1680,
+    "key_setup_bundle_bytes": 13980,
+    "key_setup_delivery_bytes": 3710,
+    "key_setup_advert_bytes": 3229,
+    "key_setup_total_bytes": 22599
    },
    {
     "members": 32,
@@ -1450,7 +1834,12 @@
     "root_table_bytes": 1040,
     "reply_buffer_bytes": 5723,
     "radio_frame_bytes": 272,
-    "total_bytes": 15315
+    "total_bytes": 15315,
+    "key_setup_state_bytes": 3248,
+    "key_setup_bundle_bytes": 26300,
+    "key_setup_delivery_bytes": 4254,
+    "key_setup_advert_bytes": 3229,
+    "key_setup_total_bytes": 37031
    },
    {
     "members": 64,
@@ -1458,7 +1847,12 @@
     "root_table_bytes": 2064,
     "reply_buffer_bytes": 11483,
     "radio_frame_bytes": 272,
-    "total_bytes": 30163
+    "total_bytes": 30163,
+    "key_setup_state_bytes": 6384,
+    "key_setup_bundle_bytes": 50940,
+    "key_setup_delivery_bytes": 5342,
+    "key_setup_advert_bytes": 3229,
+    "key_setup_total_bytes": 65895
    }
   ],
   "packet_loss": [
@@ -1525,9 +1919,9 @@
  },
  {
   "profile": "GARUDA-PQ-CRASH-SECAGG-1",
-  "generated_at_ms": 1794887155981,
+  "generated_at_ms": 1795584813278,
   "host_reference": true,
-  "crypto_transaction_ms": 33,
+  "crypto_transaction_ms": 26,
   "crypto_witnesses": 5,
   "security_cases": [
    {
@@ -1568,7 +1962,7 @@
    {
     "id": "crash_consistency",
     "passed": true,
-    "evidence": "interrupted transitions recover old/new or fail closed"
+    "evidence": "the counter alone decides: old state before the advance, roll forward after; none strands"
    },
    {
     "id": "vector_consistency",
@@ -1609,15 +2003,20 @@
     "id": "embedded_core_rounds",
     "passed": true,
     "evidence": "core sensors aggregate with host sensors; deal bytes identical"
+   },
+   {
+    "id": "faulty_dealer",
+    "passed": true,
+    "evidence": "unopenable shares fail closed; dealer named, quarantined, next epoch exact"
    }
   ],
   "scale": [
    {
     "members": 5,
     "pairwise_edges": 10,
-    "median_ns": 11625,
-    "p95_ns": 12000,
-    "worst_ns": 12875,
+    "median_ns": 10834,
+    "p95_ns": 12750,
+    "worst_ns": 19375,
     "aggregate_correct": true,
     "estimated_pairwise_seed_bytes": 320,
     "threshold": 4,
@@ -1634,9 +2033,9 @@
    {
     "members": 16,
     "pairwise_edges": 120,
-    "median_ns": 90542,
-    "p95_ns": 130959,
-    "worst_ns": 144625,
+    "median_ns": 80166,
+    "p95_ns": 83500,
+    "worst_ns": 85709,
     "aggregate_correct": true,
     "estimated_pairwise_seed_bytes": 3840,
     "threshold": 11,
@@ -1653,9 +2052,9 @@
    {
     "members": 32,
     "pairwise_edges": 496,
-    "median_ns": 328583,
-    "p95_ns": 393084,
-    "worst_ns": 1499291,
+    "median_ns": 299000,
+    "p95_ns": 334417,
+    "worst_ns": 355917,
     "aggregate_correct": true,
     "estimated_pairwise_seed_bytes": 15872,
     "threshold": 22,
@@ -1672,9 +2071,9 @@
    {
     "members": 64,
     "pairwise_edges": 2016,
-    "median_ns": 1393917,
-    "p95_ns": 4746042,
-    "worst_ns": 7230250,
+    "median_ns": 1131667,
+    "p95_ns": 1168416,
+    "worst_ns": 1193792,
     "aggregate_correct": true,
     "estimated_pairwise_seed_bytes": 64512,
     "threshold": 43,
@@ -1696,7 +2095,12 @@
     "root_table_bytes": 528,
     "reply_buffer_bytes": 2843,
     "radio_frame_bytes": 272,
-    "total_bytes": 8875
+    "total_bytes": 8875,
+    "key_setup_state_bytes": 1680,
+    "key_setup_bundle_bytes": 13980,
+    "key_setup_delivery_bytes": 3710,
+    "key_setup_advert_bytes": 3229,
+    "key_setup_total_bytes": 22599
    },
    {
     "members": 32,
@@ -1704,7 +2108,12 @@
     "root_table_bytes": 1040,
     "reply_buffer_bytes": 5723,
     "radio_frame_bytes": 272,
-    "total_bytes": 15315
+    "total_bytes": 15315,
+    "key_setup_state_bytes": 3248,
+    "key_setup_bundle_bytes": 26300,
+    "key_setup_delivery_bytes": 4254,
+    "key_setup_advert_bytes": 3229,
+    "key_setup_total_bytes": 37031
    },
    {
     "members": 64,
@@ -1712,7 +2121,12 @@
     "root_table_bytes": 2064,
     "reply_buffer_bytes": 11483,
     "radio_frame_bytes": 272,
-    "total_bytes": 30163
+    "total_bytes": 30163,
+    "key_setup_state_bytes": 6384,
+    "key_setup_bundle_bytes": 50940,
+    "key_setup_delivery_bytes": 5342,
+    "key_setup_advert_bytes": 3229,
+    "key_setup_total_bytes": 65895
    }
   ],
   "packet_loss": [
@@ -1779,9 +2193,9 @@
  },
  {
   "profile": "GARUDA-PQ-CRASH-SECAGG-1",
-  "generated_at_ms": 1794887156088,
+  "generated_at_ms": 1795584813342,
   "host_reference": true,
-  "crypto_transaction_ms": 38,
+  "crypto_transaction_ms": 22,
   "crypto_witnesses": 5,
   "security_cases": [
    {
@@ -1822,7 +2236,7 @@
    {
     "id": "crash_consistency",
     "passed": true,
-    "evidence": "interrupted transitions recover old/new or fail closed"
+    "evidence": "the counter alone decides: old state before the advance, roll forward after; none strands"
    },
    {
     "id": "vector_consistency",
@@ -1863,15 +2277,20 @@
     "id": "embedded_core_rounds",
     "passed": true,
     "evidence": "core sensors aggregate with host sensors; deal bytes identical"
+   },
+   {
+    "id": "faulty_dealer",
+    "passed": true,
+    "evidence": "unopenable shares fail closed; dealer named, quarantined, next epoch exact"
    }
   ],
   "scale": [
    {
     "members": 5,
     "pairwise_edges": 10,
-    "median_ns": 11458,
-    "p95_ns": 14792,
-    "worst_ns": 14917,
+    "median_ns": 10917,
+    "p95_ns": 12833,
+    "worst_ns": 14375,
     "aggregate_correct": true,
     "estimated_pairwise_seed_bytes": 320,
     "threshold": 4,
@@ -1888,9 +2307,9 @@
    {
     "members": 16,
     "pairwise_edges": 120,
-    "median_ns": 85125,
-    "p95_ns": 97666,
-    "worst_ns": 169209,
+    "median_ns": 81875,
+    "p95_ns": 97250,
+    "worst_ns": 98500,
     "aggregate_correct": true,
     "estimated_pairwise_seed_bytes": 3840,
     "threshold": 11,
@@ -1907,9 +2326,9 @@
    {
     "members": 32,
     "pairwise_edges": 496,
-    "median_ns": 331167,
-    "p95_ns": 446458,
-    "worst_ns": 462291,
+    "median_ns": 299417,
+    "p95_ns": 318334,
+    "worst_ns": 318875,
     "aggregate_correct": true,
     "estimated_pairwise_seed_bytes": 15872,
     "threshold": 22,
@@ -1926,9 +2345,9 @@
    {
     "members": 64,
     "pairwise_edges": 2016,
-    "median_ns": 1291750,
-    "p95_ns": 2451292,
-    "worst_ns": 3438417,
+    "median_ns": 1164041,
+    "p95_ns": 1199167,
+    "worst_ns": 1219167,
     "aggregate_correct": true,
     "estimated_pairwise_seed_bytes": 64512,
     "threshold": 43,
@@ -1950,7 +2369,12 @@
     "root_table_bytes": 528,
     "reply_buffer_bytes": 2843,
     "radio_frame_bytes": 272,
-    "total_bytes": 8875
+    "total_bytes": 8875,
+    "key_setup_state_bytes": 1680,
+    "key_setup_bundle_bytes": 13980,
+    "key_setup_delivery_bytes": 3710,
+    "key_setup_advert_bytes": 3229,
+    "key_setup_total_bytes": 22599
    },
    {
     "members": 32,
@@ -1958,7 +2382,12 @@
     "root_table_bytes": 1040,
     "reply_buffer_bytes": 5723,
     "radio_frame_bytes": 272,
-    "total_bytes": 15315
+    "total_bytes": 15315,
+    "key_setup_state_bytes": 3248,
+    "key_setup_bundle_bytes": 26300,
+    "key_setup_delivery_bytes": 4254,
+    "key_setup_advert_bytes": 3229,
+    "key_setup_total_bytes": 37031
    },
    {
     "members": 64,
@@ -1966,7 +2395,12 @@
     "root_table_bytes": 2064,
     "reply_buffer_bytes": 11483,
     "radio_frame_bytes": 272,
-    "total_bytes": 30163
+    "total_bytes": 30163,
+    "key_setup_state_bytes": 6384,
+    "key_setup_bundle_bytes": 50940,
+    "key_setup_delivery_bytes": 5342,
+    "key_setup_advert_bytes": 3229,
+    "key_setup_total_bytes": 65895
    }
   ],
   "packet_loss": [
@@ -2033,9 +2467,9 @@
  },
  {
   "profile": "GARUDA-PQ-CRASH-SECAGG-1",
-  "generated_at_ms": 1794887156188,
+  "generated_at_ms": 1795584813407,
   "host_reference": true,
-  "crypto_transaction_ms": 40,
+  "crypto_transaction_ms": 23,
   "crypto_witnesses": 5,
   "security_cases": [
    {
@@ -2076,7 +2510,7 @@
    {
     "id": "crash_consistency",
     "passed": true,
-    "evidence": "interrupted transitions recover old/new or fail closed"
+    "evidence": "the counter alone decides: old state before the advance, roll forward after; none strands"
    },
    {
     "id": "vector_consistency",
@@ -2117,15 +2551,20 @@
     "id": "embedded_core_rounds",
     "passed": true,
     "evidence": "core sensors aggregate with host sensors; deal bytes identical"
+   },
+   {
+    "id": "faulty_dealer",
+    "passed": true,
+    "evidence": "unopenable shares fail closed; dealer named, quarantined, next epoch exact"
    }
   ],
   "scale": [
    {
     "members": 5,
     "pairwise_edges": 10,
-    "median_ns": 11667,
-    "p95_ns": 14583,
-    "worst_ns": 15083,
+    "median_ns": 14250,
+    "p95_ns": 15375,
+    "worst_ns": 16417,
     "aggregate_correct": true,
     "estimated_pairwise_seed_bytes": 320,
     "threshold": 4,
@@ -2142,9 +2581,9 @@
    {
     "members": 16,
     "pairwise_edges": 120,
-    "median_ns": 100459,
-    "p95_ns": 271041,
-    "worst_ns": 913542,
+    "median_ns": 105417,
+    "p95_ns": 109750,
+    "worst_ns": 109959,
     "aggregate_correct": true,
     "estimated_pairwise_seed_bytes": 3840,
     "threshold": 11,
@@ -2161,9 +2600,9 @@
    {
     "members": 32,
     "pairwise_edges": 496,
-    "median_ns": 328500,
-    "p95_ns": 543667,
-    "worst_ns": 1136417,
+    "median_ns": 376292,
+    "p95_ns": 397084,
+    "worst_ns": 397667,
     "aggregate_correct": true,
     "estimated_pairwise_seed_bytes": 15872,
     "threshold": 22,
@@ -2180,9 +2619,9 @@
    {
     "members": 64,
     "pairwise_edges": 2016,
-    "median_ns": 1323166,
-    "p95_ns": 2761125,
-    "worst_ns": 3069291,
+    "median_ns": 1298750,
+    "p95_ns": 1429458,
+    "worst_ns": 1550125,
     "aggregate_correct": true,
     "estimated_pairwise_seed_bytes": 64512,
     "threshold": 43,
@@ -2204,7 +2643,12 @@
     "root_table_bytes": 528,
     "reply_buffer_bytes": 2843,
     "radio_frame_bytes": 272,
-    "total_bytes": 8875
+    "total_bytes": 8875,
+    "key_setup_state_bytes": 1680,
+    "key_setup_bundle_bytes": 13980,
+    "key_setup_delivery_bytes": 3710,
+    "key_setup_advert_bytes": 3229,
+    "key_setup_total_bytes": 22599
    },
    {
     "members": 32,
@@ -2212,7 +2656,12 @@
     "root_table_bytes": 1040,
     "reply_buffer_bytes": 5723,
     "radio_frame_bytes": 272,
-    "total_bytes": 15315
+    "total_bytes": 15315,
+    "key_setup_state_bytes": 3248,
+    "key_setup_bundle_bytes": 26300,
+    "key_setup_delivery_bytes": 4254,
+    "key_setup_advert_bytes": 3229,
+    "key_setup_total_bytes": 37031
    },
    {
     "members": 64,
@@ -2220,261 +2669,12 @@
     "root_table_bytes": 2064,
     "reply_buffer_bytes": 11483,
     "radio_frame_bytes": 272,
-    "total_bytes": 30163
-   }
-  ],
-  "packet_loss": [
-   {
-    "packet_loss_percent": 0,
-    "retransmission_budget": 4,
-    "modeled_delivery_bps": 10000,
-    "liveness_expected": true
-   },
-   {
-    "packet_loss_percent": 5,
-    "retransmission_budget": 4,
-    "modeled_delivery_bps": 10000,
-    "liveness_expected": true
-   },
-   {
-    "packet_loss_percent": 15,
-    "retransmission_budget": 4,
-    "modeled_delivery_bps": 9999,
-    "liveness_expected": true
-   },
-   {
-    "packet_loss_percent": 30,
-    "retransmission_budget": 4,
-    "modeled_delivery_bps": 9976,
-    "liveness_expected": true
-   }
-  ],
-  "wire": {
-   "json_bytes": 111,
-   "canonical_cbor_bytes": 30,
-   "coap_bytes": 39,
-   "protected_object_bytes": 52,
-   "reduction_bps": 7297
-  },
-  "adaptive_policy": {
-   "suite": 1,
-   "rekey_epochs": 4,
-   "batch_size": 8,
-   "fragment_bytes": 48,
-   "redundancy": 3,
-   "retransmission_budget": 4,
-   "threshold": 17,
-   "estimated_energy_units": 360
-  },
-  "fixed_policy_energy_units": 420,
-  "physical": {
-   "cortex_m4_cycles": null,
-   "cortex_m33_cycles": null,
-   "stack_bytes": null,
-   "flash_bytes": null,
-   "energy_microjoules": null,
-   "tvla_max_abs_t": null,
-   "status": "pending physical Cortex-M4/M33, RF, power and EM instrumentation"
-  },
-  "limitations": [
-   "host timings are not Cortex-M cycle or energy measurements",
-   "packet-loss results are deterministic analytical models, not RF measurements",
-   "attested range proofs trust the secure sensor boundary and are not zero knowledge",
-   "Tamarin and UC deliverables require separate proof-tool execution and academic review",
-   "the secure-aggregation privacy proof is a written hybrid argument, not machine checked",
-   "a malicious sensor can still bias the sum; inputs are range-attested, not proven"
-  ]
- },
- {
-  "profile": "GARUDA-PQ-CRASH-SECAGG-1",
-  "generated_at_ms": 1794887156277,
-  "host_reference": true,
-  "crypto_transaction_ms": 29,
-  "crypto_witnesses": 5,
-  "security_cases": [
-   {
-    "id": "attested_range",
-    "passed": true,
-    "evidence": "valid private-range attestation accepted"
-   },
-   {
-    "id": "out_of_range",
-    "passed": true,
-    "evidence": "out-of-range sensor input rejected"
-   },
-   {
-    "id": "corrupt_attestation",
-    "passed": true,
-    "evidence": "corrupted range attestation rejected"
-   },
-   {
-    "id": "telemetry_auth",
-    "passed": true,
-    "evidence": "forged adaptive-policy telemetry rejected"
-   },
-   {
-    "id": "downgrade",
-    "passed": true,
-    "evidence": "non-normative crypto suite rejected"
-   },
-   {
-    "id": "post_compromise",
-    "passed": true,
-    "evidence": "fresh PQ secret changed every node key"
-   },
-   {
-    "id": "revocation",
-    "passed": true,
-    "evidence": "revoked node cannot derive an epoch key"
-   },
-   {
-    "id": "crash_consistency",
-    "passed": true,
-    "evidence": "interrupted transitions recover old/new or fail closed"
-   },
-   {
-    "id": "vector_consistency",
-    "passed": true,
-    "evidence": "fragment manifest binds dimensions and full vector"
-   },
-   {
-    "id": "byzantine_shard",
-    "passed": true,
-    "evidence": "coordinate trimming removed one extreme shard"
-   },
-   {
-    "id": "forged_share",
-    "passed": true,
-    "evidence": "forged recovery share rejected, attributed, and survived"
-   },
-   {
-    "id": "roster_equivocation",
-    "passed": true,
-    "evidence": "no roster split yields two release quorums or both secrets"
-   },
-   {
-    "id": "epoch_scoped_recovery",
-    "passed": true,
-    "evidence": "returned dropout masked by seeds never released"
-   },
-   {
-    "id": "framed_objects",
-    "passed": true,
-    "evidence": "every round object in authenticated fragments; tamper and replay refused"
-   },
-   {
-    "id": "object_origin",
-    "passed": true,
-    "evidence": "deal naming another sensor refused by the gateway"
-   },
-   {
-    "id": "embedded_core_rounds",
-    "passed": true,
-    "evidence": "core sensors aggregate with host sensors; deal bytes identical"
-   }
-  ],
-  "scale": [
-   {
-    "members": 5,
-    "pairwise_edges": 10,
-    "median_ns": 11625,
-    "p95_ns": 38542,
-    "worst_ns": 165458,
-    "aggregate_correct": true,
-    "estimated_pairwise_seed_bytes": 320,
-    "threshold": 4,
-    "collusion_bound": 2,
-    "share_deal_bytes": 863,
-    "share_delivery_bytes": 624,
-    "roster_echo_bytes": 80,
-    "unmask_release_bytes": 220,
-    "epoch_uplink_frames": 21,
-    "epoch_uplink_air_bytes": 1905,
-    "epoch_downlink_frames": 66,
-    "epoch_downlink_air_bytes": 6237
-   },
-   {
-    "members": 16,
-    "pairwise_edges": 120,
-    "median_ns": 95000,
-    "p95_ns": 253916,
-    "worst_ns": 853958,
-    "aggregate_correct": true,
-    "estimated_pairwise_seed_bytes": 3840,
-    "threshold": 11,
-    "collusion_bound": 5,
-    "share_deal_bytes": 2843,
-    "share_delivery_bytes": 2340,
-    "roster_echo_bytes": 300,
-    "unmask_release_bytes": 605,
-    "epoch_uplink_frames": 61,
-    "epoch_uplink_air_bytes": 5810,
-    "epoch_downlink_frames": 96,
-    "epoch_downlink_air_bytes": 9163
-   },
-   {
-    "members": 32,
-    "pairwise_edges": 496,
-    "median_ns": 329167,
-    "p95_ns": 343333,
-    "worst_ns": 371875,
-    "aggregate_correct": true,
-    "estimated_pairwise_seed_bytes": 15872,
-    "threshold": 22,
-    "collusion_bound": 11,
-    "share_deal_bytes": 5723,
-    "share_delivery_bytes": 4836,
-    "roster_echo_bytes": 620,
-    "unmask_release_bytes": 1165,
-    "epoch_uplink_frames": 120,
-    "epoch_uplink_air_bytes": 11517,
-    "epoch_downlink_frames": 140,
-    "epoch_downlink_air_bytes": 13431
-   },
-   {
-    "members": 64,
-    "pairwise_edges": 2016,
-    "median_ns": 1747584,
-    "p95_ns": 3889625,
-    "worst_ns": 3993583,
-    "aggregate_correct": true,
-    "estimated_pairwise_seed_bytes": 64512,
-    "threshold": 43,
-    "collusion_bound": 21,
-    "share_deal_bytes": 11483,
-    "share_delivery_bytes": 9828,
-    "roster_echo_bytes": 1260,
-    "unmask_release_bytes": 2285,
-    "epoch_uplink_frames": 237,
-    "epoch_uplink_air_bytes": 22898,
-    "epoch_downlink_frames": 228,
-    "epoch_downlink_air_bytes": 21967
-   }
-  ],
-  "core_memory": [
-   {
-    "members": 16,
-    "driver_bytes": 5232,
-    "root_table_bytes": 528,
-    "reply_buffer_bytes": 2843,
-    "radio_frame_bytes": 272,
-    "total_bytes": 8875
-   },
-   {
-    "members": 32,
-    "driver_bytes": 8280,
-    "root_table_bytes": 1040,
-    "reply_buffer_bytes": 5723,
-    "radio_frame_bytes": 272,
-    "total_bytes": 15315
-   },
-   {
-    "members": 64,
-    "driver_bytes": 16344,
-    "root_table_bytes": 2064,
-    "reply_buffer_bytes": 11483,
-    "radio_frame_bytes": 272,
-    "total_bytes": 30163
+    "total_bytes": 30163,
+    "key_setup_state_bytes": 6384,
+    "key_setup_bundle_bytes": 50940,
+    "key_setup_delivery_bytes": 5342,
+    "key_setup_advert_bytes": 3229,
+    "key_setup_total_bytes": 65895
    }
   ],
   "packet_loss": [

@@ -1,0 +1,33 @@
+INFO: Running with entropic power schedule (0xFF, 100).
+INFO: Seed: 974741514
+INFO: Loaded 1 modules   (148452 inline 8-bit counters): 148452 [0x100c08aa0, 0x100c2ce84), 
+INFO: Loaded 1 PC tables (148452 PCs): 148452 [0x100c2ce88,0x100e70cc8), 
+INFO:       13 files found in <work>/corpus/fuzz_core_mask_keys
+INFO: seed corpus: files: 13 min: 58b max: 66b total: 786b rss: 54Mb
+#14	INITED cov: 2238 ft: 3329 corp: 13/786b exec/s: 0 rss: 61Mb
+#15	NEW    cov: 2238 ft: 3330 corp: 14/844b lim: 66 exec/s: 0 rss: 62Mb L: 58/66 MS: 1 ChangeByte-
+#16	NEW    cov: 2238 ft: 3332 corp: 15/906b lim: 66 exec/s: 0 rss: 63Mb L: 62/66 MS: 1 ChangeByte-
+#17	NEW    cov: 2240 ft: 3346 corp: 16/971b lim: 66 exec/s: 0 rss: 64Mb L: 65/66 MS: 1 InsertRepeatedBytes-
+#18	NEW    cov: 2263 ft: 3781 corp: 17/1029b lim: 66 exec/s: 0 rss: 64Mb L: 58/66 MS: 1 ChangeBinInt-
+#19	NEW    cov: 2263 ft: 3782 corp: 18/1094b lim: 66 exec/s: 0 rss: 64Mb L: 65/66 MS: 1 InsertRepeatedBytes-
+[... 801 lines omitted ...]
+"a\363O\000" # Uses: 137
+"\000\002\000\000" # Uses: 136
+"\377\377\377\377\377\377\000R" # Uses: 120
+"\0000\315^" # Uses: 97
+"\377|\340\002" # Uses: 101
+"g\262\000\000\000\000\000\000" # Uses: 109
+"\001\340\177\000" # Uses: 95
+"\377p\005\000" # Uses: 95
+"\200E" # Uses: 76
+"\377\200\037\376" # Uses: 55
+"\000\177\340\001" # Uses: 50
+"\377\001\000\000" # Uses: 34
+"B_\001\000" # Uses: 8
+###### End of recommended dictionary. ######
+Done 105431 runs in 3601 second(s)
+stat::number_of_executed_units: 105431
+stat::average_exec_per_sec:     29
+stat::new_units_added:          689
+stat::slowest_unit_time_sec:    0
+stat::peak_rss_mb:              211

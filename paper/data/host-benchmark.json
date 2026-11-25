@@ -1,8 +1,8 @@
 {
   "profile": "GARUDA-PQ-CRASH-SECAGG-1",
-  "generated_at_ms": 1794887155460,
+  "generated_at_ms": 1795584812817,
   "host_reference": true,
-  "crypto_transaction_ms": 31,
+  "crypto_transaction_ms": 27,
   "crypto_witnesses": 5,
   "security_cases": [
     {
@@ -43,7 +43,7 @@
     {
       "id": "crash_consistency",
       "passed": true,
-      "evidence": "interrupted transitions recover old/new or fail closed"
+      "evidence": "the counter alone decides: old state before the advance, roll forward after; none strands"
     },
     {
       "id": "vector_consistency",
@@ -84,15 +84,20 @@
       "id": "embedded_core_rounds",
       "passed": true,
       "evidence": "core sensors aggregate with host sensors; deal bytes identical"
+    },
+    {
+      "id": "faulty_dealer",
+      "passed": true,
+      "evidence": "unopenable shares fail closed; dealer named, quarantined, next epoch exact"
     }
   ],
   "scale": [
     {
       "members": 5,
       "pairwise_edges": 10,
-      "median_ns": 9792,
-      "p95_ns": 14583,
-      "worst_ns": 18083,
+      "median_ns": 10833,
+      "p95_ns": 11542,
+      "worst_ns": 12417,
       "aggregate_correct": true,
       "estimated_pairwise_seed_bytes": 320,
       "threshold": 4,
@@ -109,9 +114,9 @@
     {
       "members": 16,
       "pairwise_edges": 120,
-      "median_ns": 72959,
-      "p95_ns": 90250,
-      "worst_ns": 90792,
+      "median_ns": 81333,
+      "p95_ns": 93500,
+      "worst_ns": 102125,
       "aggregate_correct": true,
       "estimated_pairwise_seed_bytes": 3840,
       "threshold": 11,
@@ -128,9 +133,9 @@
     {
       "members": 32,
       "pairwise_edges": 496,
-      "median_ns": 265666,
-      "p95_ns": 289708,
-      "worst_ns": 291250,
+      "median_ns": 294417,
+      "p95_ns": 330042,
+      "worst_ns": 330500,
       "aggregate_correct": true,
       "estimated_pairwise_seed_bytes": 15872,
       "threshold": 22,
@@ -147,9 +152,9 @@
     {
       "members": 64,
       "pairwise_edges": 2016,
-      "median_ns": 1147500,
-      "p95_ns": 1159291,
-      "worst_ns": 1184834,
+      "median_ns": 1135375,
+      "p95_ns": 1169500,
+      "worst_ns": 1180458,
       "aggregate_correct": true,
       "estimated_pairwise_seed_bytes": 64512,
       "threshold": 43,
@@ -171,7 +176,12 @@
       "root_table_bytes": 528,
       "reply_buffer_bytes": 2843,
       "radio_frame_bytes": 272,
-      "total_bytes": 8875
+      "total_bytes": 8875,
+      "key_setup_state_bytes": 1680,
+      "key_setup_bundle_bytes": 13980,
+      "key_setup_delivery_bytes": 3710,
+      "key_setup_advert_bytes": 3229,
+      "key_setup_total_bytes": 22599
     },
     {
       "members": 32,
@@ -179,7 +189,12 @@
       "root_table_bytes": 1040,
       "reply_buffer_bytes": 5723,
       "radio_frame_bytes": 272,
-      "total_bytes": 15315
+      "total_bytes": 15315,
+      "key_setup_state_bytes": 3248,
+      "key_setup_bundle_bytes": 26300,
+      "key_setup_delivery_bytes": 4254,
+      "key_setup_advert_bytes": 3229,
+      "key_setup_total_bytes": 37031
     },
     {
       "members": 64,
@@ -187,7 +202,12 @@
       "root_table_bytes": 2064,
       "reply_buffer_bytes": 11483,
       "radio_frame_bytes": 272,
-      "total_bytes": 30163
+      "total_bytes": 30163,
+      "key_setup_state_bytes": 6384,
+      "key_setup_bundle_bytes": 50940,
+      "key_setup_delivery_bytes": 5342,
+      "key_setup_advert_bytes": 3229,
+      "key_setup_total_bytes": 65895
     }
   ],
   "packet_loss": [

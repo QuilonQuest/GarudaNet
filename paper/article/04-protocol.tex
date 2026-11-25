@@ -1,0 +1,81 @@
+\section{The \gn{} Protocol}\label{sec:protocol}
+
+\gn{} uses three standardised primitives and no classical fallback: ML-KEM-512 for key establishment, ML-DSA-44 and ML-DSA-65 for identity, and the Ascon family for everything symmetric (Ascon-AEAD128 for frames and sealed shares, Ascon-Hash256 for digests and commitments, Ascon-XOF128 for key derivation and mask expansion). Keys are derived by extract-then-expand over a transcript hash, with a domain label and a context in every derivation. This section describes the protocol in the order a sensor meets it: the join, the pairwise roots, an aggregation epoch, the link that carries it, and what the gateway and the node persist. \supp{sec:design} gives every message format and derivation.
+
+\subsection{Authenticated join}\label{sec:protocol:join}
+A sensor joins in four messages. M1 carries its certificate, a fresh ML-KEM-512 encapsulation key and a nonce. M2 carries the gateway's ciphertext, certificate and parameters, with an ML-DSA-65 signature over the hash of everything exchanged so far. The sensor verifies the gateway's certificate against the PA key and the signature against the transcript \emph{before} it touches its decapsulation key; it then decapsulates, derives a direction-separated pair of link keys bound to the transcript, and destroys the ephemeral key. Only after the key store has attested that erasure may the sensor build M3, its own signature over the transcript with a key-confirmation ciphertext. M4 is the gateway's confirmation. A suite other than the one requested is a downgrade error, and a revoked, expired or wrong-role certificate ends the join. The whole exchange is \num{17351} bytes, \SI{90}{\percent} of it ML-DSA keys and signatures, and it is repeated in full at every rekey, so new link keys never depend on old ones.
+
+\subsection{Pairwise mask roots}\label{sec:protocol:roots}
+The link keys are shared with the gateway and cannot hide a reading from it. Privacy needs one secret per pair of sensors that the gateway does not know, and the gateway is the only path between them. Once per \emph{mask-key generation} each sensor $i$ publishes a fresh ML-KEM-512 key $ek_i$ in an advertisement signed with its ML-DSA identity. For each pair $i<j$, sensor $i$ encapsulates to $ek_j$. It sends all its ciphertexts in one bundle with one signature over their digests, the gateway cuts the bundle into per-recipient deliveries, and sensor $j$ verifies the signature against its own view of the advertisements before it decapsulates. Both ends derive the pairwise root
+\begin{equation}\label{eq:root}
+  r_{ij}=\XOF\big(\XOF(ss\,\|\,\text{extract}\,\|\,T_{ij})\,\|\,\text{expand}\,\|\,\text{mask-seed}\,\|\,i\,\|\,j\big),
+\end{equation}
+where $ss$ is the shared secret and the transcript $T_{ij}$ binds the cluster, the generation, both certificates, the digest of the \emph{whole} set of advertised keys and the ciphertext. Sensor $j$ answers with a key-confirmation tag. A gateway that substitutes a key or a ciphertext, shows two sensors different advertisement sets, or withholds an advertisement is detected: a signature or a confirmation fails, or the two ends derive different roots and never confirm. The roots are never transmitted, never secret-shared and never revealed.
+
+\subsection{An aggregation epoch}\label{sec:protocol:epoch}
+Let $\mathcal{N}$ be the roster and $E$ the epoch. Both ends of a pair derive an epoch-scoped pairwise seed $k_{ij}=\XOF(r_{ij}\,\|\,\text{pair-mask}\,\|\,E)$; $\mask(\cdot)$ expands a seed to a vector in $\Zmod^{d}$. An epoch has four rounds (\cref{fig:epoch}).
+
+\emph{Round 1, deal.} Sensor $i$ draws two fresh 32-byte secrets: a self-mask seed $b_i$ and a recovery seed $a_i$. It splits each into $n$ Shamir shares over $\mathrm{GF}(2^8)$ with threshold $t$, seals the pair of shares for member $j$ under a key derived from $r_{ij}$ and the epoch, and publishes hash commitments to every share and to both secrets. For every peer it also publishes a \emph{hint},
+\begin{equation}\label{eq:hint}
+  h_{i\to j} \;=\; k_{ij}\;\oplus\;\XOF\big(a_i \,\|\, \text{pair-recovery-pad} \,\|\, E \,\|\, i \,\|\, j\big),
+\end{equation}
+which is a one-time-pad encryption of the epoch's pairwise seed under a pad that only $a_i$ opens. The aggregator fixes the participant set $\mathcal{P}$ of members that dealt and routes each sealed pair to its holder, who opens it and checks it against the dealer's commitments.
+
+\emph{Round 2, mask.} Sensor $i\in\mathcal{P}$ submits, once,
+\begin{equation}\label{eq:mask}
+  \mathbf{y}_i \;=\; \mathbf{x}_i \;+\; \sum_{\substack{j\in\mathcal{P}\\ j<i}}\mask(k_{ij}) \;-\; \sum_{\substack{j\in\mathcal{P}\\ j>i}}\mask(k_{ij}) \;+\; \mask(b_i) \pmod{2^{32}}.
+\end{equation}
+The aggregator fixes the survivors $\mathcal{S}\subseteq\mathcal{P}$ whose inputs arrived, requires $|\mathcal{S}|\ge t$, and signs the roster $R=(\mathcal{P},\mathcal{S})$. The dropouts are $\mathcal{D}=\mathcal{P}\setminus\mathcal{S}$.
+
+\emph{Round 3, echo.} A survivor sends every other survivor a 16-byte tag over the digest of $R$ under a key derived from their pairwise root. The gateway relays these tags and can neither verify nor forge them.
+
+\emph{Round 4, release.} A sensor that holds valid echoes of $R$ from $t-1$ other survivors releases, once, its share of $b_v$ for every survivor $v$ and its share of $a_u$ for every dropout $u$, and erases its epoch secrets. The aggregator verifies every share against the dealer's commitment, reconstructs each $b_v$ and each $a_u$, opens the hints of each dropout to recover $k_{uv}$, and computes
+\begin{equation}\label{eq:unmask}
+  \sum_{i\in\mathcal{S}}\mathbf{x}_i \;=\; \sum_{i\in\mathcal{S}}\mathbf{y}_i \;-\; \sum_{i\in\mathcal{S}}\mask(b_i)
+  \;-\; \sum_{\substack{i\in\mathcal{S},\, j\in\mathcal{D}\\ j<i}}\mask(k_{ij}) \;+\; \sum_{\substack{i\in\mathcal{S},\, j\in\mathcal{D}\\ j>i}}\mask(k_{ij}) \pmod{2^{32}}.
+\end{equation}
+
+\begin{figure}[htbp]
+\centering
+\resizebox{\textwidth}{!}{\input{figures/fig-epoch}}
+\caption{Top: the aggregator state machine; every transition out of the happy path leads to \emph{Failed}, from which the next epoch may be advertised. Bottom: the data flow of one epoch, from the share deal through the masked input, the pairwise roster echo and the verified release to the unmasked aggregate.}
+\label{fig:epoch}
+\end{figure}
+
+\paragraph{Why recovery reveals one epoch only.} What the survivors reconstruct for a dropout is $a_u$, a secret that existed for one epoch, and what $a_u$ opens is $k_{uv}$ for that epoch. The roots stay with the two sensors that share them. A sensor that drops out in epoch $E$ and returns in $E+1$ is masked by seeds derived from roots the gateway has never held. This is the property that sharing long-lived pairwise secrets would lose, and the hint is what replaces the recomputation that Diffie--Hellman permits.
+
+\paragraph{The rules that privacy rests on.} Five rules at the sensor carry the privacy argument. (i) Epochs strictly increase and a sensor deals and masks once per epoch, so no mask is used twice. (ii) A sensor echoes one roster per epoch. (iii) It releases only with a threshold of echoes. (iv) Only survivors echo and release. (v) The roster must name exactly the participant set the sensor masked against. Rule (iii) is the least obvious. A sensor that releases once can never be made to reveal both of its own secrets, but different sensors can be shown different rosters, and their releases combined; the echo quorum is what forces all honest releases of an epoch to refer to one roster (\cref{sec:security:secagg}).
+
+\paragraph{Failing closed.} A release that contains a share which does not match its commitment is rejected as a whole and recorded against the holder that supplied it. Reconstruction checks every surplus share against the interpolated polynomial and the result against the dealer's commitment to the secret, so a forged share or an inconsistent dealing is an error, never a different seed. The unmasking arithmetic itself refuses a missing or surplus survivor--dropout edge. Below $t$ deals, inputs or releases the epoch ends without an aggregate. A dealer whose sealed pairs cannot be opened cannot be salvaged within the epoch, but its holders report it, in a bitmap after their masked input. The aggregator names a dealer reported by more holders than may be faulty, sets aside a holder that reports more dealers than that, and leaves complaints below that bound unresolved, since a few reports cannot tell a faulty dealer from faulty holders or the relay. A named dealer can be quarantined and is then left out of later epochs. A complaint reveals nothing the gateway does not hold.
+
+\subsection{The rounds on the link}\label{sec:protocol:link}
+The objects of an epoch are large and a radio frame is small. Every object, in both directions, travels on the sensor's link with the gateway as a sequence of frames (\cref{tab:objects}). A frame is a 12-byte header followed by an Ascon-AEAD128 ciphertext of a 5-byte fragment header (object kind, offset, object length) and up to 64 bytes of the object, sealed under the directional link key with the header as associated data and the nonce formed from cluster, source, direction, epoch and sequence number. A full frame is \evMaxFrameBytes{} bytes. Each fragment is authenticated on its own and bound to its sender, epoch, sequence number, object kind, offset and length, so the receiver stores nothing it has not authenticated and needs no digest of the whole object. The receiver checks the replay window before it opens a frame and commits the sequence number only after the tag verifies, so an unauthenticated header can never poison replay state. A lost fragment is sealed again under a fresh sequence number, never repeated as a frame.
+
+\begin{table}[htbp]
+\centering
+\caption{The objects of one epoch on a sensor's link at the normative profile ($n=32$, $t=22$, $d=4$, every sensor present), with the frames they need. The sensor answers each downlink object with the uplink object of the same row.}
+\label{tab:objects}
+\footnotesize
+\begin{tabular}{@{}llrrlrr@{}}
+\toprule
+Round & Down & Bytes & Frames & Up & Bytes & Frames \\
+\midrule
+1 & Epoch advertisement & \evAdvertBytes & 1 & Share deal & \evDealBytes & \evDealFrames \\
+2 & Participants and share deliveries & \evDeliveryBytes & \evDeliveryFrames & Masked input & \evMaskedInputBytes & 1 \\
+3 & Signed survivor roster & \evSignedRosterBytes & \evRosterFrames & Roster echoes & \evEchoBytes & \evEchoFrames \\
+4 & Relayed echoes & \evEchoBytes & \evEchoFrames & Share release & \evReleaseBytes & \evReleaseFrames \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Framing adds one check the objects alone do not carry: the gateway accepts a deal, an echo set or a release only if the object names the sensor whose link key authenticated the frames. It also ties the protocol to one counter. The link's nonces are unique only while no sender uses an epoch twice, and the masks are one-time only while no sensor deals an epoch twice, and both must survive a restart that loses every sequence counter and replay window. A sensor therefore commits a new epoch to monotonic storage \emph{before} it draws a secret or seals a frame for it, refuses an advertisement at or below the stored epoch, and after a reset stays silent until the next epoch. The gateway does the same before it advertises.
+
+\subsection{Attested aggregates and crash-consistent state}\label{sec:protocol:persist}
+The aggregator inserts the checksum of every accepted masked input into a domain-separated Merkle tree, chains the root of each epoch to the previous one, and signs epoch, aggregate, chain value, root and survivor bitmap with the gateway identity. A stateful policy at the consumer rejects a stale epoch, an undersized or foreign roster and a broken chain, and membership witnesses bind the released aggregate to exactly the contributions that produced it.
+
+Every durable record of a node is authenticated under a hardware-held key. The journal is a hash chain, so deleting, reordering or rewriting a record fails recovery, and a torn tail is recognised and discarded. Durable state alternates between two authenticated slots; a boot selects the newest slot that is consistent with hardware monotonic floors for the epoch, the firmware version and the configuration version, erases volatile epoch keys, and emits a keyed recovery proof. A rekey is a sequence of durable steps (slot written, counter advanced, old keys erased, committed); the hardware counter decides what a boot may use: before it advances the old state resumes, and from the advance on recovery rolls forward to the new one and completes the erasure it still owes, so no crash point strands a node. Firmware updates are admitted only under a signed manifest that binds image digest, versions and boot measurement.
+
+\subsection{An allocation-free sensor}\label{sec:protocol:core}
+A sensor has no heap, and its long-lived secrets belong behind a hardware boundary. The sensor side of the whole protocol is implemented a second time as a \code{no\_std} core that never allocates and contains no unsafe code. The join reassembles the 9,374-byte M2 in a fixed buffer and parses it in place. Key establishment processes advertisements one at a time, in any order: for a higher-numbered peer the sensor verifies the signature, encapsulates at once, writes the ciphertext into that peer's slot of the bundle and keeps a 32-byte digest of the key, so the 800-byte keys of the peers are never stored. A root the sensor derives stays \emph{staged} behind the key store, usable for the key-confirmation tag and nothing else, until every pair is confirmed and the generation key is destroyed; before that no aggregation round can start, so a relay cannot shrink the roster by withholding an advertisement or a ciphertext. The round state machine holds one 64-byte share pair per member and builds the deal in place, sealing each pair where it lies in the output buffer, so no second copy of a share exists; on any failure the output is zeroed and the epoch is spent.
+
+Four interfaces keep trust-critical material out of that code. Link keys stay behind opaque handles of a protected key store. The ML-KEM keys and shared secrets stay behind a KEM store that returns ciphertexts and stages roots. The pairwise roots are reachable through one operation, a keyed derivation, so a root is never returned and everything derived from it is scoped to one epoch. And a survivor roster reaches the state machine only as a value that cannot be constructed without verifying the gateway's signature. A driver joins the state machine to the link: the firmware feeds it every downlink frame, and when a frame completes an object the driver runs the matching round and writes the answer into a caller buffer.

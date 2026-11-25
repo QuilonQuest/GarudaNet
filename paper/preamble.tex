@@ -1,0 +1,76 @@
+% Shared preamble of the article (main.tex) and of the supplementary material (supplement.tex).
+% ---------- Page geometry and fonts (Springer Nature style single column) ----------
+\usepackage[a4paper,textwidth=6.1in,textheight=9.0in,top=1.1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{mathtools}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{multirow}
+\usepackage{threeparttable}
+\usepackage{siunitx}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage[section]{placeins}
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\bottomfraction}{0.7}
+\renewcommand{\textfraction}{0.07}
+\renewcommand{\floatpagefraction}{0.75}
+\setcounter{topnumber}{3}
+\setcounter{totalnumber}{5}
+\usepackage[font=small,labelfont=bf,labelsep=space,justification=justified]{caption}
+\usepackage{subcaption}
+\usepackage{enumitem}
+\usepackage{authblk}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,shapes.misc,calc,fit,backgrounds,decorations.pathreplacing}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage[style=numeric-comp,sorting=none,maxbibnames=9,minbibnames=6,giveninits=true,doi=true,url=false,isbn=false,backend=bibtex,defernumbers=false]{biblatex}
+\addbibresource{references.bib}
+\usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=blue!60!black,urlcolor=blue!60!black]{hyperref}
+\usepackage[capitalise,noabbrev]{cleveref}
+\crefname{figure}{Fig.}{Figs.}
+\Crefname{figure}{Fig.}{Figs.}
+
+\sisetup{detect-all,group-separator={\,},group-minimum-digits=4,range-phrase={--}}
+\renewcommand{\figurename}{Fig.}
+\setlist{nosep,leftmargin=*}
+\setlength{\parskip}{0pt}
+\renewcommand{\arraystretch}{1.12}
+
+% ---------- Theorem-like environments ----------
+\newtheorem{definition}{Definition}
+\newtheorem{proposition}{Proposition}
+
+% ---------- Macros ----------
+\newcommand{\gn}{GarudaNet}
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\hostverified}{\textsf{host-verified}}
+\newcommand{\hostmeasured}{\textsf{host-measured}}
+\newcommand{\hostmodelled}{\textsf{host-modelled}}
+\newcommand{\symbolicproof}{\textsf{symbolic-proof}}
+\newcommand{\modelchecked}{\textsf{model-checked}}
+\newcommand{\pendinghw}{\textsf{pending-hardware}}
+\newcommand{\writtenproof}{\textsf{written-proof}}
+\newcommand{\lem}[1]{\emph{#1}}
+
+% ---------- Evidence macros generated from data/ by scripts/make_evidence.py ----------
+\input{data/gen/evidence}
+% Claim-ledger totals; scripts/make_evidence.py asserts them against the rows of the ledger table.
+\newcommand{\GatesTotal}{thirty-nine}
+\newcommand{\GatesPass}{thirty-four}
+\newcommand{\GatesFail}{five}
+\newcommand{\Zmod}{\mathbb{Z}_{2^{32}}}
+\newcommand{\mask}{\mathsf{M}}
+\newcommand{\Hash}{\mathsf{H}}
+\newcommand{\XOF}{\mathsf{XOF}}
+\newcommand{\AEAD}{\mathsf{AEAD}}
+\DeclareMathOperator{\Enc}{Enc}
+\DeclareMathOperator{\Dec}{Dec}
+

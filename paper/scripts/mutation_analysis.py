@@ -15,12 +15,11 @@ import difflib, json, os, re, subprocess, sys, time
 REPO, SCRATCH, OUT = sys.argv[1], sys.argv[2], sys.argv[3]
 TLA = os.path.join(REPO, "security/tla/GarudaNetLifecycle.tla")
 JAR = os.path.join(REPO, ".tools/tla/tla2tools-1.7.2.jar")
-INVARIANTS = ["TypeOK", "NoReplayAcceptance", "AuthenticatedBeforeReplayCommit", "AtMostOneActiveGeneration",
-              "CounterNeverDecreases", "NoBootBelowFirmwareFloor", "NoBootBelowConfigurationFloor",
-              "FirmwareFloorNeverDecreases", "ConfigurationFloorNeverDecreases", "RecoveredStateMatchesJournalHead",
-              "CommittedGenerationHasErasedPredecessor", "NoAggregateBelowThreshold",
-              "RevokedNodeNeverEntersNewRoster", "ReplayWindowConsistent", "AuthorizedCompleteUpdateOnly",
-              "DisruptionSafeUpdate"]
+# The conjuncts of Safety, read from the specification, so that a new invariant cannot be left out here.
+_safety = re.search(r"^Safety ==\n((?:  /\\ \w+\n)+)", open(TLA).read(), re.M)
+assert _safety, "Safety must be a conjunction of named invariants"
+INVARIANTS = re.findall(r"/\\ (\w+)", _safety.group(1))
+assert len(INVARIANTS) == 17 and "NoBootBelowEpochCounter" in INVARIANTS, INVARIANTS
 
 LIVENESS = ["EpochEventuallySettles", "ValidRekeyEventuallyCommits", "RecoveryEventuallyCompletes",
             "AuthorizedUpdateEventuallyInstalls"]
@@ -125,30 +124,11 @@ for mid, profile, desc, edits in TLA_MUTANTS:
     diffs.append(f"### {mid}: {desc} ({profile})\n" + diff(src, mutant, "GarudaNetLifecycle.tla"))
     print(mid, desc, r, flush=True)
 
-# ---------------- proposed strengthening: make the booted epoch observable ----------------
-STRENGTHEN = [
- ("  \\*          activeSlot: Str, journalHead: Int, hwCounter: Int,\n  \\*          counterHistory: Set(Int) };",
-  "  \\*          activeSlot: Str, journalHead: Int, hwCounter: Int,\n  \\*          counterHistory: Set(Int), bootEpoch: Int, bootFloor: Int };"),
- ("  /\\ persistence.counterHistory \\subseteq Epochs\n",
-  "  /\\ persistence.counterHistory \\subseteq Epochs\n  /\\ persistence.bootEpoch \\in Epochs\n  /\\ persistence.bootFloor \\in Epochs\n"),
- ("                     hwCounter |-> 0, counterHistory |-> {0}]",
-  "                     hwCounter |-> 0, counterHistory |-> {0},\n                     bootEpoch |-> 0, bootFloor |-> 0]"),
- ("     /\\ update' = [update EXCEPT !.bootFirmware = active.firmware,\n                                    !.bootConfig = active.config]\n     /\\ UNCHANGED <<replay, persistence, network>>",
-  "     /\\ update' = [update EXCEPT !.bootFirmware = active.firmware,\n                                    !.bootConfig = active.config]\n     /\\ persistence' = [persistence EXCEPT !.bootEpoch = active.epoch,\n                                             !.bootFloor = persistence.hwCounter]\n     /\\ UNCHANGED <<replay, network>>"),
- ("                         protocol.erasedGenerations]\n     /\\ UNCHANGED <<replay, persistence, update, network>>\n\nJoinActions",
-  "                         protocol.erasedGenerations]\n     /\\ persistence' = [persistence EXCEPT !.bootEpoch = target.epoch,\n                                             !.bootFloor = persistence.hwCounter]\n     /\\ UNCHANGED <<replay, update, network>>\n\nJoinActions"),
- ("DisruptionSafeUpdate == update.oldImageBootable \\/ update.phase = \"Installed\"\n",
-  "DisruptionSafeUpdate == update.oldImageBootable \\/ update.phase = \"Installed\"\n\nNoBootBelowEpochCounter == persistence.bootEpoch >= persistence.bootFloor\n"),
-]
-strong = mutate(src, STRENGTHEN, "S")
-r = run_tlc("S-baseline", strong, "GarudaNetLifecycle_3", extra_invariants=["NoBootBelowEpochCounter"])
-results["tla"].append({"id": "S0", "profile": "GarudaNetLifecycle_3", "description": "strengthened model (boot epoch observable), unmodified guards", **r})
-print("S0", r, flush=True)
-l13 = [m for m in TLA_MUTANTS if m[0] == "L13"][0]
-r = run_tlc("S-L13", mutate(strong, l13[3], "S-L13"), "GarudaNetLifecycle_3", extra_invariants=["NoBootBelowEpochCounter"])
-results["tla"].append({"id": "S13", "profile": "GarudaNetLifecycle_3", "description": "strengthened model with mutant L13", **r})
-print("S13", r, flush=True)
-diffs.append("### S: proposed strengthening (boot epoch observable and NoBootBelowEpochCounter)\n" + diff(src, strong, "GarudaNetLifecycle.tla"))
+# The specification once had a gap that this analysis found: mutant L13, a boot from the old slot below
+# the hardware epoch counter, changed no variable that any invariant read. The committed specification
+# now records the booted epoch and the counter it was checked against and has the invariant
+# NoBootBelowEpochCounter in Safety, so L13 is an ordinary mutant above.
+assert "NoBootBelowEpochCounter" in src and "bootEpoch" in src, "the strengthened specification is expected"
 
 # ---------------- Tamarin ----------------
 TAM = {"main": "security/model/garudanet.spthy", "adv": "security/model/garudanet_adversarial.spthy",

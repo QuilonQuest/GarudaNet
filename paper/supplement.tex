@@ -1,0 +1,30 @@
+% GarudaNet research article -- supplementary material (extended design, methodology, results and proofs).
+\documentclass[11pt,a4paper]{article}
+\input{preamble}
+\title{\textbf{Supplementary Material}\\[0.4em]\large GarudaNet: Post-Quantum Authenticated Secure Aggregation for Wireless Sensor Networks with Crash-Consistent Recovery and Evidence-Bounded Verification}
+\author{Gokul Alex and Vishnu Vasudev}
+\date{}
+\renewcommand{\thesection}{S\arabic{section}}
+\renewcommand{\thetable}{S\arabic{table}}
+\renewcommand{\thefigure}{S\arabic{figure}}
+\renewcommand{\theequation}{S\arabic{equation}}
+\begin{document}
+\maketitle
+
+\noindent This document accompanies the article. It gives the system model and the protocol in full, the implementation and measurement methodology, the formal models, every result with its table, the complete claim ledger, the limitations in detail, and, in the appendices, the lemma tables, the mutation results, the negative cases, the privacy definition with its proof, and three design extensions. Sections, tables, figures and equations are numbered with the prefix S. Every number is generated from the archived evidence by the same script as the numbers of the article.
+
+\tableofcontents
+\clearpage
+
+\input{sections/03-system-and-threat-model}
+\input{sections/04-protocol-design}
+\input{sections/05-implementation}
+\input{sections/06-formal-models}
+\input{sections/07-results}
+\input{sections/08-limitations}
+
+\printbibliography
+
+\input{sections/A-appendix}
+
+\end{document}

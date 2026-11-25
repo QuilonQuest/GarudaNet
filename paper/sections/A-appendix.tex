@@ -64,7 +64,7 @@ Model rule & Rust operation & Checks before the next state \\
 \end{table}
 
 \section{Seeded model faults}\label{app:mutants}
-\Cref{tab:mutation} lists the twenty-one mutants of \cref{sec:formal:mutation} and the property that detects each.
+\Cref{tab:mutation} lists the \evMutantsTotal{} mutants of \cref{sec:formal:mutation} and the property that detects each, for the committed models. L13 survived the first run of the analysis and is detected by the invariant that was added in response (\cref{sec:results:mutation}).
 
 \begin{table}[!htbp]
 \centering
@@ -85,7 +85,7 @@ ID & Seeded fault & Model & Detected by \\
 
 \begin{table}[!htbp]
 \centering
-\caption{Negative security cases executed by the benchmark (\hostverified{}). All sixteen pass in all ten archived runs.}
+\caption{Negative security cases executed by the benchmark (\hostverified{}). All \evBenchCases{} pass in all ten archived runs.}
 \label{tab:cases}
 \footnotesize
 \begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
@@ -99,7 +99,7 @@ telemetry\_auth & Policy selection from unauthenticated telemetry & Rejected \\
 downgrade & Ratchet proposal with suite 0x0000 & Downgrade error \\
 post\_compromise & Commit with fresh 32-byte secret & Every node key changes \\
 revocation & Key derivation for revoked node & Authentication error \\
-crash\_consistency & Five crash phases of a rekey transition & Old/new recovered; counter-advanced phase fails closed \\
+crash\_consistency & Five journal phases of a rekey transition against both values of the hardware counter; a torn candidate; a committed state that has taken traffic; ten invalid combinations & The counter alone decides: stable state while it names the old epoch, beside a torn candidate too; rolled forward once it names the new one, whatever the journal says, with the owed step named (erase and commit, commit, nothing); no combination strands the node; old keys recorded as erased under the old counter, a counter that names neither epoch and a candidate that is not the next generation are refused \\
 vector\_consistency & Manifest over four-word reading in 8-byte fragments & Full vector recovered; flipped fragment rejected \\
 byzantine\_shard & Trimmed mean over five shards with one extreme & $[10,11]$ recovered \\
 forged\_share & Five sensors, one dropout; one survivor flips a bit in its share of the dropout's recovery seed & Release rejected and attributed to its holder; exact aggregate from the honest holders \\
@@ -108,6 +108,7 @@ epoch\_scoped\_recovery & Sensor 4 of four drops in one epoch and returns in the
 framed\_objects & Two epochs of five sensors with every object in link frames; one fragment corrupted, one repeated, one sensor dropped & Corrupted fragment fails authentication; repeated fragment refused as a replay; both aggregates exact \\
 object\_origin & Sensor 2 presents its share deal with sensor 1 named as the dealer & Refused by the gateway; the genuine deals accepted \\
 embedded\_core\_rounds & Two of five sensors run the allocation-free core; three epochs with two dropouts and their return; one deal compared with the host sensor's under the same entropy & All three aggregates exact; no share fault; deal bytes identical \\
+faulty\_dealer & Five sensors, one of which runs the embedded core; sensor 5 deals share pairs that no holder can open & Every other participant reports sensor 5; the aggregator names it; the epoch fails closed below the threshold; with sensor 5 quarantined the next epoch is exact \\
 \bottomrule
 \end{tabularx}
 \end{table}

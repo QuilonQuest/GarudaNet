@@ -38,19 +38,64 @@ passed = [int(x) for x in re.findall(r"test result: ok\. (\d+) passed; 0 failed"
 assert "TEST_EXIT=0" in tests and "FAILED" not in tests
 total_tests = sum(passed)
 nonzero = [x for x in passed if x]
-# cargo prints the backend library first, then its two integration suites (the core join, the core
-# aggregation rounds), then the core
-assert nonzero == [114, 11, 13, 38] and total_tests == 176, passed
-backend_tests, join_tests, rounds_tests, core_tests = nonzero
-interop_tests = join_tests + rounds_tests
+# cargo prints the backend library first, then its five integration suites in alphabetical order (the ACVP
+# known answers, the Ascon reference vectors, the core join, core key establishment, the core aggregation
+# rounds), then the core
+assert nonzero == [120, 12, 3, 11, 6, 13, 55] and total_tests == 220, passed
+backend_tests, acvp_tests, ascon_tests, join_tests, keys_tests, rounds_tests, core_tests = nonzero
+interop_tests = join_tests + keys_tests + rounds_tests
 for name in ("core_objects_are_byte_identical_to_the_host_objects", "normative_profile_runs_in_the_fixed_buffers",
              "an_equivocating_gateway_gets_no_release_for_a_second_roster", "a_restarted_gateway_cannot_work_in_an_epoch_it_already_used",
-             "host_and_core_links_agree_under_loss_reordering_replay_and_tampering", "the_epoch_is_committed_to_storage_before_the_deal"):
+             "host_and_core_links_agree_under_loss_reordering_replay_and_tampering", "the_epoch_is_committed_to_storage_before_the_deal",
+             # revision 6: key establishment in the core, staged roots, dealer attribution
+             "core_and_host_sensors_establish_roots_and_aggregate_on_them", "a_cluster_of_core_sensors_establishes_and_aggregates",
+             "host_sensors_reject_a_tampered_core_bundle_and_the_core_a_tampered_confirmation",
+             "establishment_fits_fixed_memory_at_the_normative_profile",
+             "mask_keys::tests::roots_are_invisible_to_aggregation_until_every_pair_is_confirmed",
+             "mask_keys::tests::a_reset_mid_establishment_leaves_no_usable_root",
+             "mask_keys::tests::a_fault_while_completing_the_bundle_is_fatal_and_abort_recovers",
+             "mask_keys::tests::a_state_machine_acts_only_on_its_own_attempt",
+             "mask_keys::tests::finish_exposes_all_roots_or_none",
+             "a_dealer_that_seals_garbage_is_named_and_can_be_quarantined", "a_holder_that_reports_too_many_dealers_is_set_aside",
+             "a_masked_input_with_an_invalid_complaint_is_not_recorded", "complaints_below_the_collusion_bound_do_not_name_a_dealer",
+             "a_forged_share_delivery_is_skipped_and_the_epoch_still_completes"):
     assert f"{name} ... ok" in tests, name
-no_pqc = int(re.search(r"NO_PQC_PASSED=(\d+)", tests).group(1)); assert no_pqc == 82
+no_pqc = int(re.search(r"NO_PQC_PASSED=(\d+)", tests).group(1)); assert no_pqc == 91
 m("TestsTotal", total_tests); m("TestsBackend", backend_tests); m("TestsInterop", interop_tests); m("TestsCore", core_tests)
-m("TestsInteropJoin", join_tests); m("TestsInteropRounds", rounds_tests)
+m("TestsInteropJoin", join_tests); m("TestsInteropRounds", rounds_tests); m("TestsInteropKeys", keys_tests)
+m("TestsKat", acvp_tests + ascon_tests)
 m("TestsNoPqc", no_pqc)
+
+# ------------------------------------------------------------------ known-answer vectors
+# The ACVP suite prints one tally line per algorithm and mode and asserts every count itself; a skipped case is
+# never counted as passed. The Ascon reference suite asserts its three vector counts in its source.
+kat = open(os.path.join(DATA, "kat-summary.txt")).read()
+tally = re.findall(r"^(?:test \w+ \.\.\. )?acvp-kat \| ([\w-]+) \| [\w-]+ \| [^|]+ \| cases (\d+) \| run (\d+) \| passed (\d+) \| failed (\d+) \| skipped (\d+) \|", kat, re.M)
+katsum = {}
+for alg, cases, run, ok, failed, skipped in tally:
+    fam = "ML-DSA" if alg.startswith("ML-DSA") else ("Ascon" if alg.startswith("Ascon") else alg)
+    x = katsum.setdefault(fam, {"cases": 0, "run": 0, "passed": 0, "skipped": 0})
+    assert int(failed) == 0 and int(run) == int(ok) and int(cases) == int(run) + int(skipped)
+    x["cases"] += int(cases); x["run"] += int(run); x["passed"] += int(ok); x["skipped"] += int(skipped)
+kat_cases, kat_run = sum(x["cases"] for x in katsum.values()), sum(x["run"] for x in katsum.values())
+assert (kat_cases, kat_run, katsum["ML-KEM-512"]["run"], katsum["ML-DSA"]["run"], katsum["Ascon"]["run"]) == (915, 481, 145, 320, 16), katsum
+assert katsum["ML-KEM-512"]["skipped"] == 0 and katsum["ML-DSA"]["skipped"] == 90 and katsum["Ascon"]["skipped"] == 344
+ASCON_REFERENCE = {"ascon_aead128_reference_vectors": 1089, "ascon_hash256_reference_vectors": 1025, "ascon_xof128_reference_vectors": 1025}
+assert all(f"test {name} ... ok" in kat for name in ASCON_REFERENCE) and "FAILED" not in kat
+assert kat.count("test result: ok. 12 passed; 0 failed") == 1 and kat.count("test result: ok. 3 passed; 0 failed") == 1
+m("KatCases", num(kat_cases)); m("KatRun", num(kat_run)); m("KatPassed", num(kat_run)); m("KatSkipped", num(kat_cases - kat_run))
+m("KatMlKem", katsum["ML-KEM-512"]["run"]); m("KatMlDsa", katsum["ML-DSA"]["run"]); m("KatMlDsaSkipped", katsum["ML-DSA"]["skipped"])
+m("KatAsconAcvp", katsum["Ascon"]["run"]); m("KatAsconAcvpCases", katsum["Ascon"]["cases"])
+m("KatAsconReference", num(sum(ASCON_REFERENCE.values())))
+summary["known_answer"] = {"acvp": katsum, "ascon_reference": ASCON_REFERENCE}
+
+# ------------------------------------------------------------------ source size
+loc = dict(line.split() for line in open(os.path.join(DATA, "loc.txt")) if not line.startswith("#"))
+for key, tag in (("backend_src", "Backend"), ("backend_tests_examples", "Tests"), ("core", "Core"), ("security_model", "Model"),
+                 ("security_tla", "Tla"), ("fuzz_targets", "Fuzz"), ("security_docs", "SecurityDocs"), ("frontend_src", "Frontend"),
+                 ("scripts", "Scripts")):
+    m("Lines" + tag, num(int(loc[key])))
+summary["lines"] = {k: int(v) for k, v in loc.items()}
 
 # ------------------------------------------------------------------ probe
 runs = [json.load(open(p)) for p in sorted(glob.glob(os.path.join(DATA, "probe", "run-*.json")))]
@@ -262,9 +307,9 @@ m("EpochAggregatorMaxMs", num(max(x["verify"]["median"] + x["finalize"]["median"
 
 # ------------------------------------------------------------------ benchmark binary, ten process runs
 bench = json.load(open(os.path.join(DATA, "bench", "bench-runs.json"))); assert len(bench) == 10
-assert all(all(c["passed"] for c in r["security_cases"]) and len(r["security_cases"]) == 16 for r in bench)
-assert [c["id"] for c in bench[0]["security_cases"]][-6:] == ["forged_share", "roster_equivocation", "epoch_scoped_recovery",
-                                                              "framed_objects", "object_origin", "embedded_core_rounds"]
+assert all(all(c["passed"] for c in r["security_cases"]) and len(r["security_cases"]) == 17 for r in bench)
+assert [c["id"] for c in bench[0]["security_cases"]][-7:] == ["forged_share", "roster_equivocation", "epoch_scoped_recovery",
+                                                              "framed_objects", "object_origin", "embedded_core_rounds", "faulty_dealer"]
 # the framed-link figures the implementation reports must equal the size model above, in every process
 for r in bench:
     for row in r["scale"]:
@@ -280,6 +325,19 @@ m("CoreMemRows", "\n".join(f"{n} & {num(x['driver_bytes'])} & {num(x['root_table
 m("CoreRoundsDriverBytes", num(cm[32]["driver_bytes"])); m("CoreRoundsRootBytes", num(cm[32]["root_table_bytes"]))
 m("CoreRoundsStaticBytes", num(cm[32]["total_bytes"])); m("CoreRoundsStaticSixtyFourBytes", num(cm[64]["total_bytes"]))
 m("BenchCases", len(bench[0]["security_cases"]))
+# key establishment in the core: the state machine, the bundle of the sensor that encapsulates to every peer,
+# the largest delivery at that roster size and one advertisement
+for n, x in cm.items():
+    assert x["key_setup_bundle_bytes"] == 2430 + 770 * (n - 1) and x["key_setup_delivery_bytes"] == 3200 + 34 * (n - 1)
+    assert x["key_setup_advert_bytes"] == ADVERT
+    assert x["key_setup_total_bytes"] == x["key_setup_state_bytes"] + x["key_setup_bundle_bytes"] + x["key_setup_delivery_bytes"] + x["key_setup_advert_bytes"]
+assert (cm[32]["key_setup_bundle_bytes"], cm[32]["key_setup_total_bytes"]) == (26300, 37031) and cm[32]["key_setup_state_bytes"] < 3300
+m("KeySetupMemRows", "\n".join(f"{n} & {num(x['key_setup_state_bytes'])} & {num(x['key_setup_bundle_bytes'])} & {num(x['key_setup_delivery_bytes'])} & {num(x['key_setup_advert_bytes'])} & {num(x['key_setup_total_bytes'])} \\\\"
+                               for n, x in sorted(cm.items())))
+m("CoreMemMainRows", "\n".join(f"{n} & {num(x['total_bytes'])} & {num(x['key_setup_state_bytes'])} & {num(x['key_setup_total_bytes'])} & {num(core_static)} \\\\"
+                               for n, x in sorted(cm.items())))
+m("KeySetupStateBytes", num(cm[32]["key_setup_state_bytes"])); m("KeySetupBundleBytes", num(cm[32]["key_setup_bundle_bytes"]))
+m("KeySetupTotalBytes", num(cm[32]["key_setup_total_bytes"])); m("KeySetupTotalKilobytes", num(cm[32]["key_setup_total_bytes"] / 1000, 0))
 summary["core_rounds_memory"] = cm
 assert all(r["scale"][2]["share_deal_bytes"] == 5723 and r["scale"][2]["collusion_bound"] == 11 for r in bench)
 assert all(all(s["aggregate_correct"] for s in r["scale"]) for r in bench)
@@ -356,9 +414,9 @@ m("TamarinMaxSteps", max(l["steps"] for t in tam.values() for l in t["lemmas"]))
 summary["tamarin"] = tam
 
 # ------------------------------------------------------------------ TLC and Apalache
-PROFILES = [("lifecycle-3", "LThree", "Lifecycle, 3 nodes, $t=2$", "rekey, A/B recovery, counters, update, crashes", "15 invariants, 4 liveness", (47134, 14474, 32)),
-            ("replay-3", "RThree", "Replay, 3 nodes", "loss, duplication, reordering, replay", "15 invariants", (4308085, 704392, 19)),
-            ("lifecycle-5", "LFive", "Lifecycle, 5 nodes, $t=3$", "larger roster and threshold interleavings", "15 invariants", (811336, 187491, 38))]
+PROFILES = [("lifecycle-3", "LThree", "Lifecycle, 3 nodes, $t=2$", "rekey, A/B recovery, counters, update, crashes", "16 invariants, 4 liveness", (50912, 16184, 33)),
+            ("replay-3", "RThree", "Replay, 3 nodes", "loss, duplication, reordering, replay", "16 invariants", (4308085, 704392, 19)),
+            ("lifecycle-5", "LFive", "Lifecycle, 5 nodes, $t=3$", "larger roster and threshold interleavings", "16 invariants", (867257, 207996, 39))]
 tlc, rows = {}, []
 for fname, tag, label, focus, props, expect in PROFILES:
     log = open(os.path.join(DATA, "tla", fname + ".log")).read()
@@ -378,44 +436,42 @@ for p in sorted(glob.glob(os.path.join(DATA, "tla", "apalache-length*.log"))):
         apal[L] = float(re.search(r"Total time: ([\d.]+) sec", log).group(1))
 assert apal, "no hash-bound Apalache run found"
 Lmax = max(apal); summary["apalache"] = {"runs_seconds": apal, "max_length": Lmax}
-arch = open(os.path.join(DATA, "tla", "archived-apalache-length10.log")).read()
-assert "Checker reports no error up to computation length 10" in arch
 def duration(sec):
     if sec < 120: return f"\\SI{{{sec:.0f}}}{{\\second}}"
     if sec < 7200: return f"\\SI{{{sec / 60:.0f}}}{{\\minute}}"
     return f"\\SI{{{sec / 3600:.1f}}}{{\\hour}}"
 assert Lmax == 10, "the text says 'ten steps' in the limitations and conclusion; update it if the bound changes"
 m("ApalacheLength", Lmax); m("ApalacheTime", duration(apal[Lmax]))
-m("ApalacheArchivedHours", num(float(re.search(r"Total time: ([\d.]+) sec", arch).group(1)) / 3600, 1))
 
 # ------------------------------------------------------------------ mutation analysis
 mut = json.load(open(os.path.join(DATA, "mutation", "mutation-results.json")))
-rows, killed, total, survivors = [], 0, 0, []
+rows, killed, total, survivors, by = [], 0, 0, [], {"invariant": 0, "liveness": 0, "lemma": 0}
 for r in mut["tla"]:
     if r["id"].startswith("baseline"):
         assert r["clean"]; continue
-    if r["id"] in ("S0", "S13"):
-        continue
     total += 1
     if r["violated_invariant"]:
-        verdict = f"invariant \\emph{{{r['violated_invariant']}}}"; killed += 1
+        verdict = f"invariant \\emph{{{r['violated_invariant']}}}"; killed += 1; by["invariant"] += 1
     elif r["temporal_violation"]:
-        verdict = "liveness: " + ", ".join(f"\\emph{{{p}}}" for p in r["violated_liveness"]); killed += 1
+        verdict = "liveness: " + ", ".join(f"\\emph{{{p}}}" for p in r["violated_liveness"]); killed += 1; by["liveness"] += 1
     else:
         verdict = "\\textbf{not detected}"; survivors.append(r["id"])
     prof = "replay" if "Replay" in r["profile"] else "lifecycle"
     rows.append(f"{r['id']} & {r['description']} & {prof} & {verdict} \\\\")
 for r in mut["tamarin"]:
     total += 1
-    ok = all(v.startswith("falsified") for v in r["lemmas"].values()); killed += ok
+    ok = all(v.startswith("falsified") for v in r["lemmas"].values()); killed += ok; by["lemma"] += ok
     if not ok: survivors.append(r["id"])
     verdict = "falsified: " + ", ".join(f"\\emph{{{k.replace('_', chr(92) + '_' + chr(92) + 'allowbreak ')}}}" for k in r["lemmas"])
     rows.append(f"{r['id']} & {r['description']} & {r['theory'].replace('garudanet', 'join').replace('join_adversarial', 'adversarial').replace('join_rekey', 'rekey').replace('.spthy', '')} & {verdict} \\\\")
-s0 = [r for r in mut["tla"] if r["id"] == "S0"][0]; s13 = [r for r in mut["tla"] if r["id"] == "S13"][0]
-assert (total, killed, survivors) == (21, 20, ["L13"]) and s0["clean"] and s13["violated_invariant"] == "NoBootBelowEpochCounter"
+# every seeded fault is rejected, L13 by the invariant that was added for it, and thirteen faults hit thirteen
+# different invariants
+assert (total, killed, survivors) == (21, 21, []) and by == {"invariant": 13, "liveness": 2, "lemma": 6}, (total, killed, survivors, by)
+l13 = [r for r in mut["tla"] if r["id"] == "L13"][0]; assert l13["violated_invariant"] == "NoBootBelowEpochCounter"
+assert len({r["violated_invariant"] for r in mut["tla"] if r.get("violated_invariant")}) == 13
 m("MutationRows", "\n".join(rows)); m("MutantsTotal", total); m("MutantsKilled", killed)
-m("StrengthenedDistinct", num(s0["distinct_states"]))
-summary["mutation"] = {"total": total, "killed": killed, "survivors": survivors, "strengthened_distinct_states": s0["distinct_states"]}
+m("MutantsByInvariant", "thirteen"); m("MutantsByLiveness", "two"); m("MutantsByLemma", "six")
+summary["mutation"] = {"total": total, "killed": killed, "survivors": survivors, "by": by}
 
 falsified = {(r["theory"], k) for r in mut["tamarin"] for k, v in r["lemmas"].items() if v.startswith("falsified")}
 assert len(falsified) == 9
@@ -464,10 +520,12 @@ FUZZ = [("fuzz_frame_open", "Frame open"), ("fuzz_join_decode", "Join and config
         ("fuzz_gateway_verify", "Gateway policy"), ("fuzz_secagg_decode", "Aggregation and mask-key decoders"),
         ("fuzz_core_join", "Core join parsers and reassembly"),
         ("fuzz_core_secagg", "Core aggregation rounds against the host sensor"),
-        ("fuzz_link", "Framed link, host and core receivers")]
-COMMIT = "95f61c1"
+        ("fuzz_link", "Framed link, host and core receivers"),
+        ("fuzz_core_mask_keys", "Core key establishment against host sensors")]
+COMMIT = "a2a192f"
+m("Commit", COMMIT)
 assert fz["versions"]["implementation_commit"].startswith(COMMIT) and int(fz["versions"]["seconds_per_job"]) >= 3600
-assert fz["versions"]["fuzz_lock_unchanged_by_build"] == "yes" and len(fz["targets"]) == len(FUZZ) == 9
+assert fz["versions"]["fuzz_lock_unchanged_by_build"] == "yes" and len(fz["targets"]) == len(FUZZ) == 10
 # The gate. It passes only if every process ran to its time budget and exited cleanly and no artefact other than a
 # slow-unit report was written. Two things are asserted whatever the outcome, because the text states them: no
 # crash, sanitizer, out-of-memory or leak artefact exists, and every stall report (slow unit or timeout) names an
@@ -501,42 +559,55 @@ deep = execs - fz["targets"]["fuzz_gateway_verify"]["executions"]
 m("FuzzExecsDeepWords", f"{deep / 1e6:.0f} million"); m("FuzzExecsShallowWords", f"{(execs - deep) / 1e9:.1f} billion")
 m("FuzzPlateauMinPercent", num(100 * min(plateau.values()), 0)); m("FuzzRegionCovMin", num(min(regcov), 0)); m("FuzzRegionCovMax", num(max(regcov), 0))
 WORDS_SMALL = {0: "none", 1: "one", 2: "two", 3: "three", 4: "four", 5: "five", 6: "six", 7: "seven", 8: "eight", 9: "nine",
-               15: "fifteen", 18: "eighteen"}
+               10: "ten", 15: "fifteen", 17: "seventeen", 18: "eighteen", 19: "nineteen", 20: "twenty"}
 m("FuzzPlateauHighCount", WORDS_SMALL[sum(1 for x in plateau.values() if x > 0.95)])
 m("FuzzPlateauRoundsPercent", num(100 * plateau["fuzz_core_secagg"], 0)); m("FuzzPlateauLinkPercent", num(100 * plateau["fuzz_link"], 0))
 m("FuzzRoundsExecsMillions", num(fz["targets"]["fuzz_core_secagg"]["executions"] / 1e6, 1)); m("FuzzLinkExecsMillions", num(fz["targets"]["fuzz_link"]["executions"] / 1e6, 1))
 m("FuzzProcesses", WORDS_SMALL[processes]); m("FuzzProcessesCompleted", WORDS_SMALL[processes - stopped]); m("FuzzProcessesStopped", WORDS_SMALL[stopped])
 m("FuzzTimeouts", WORDS_SMALL[len(timeouts)]); m("FuzzSlowUnits", WORDS_SMALL[len(slow_units)])
 m("FuzzStallTargets", WORDS_SMALL[len({k for k, _ in slow_units + timeouts})])
-m("FuzzStallReexecMaxMs", max(max(r["reexecution_ms"]) for _, r in slow_units + timeouts))
+m("FuzzStallReexecMaxMs", max([max(r["reexecution_ms"]) for _, r in slow_units + timeouts], default=0))
 m("FuzzStallSecondsMax", max(j["timeout_seconds"] or 0 for t in fz["targets"].values() for j in t["jobs"]))
 m("FuzzGate", "Pass" if fuzz_gate else "Fail")
-# what the text says about this campaign; fail the build if the evidence says otherwise
-assert not fuzz_gate and (processes, stopped, len(timeouts), len(slow_units)) == (18, 3, 3, 6)
-assert {k for k, _ in timeouts} == {"fuzz_core_join", "fuzz_link"} and {k for k, _ in slow_units} == {"fuzz_link", "fuzz_secagg_decode"}
+m("FuzzKeysExecsThousands", num(fz["targets"]["fuzz_core_mask_keys"]["executions"] / 1e3, 0))
+m("FuzzPlateauKeysPercent", num(100 * plateau["fuzz_core_mask_keys"], 0))
+m("FuzzTargets", WORDS_SMALL[len(FUZZ)])
+# What the text says about this campaign, asserted so that the two cannot disagree. The campaign ran all ten
+# targets at once. It found no crash and no failed assertion, and it fails the gate: three processes stopped at
+# a timeout when the host stalled for some five minutes.
+assert processes == 20 and fz["versions"].get("targets_at_a_time", "all") == "all"
+assert not fuzz_gate and (stopped, len(timeouts), len(slow_units)) == (3, 3, 6)
+assert {k for k, _ in timeouts} == {"fuzz_core_join", "fuzz_link"} and {k for k, _ in slow_units} == {"fuzz_core_join", "fuzz_link", "fuzz_secagg_decode"}
 assert fz["targets"]["fuzz_core_join"]["jobs_completed"] == 0 and fz["targets"]["fuzz_link"]["jobs_completed"] == 1
-assert fz["targets"]["fuzz_core_secagg"]["jobs_completed"] == 2 and not fz["targets"]["fuzz_core_secagg"]["artifacts"]
-assert min(plateau, key=plateau.get) == "fuzz_core_join" and sum(1 for x in plateau.values() if x > 0.95) == 3
+for key in ("fuzz_core_secagg", "fuzz_core_mask_keys"):
+    assert fz["targets"][key]["jobs_completed"] == 2 and not fz["targets"][key]["artifacts"], key
+assert min(plateau, key=plateau.get) == "fuzz_secagg_decode"
+m("FuzzSentence", f"The campaign at this commit ran {execs / 1e9:.1f} billion executions in {cpu / 3600:.0f} processor-hours and found no crash, "
+                  f"no sanitizer report and no failed assertion. It fails its gate all the same: forty minutes into the hour the host stalled, "
+                  f"{WORDS_SMALL[stopped]} of the twenty processes exceeded the limit of 25 seconds for one execution and stopped, and the gate "
+                  f"admits no timeout. Every reported input re-executes in at most {max(max(r['reexecution_ms']) for _, r in slow_units + timeouts)}\\,ms.")
 assert os.path.exists(os.path.join(DATA, "fuzz", "corpus-additions.txt"))
 summary["fuzz"] = {"gate": fuzz_gate, "executions": execs, "cpu_seconds": cpu, "processes": processes, "processes_stopped": stopped,
                    "timeouts": len(timeouts), "slow_units": len(slow_units),
                    "targets": {k: {x: fz["targets"][k][x] for x in ("executions", "edges", "corpus_inputs", "plateau_fraction", "jobs_completed")} for k, _ in FUZZ}}
 
 # ---------------- claim ledger totals ----------------
-WORDS = {37: "thirty-seven", 30: "thirty", 7: "seven"}
+WORDS = {39: "thirty-nine", 35: "thirty-five", 34: "thirty-four", 4: "four", 5: "five"}
 ledger = re.findall(r"^G(\d+) & .*? & (Pass|Fail)[^&]*& [^&]*\\\\$", open(os.path.join(HERE, "..", "sections", "07-results.tex")).read(), re.M)
-assert [int(g) for g, _ in ledger] == list(range(1, 38)), ledger
+assert [int(g) for g, _ in ledger] == list(range(1, 40)), ledger
 n_pass = sum(1 for _, st in ledger if st == "Pass"); n_fail = len(ledger) - n_pass
 assert dict(ledger)["25"] == ("Pass" if fuzz_gate else "Fail"), "the ledger row of the fuzz gate must state the computed outcome"
-main_tex = open(os.path.join(HERE, "..", "main.tex")).read()
+failing = sorted(int(g) for g, st in ledger if st == "Fail")
+assert failing == ([24, 26, 27, 28] if fuzz_gate else [24, 25, 26, 27, 28]), failing
+preamble = open(os.path.join(HERE, "..", "preamble.tex")).read()
 for macro, value in (("GatesTotal", len(ledger)), ("GatesPass", n_pass), ("GatesFail", n_fail)):
-    assert f"\\newcommand{{\\{macro}}}{{{WORDS[value]}}}" in main_tex, (macro, value)
-summary["ledger"] = {"gates": len(ledger), "pass": n_pass, "fail": n_fail}
-# the implementation commit quoted in the text must be the one the evidence was taken at
+    assert f"\\newcommand{{\\{macro}}}{{{WORDS[value]}}}" in preamble, (macro, value)
+summary["ledger"] = {"gates": len(ledger), "pass": n_pass, "fail": n_fail, "failing": failing}
+# the implementation commit quoted in the text is the macro \evCommit; the evidence record must name the same commit
 env = open(os.path.join(DATA, "environment.txt")).read()
-assert COMMIT in env and all(COMMIT in open(os.path.join(HERE, "..", "sections", f)).read() for f in ("05-implementation.tex",))
-for r in bench:
-    pass
+assert COMMIT in env
+for f in glob.glob(os.path.join(HERE, "..", "sections", "*.tex")) + glob.glob(os.path.join(HERE, "..", "article", "*.tex")):
+    assert "95f61c1" not in open(f).read() and "45debc7" not in open(f).read(), f
 
 open(os.path.join(GEN, "evidence.tex"), "w").write("% Generated by scripts/make_evidence.py -- do not edit by hand.\n" + "\n".join(macros) + "\n")
 json.dump(summary, open(os.path.join(GEN, "evidence-summary.json"), "w"), indent=1, default=float)

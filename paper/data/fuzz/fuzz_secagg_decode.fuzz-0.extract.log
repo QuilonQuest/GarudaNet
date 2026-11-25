@@ -1,33 +1,33 @@
 INFO: Running with entropic power schedule (0xFF, 100).
-INFO: Seed: 3815479332
-INFO: Loaded 1 modules   (141169 inline 8-bit counters): 141169 [0x102e38af0, 0x102e5b261), 
-INFO: Loaded 1 PC tables (141169 PCs): 141169 [0x102e5b268,0x103082978), 
+INFO: Seed: 974216186
+INFO: Loaded 1 modules   (142315 inline 8-bit counters): 142315 [0x104e6e3f0, 0x104e90fdb), 
+INFO: Loaded 1 PC tables (142315 PCs): 142315 [0x104e90fe0,0x1050bce90), 
 INFO:        9 files found in <work>/corpus/fuzz_secagg_decode
-INFO: seed corpus: files: 9 min: 20b max: 3970b total: 11363b rss: 50Mb
-#10	INITED cov: 1192 ft: 1525 corp: 9/11363b exec/s: 0 rss: 53Mb
-	NEW_FUNC[1/4]: 0x0001025a8df0 in _RINvNtCs4Etoi2s8gff_4core3ptr9drop_glueINtNtNtNtCs3gMUvsoDHeY_5alloc11collections5btree3map8BTreeMaptAhj20_EECshmHD0Rr0lyy_9garudanet+0x0 (fuzz_secagg_decode:arm64+0x1000c8df0)
-	NEW_FUNC[2/4]: 0x0001025a9890 in _RINvNtCs4Etoi2s8gff_4core3ptr9drop_glueINtNtNtNtCs3gMUvsoDHeY_5alloc11collections5btree3map8BTreeMaptINtNtBK_3vec3VechEEECshmHD0Rr0lyy_9garudanet+0x0 (fuzz_secagg_decode:arm64+0x1000c9890)
-#16	NEW    cov: 1214 ft: 1633 corp: 10/11960b lim: 3970 exec/s: 0 rss: 54Mb L: 597/3970 MS: 1 InsertRepeatedBytes-
-#17	NEW    cov: 1218 ft: 1637 corp: 11/12002b lim: 3970 exec/s: 0 rss: 54Mb L: 42/3970 MS: 1 InsertByte-
-#18	NEW    cov: 1222 ft: 1641 corp: 12/12516b lim: 3970 exec/s: 0 rss: 54Mb L: 514/3970 MS: 1 CrossOver-
-[... 2113 lines omitted ...]
-"\377\377\377\377\377\377\025`" # Uses: 26278
-"\377\377\377\377\377\377\377\377" # Uses: 25570
-"\000\000\000\000\000\000\000\001" # Uses: 25513
-")\000\000\000\000\000\000\000" # Uses: 25120
-"\377\377\377\377\377\377\377\014" # Uses: 24275
-"\024\001\000\000\000\000\000\000" # Uses: 24434
-"\377\377\377\377\377\377\377\004" # Uses: 23509
-"\006\000\000\000\000\000\000\000" # Uses: 21577
-"\377\377\377\377\377\377\377\177" # Uses: 20624
-"\001\000\000\000\000\000!\233" # Uses: 17708
-"\001\000\000\000\000\000\005*" # Uses: 16563
-"\014\000\000\000\000\000\000\000" # Uses: 8164
-"\011\000\000\000\000\000\000\000" # Uses: 5022
+INFO: seed corpus: files: 9 min: 20b max: 3970b total: 11363b rss: 51Mb
+#10	INITED cov: 1258 ft: 1636 corp: 9/11363b exec/s: 0 rss: 53Mb
+#18	NEW    cov: 1263 ft: 1654 corp: 10/11390b lim: 3970 exec/s: 0 rss: 54Mb L: 27/3970 MS: 3 ChangeByte-ShuffleBytes-InsertByte-
+#20	NEW    cov: 1266 ft: 1718 corp: 11/11895b lim: 3970 exec/s: 0 rss: 54Mb L: 505/3970 MS: 2 ChangeBinInt-CMP- DE: "\001\000"-
+#23	NEW    cov: 1268 ft: 1731 corp: 12/12025b lim: 3970 exec/s: 0 rss: 54Mb L: 130/3970 MS: 3 InsertRepeatedBytes-EraseBytes-InsertRepeatedBytes-
+	NEW_FUNC[1/2]: 0x0001045cf154 in _RINvNtCs6bOKqyXtsC7_4core3ptr9drop_glueINtNtNtNtCs76hZhlvtcE2_5alloc11collections5btree3map8BTreeMaptNtNtCsdHYFxDIyRoM_9garudanet6shamir5ShareEEB1F_+0x0 (fuzz_secagg_decode:arm64+0x1000cf154)
+	NEW_FUNC[2/2]: 0x000104716ddc in _RNvMsh_NtNtNtCs76hZhlvtcE2_5alloc11collections5btree4nodeINtB5_7NodeRefNtNtB5_6marker5DyingtNtNtCsdHYFxDIyRoM_9garudanet6shamir5ShareNtB19_14LeafOrInternalE8drop_kvsB1w_+0x0 (fuzz_secagg_decode:arm64+0x100216ddc)
+[... 2027 lines omitted ...]
+"\007\207\207\207\207\207\207\207" # Uses: 21363
+"@\000\000\000\000\000\000\000" # Uses: 21427
+"\377\377\377\377\377\377\002V" # Uses: 21392
+"\000\000\000\000\000\000\000\020" # Uses: 21120
+"\377\377\377\377\377\377\377\034" # Uses: 21278
+"\377\377\377\377\377\377\000 " # Uses: 21292
+"\377\377\377\377\377\377\377\006" # Uses: 20919
+"\035\000\000\000\000\000\000\000" # Uses: 21036
+"\377\377\377\377\377\377\002\014" # Uses: 20637
+"\377\377\377\377\377\377\377\017" # Uses: 20527
+"#\000\000\000\000\000\000\000" # Uses: 20328
+"\001\000\000\000\000\000\000\024" # Uses: 18416
+"\022\000\000\000\000\000\000\000" # Uses: 13564
 ###### End of recommended dictionary. ######
-Done 14472292 runs in 3601 second(s)
-stat::number_of_executed_units: 14472292
-stat::average_exec_per_sec:     4018
-stat::new_units_added:          1941
-stat::slowest_unit_time_sec:    14
-stat::peak_rss_mb:              481
+Done 15583793 runs in 3601 second(s)
+stat::number_of_executed_units: 15583793
+stat::average_exec_per_sec:     4327
+stat::new_units_added:          1851
+stat::slowest_unit_time_sec:    11
+stat::peak_rss_mb:              482

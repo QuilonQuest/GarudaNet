@@ -1,33 +1,33 @@
 INFO: Running with entropic power schedule (0xFF, 100).
-INFO: Seed: 3815516385
-INFO: Loaded 1 modules   (143986 inline 8-bit counters): 143986 [0x1013ead50, 0x10140dfc2), 
-INFO: Loaded 1 PC tables (143986 PCs): 143986 [0x10140dfc8,0x1016406e8), 
+INFO: Seed: 974366261
+INFO: Loaded 1 modules   (146287 inline 8-bit counters): 146287 [0x101071000, 0x101094b6f), 
+INFO: Loaded 1 PC tables (146287 PCs): 146287 [0x101094b70,0x1012d0260), 
 INFO:       10 files found in <work>/corpus/fuzz_core_secagg
 INFO: seed corpus: files: 10 min: 470b max: 570b total: 5560b rss: 52Mb
-#11	INITED cov: 2052 ft: 2689 corp: 8/4420b exec/s: 0 rss: 54Mb
-#12	NEW    cov: 2061 ft: 2798 corp: 9/4990b lim: 570 exec/s: 0 rss: 54Mb L: 570/570 MS: 1 ChangeByte-
-#13	NEW    cov: 2065 ft: 2882 corp: 10/5560b lim: 570 exec/s: 0 rss: 54Mb L: 570/570 MS: 1 ChangeBit-
-	NEW_FUNC[1/5]: 0x0001011e7b50 in _RINvNvMs5_NtCs3gMUvsoDHeY_5alloc7raw_vecINtB8_11RawVecInnerpE7reserve21do_reserve_and_handleNtNtBa_5alloc6GlobalECsgvyOJnn79TU_16fuzz_core_secagg mod.rs:683
-	NEW_FUNC[2/5]: 0x0001011e7d64 in _RNvMs8_NtCs3gMUvsoDHeY_5alloc7raw_vecNtB5_11RawVecInner11finish_growCsgvyOJnn79TU_16fuzz_core_secagg mod.rs:565
-#14	NEW    cov: 2173 ft: 3220 corp: 11/6130b lim: 570 exec/s: 14 rss: 56Mb L: 570/570 MS: 1 CopyPart-
-[... 1951 lines omitted ...]
-"\313\377\377\377" # Uses: 3867
-"\000\000\000\000\000\000\000\002" # Uses: 3742
-"\0009" # Uses: 3815
-"\316\377\377\377" # Uses: 3763
-";\002\000\000\000\000\000\000" # Uses: 3553
-"\037\000\000\000\000\000\000\000" # Uses: 3366
-"\004\000\000\000" # Uses: 3291
-"\212\002\000\000\000\000\000\000" # Uses: 3197
-"\001\000\000\000\000\000\000P" # Uses: 2987
-"\013\000\000\000" # Uses: 2287
-"\004\000\000\000\000\000\000\000" # Uses: 1217
-"\000\000\000\000\000\000\001\307" # Uses: 953
-"\000\000\000\000\000\000\001\311" # Uses: 845
+#11	INITED cov: 2052 ft: 2689 corp: 10/5560b exec/s: 0 rss: 55Mb
+	NEW_FUNC[1/6]: 0x000100e64ed0 in _RINvNvMs5_NtCs76hZhlvtcE2_5alloc7raw_vecINtB8_11RawVecInnerpE7reserve21do_reserve_and_handleNtNtBa_5alloc6GlobalECsf2KyI3pbsw7_16fuzz_core_secagg mod.rs:683
+	NEW_FUNC[2/6]: 0x000100e650e4 in _RNvMs8_NtCs76hZhlvtcE2_5alloc7raw_vecNtB5_11RawVecInner11finish_growCsf2KyI3pbsw7_16fuzz_core_secagg mod.rs:565
+#12	NEW    cov: 2171 ft: 3036 corp: 11/6111b lim: 570 exec/s: 4 rss: 56Mb L: 551/570 MS: 1 CopyPart-
+#16	pulse  cov: 2183 ft: 3546 corp: 14/7606b lim: 570 exec/s: 5 rss: 56Mb
+#23	RELOAD cov: 2194 ft: 3769 corp: 21/11496b lim: 570 exec/s: 7 rss: 56Mb
+[... 2633 lines omitted ...]
+"\002\000" # Uses: 2679
+"\001\000\000\246" # Uses: 2563
+"\370\377\377\377" # Uses: 2389
+"Z\2376\250" # Uses: 2473
+"G\000" # Uses: 2383
+"\001\000an\224\3647\373" # Uses: 2156
+"\326\316\311\004\000\000\000\000" # Uses: 2028
+"%\377\377\377" # Uses: 1826
+"\001\000\001\000\002/\031g" # Uses: 1809
+"\311\001\000\000\000\000\000\000" # Uses: 1325
+"\377\377\377\377\377\377\033U" # Uses: 1162
+"P\000\000\000\000\000\000\000" # Uses: 1049
+"t\000\000\000" # Uses: 19
 ###### End of recommended dictionary. ######
-Done 5430018 runs in 3601 second(s)
-stat::number_of_executed_units: 5430018
-stat::average_exec_per_sec:     1507
-stat::new_units_added:          1729
+Done 4245577 runs in 3601 second(s)
+stat::number_of_executed_units: 4245577
+stat::average_exec_per_sec:     1178
+stat::new_units_added:          2379
 stat::slowest_unit_time_sec:    0
-stat::peak_rss_mb:              422
+stat::peak_rss_mb:              435

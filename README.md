@@ -7,23 +7,27 @@ ML-KEM-512/ML-DSA joins, Ascon-AEAD128 frames, double-masked secure
 aggregation with sensor-to-sensor ML-KEM key establishment and verifiable
 Shamir recovery, a chained Merkle accumulator, crash-consistent hardware-rooted
 persistence, a formal analysis in Tamarin and TLA+, and a fuzz campaign. The
-article is at revision 5, written against implementation commit `95f61c1` of
+article is at revision 6, written against implementation commit `a2a192f` of
 <https://github.com/Epiisteme/GarudaNet>.
 
-Revision 5 follows a second change to the implementation: the sensor side of
-the aggregation rounds now runs in the allocation-free core, and every
-aggregation object travels in authenticated fragments. The article defines
-sum privacy, proves it on paper, and model-checks the proof's counting
-lemmas; 7 of 37 claim gates fail, one of them the fuzz gate, whose campaign
-was interrupted by a power change. The proof is unreviewed outside the
-project, nothing has run on hardware, and the article is long, so read
+Revision 6 restructures the work for submission as an article of about
+10,700 words with a separate supplement, and follows a third change to the
+implementation: the whole sensor side, including pairwise key establishment,
+now runs in the allocation-free core, the lifecycle model rejects every
+seeded fault, the primitives reproduce published known-answer vectors, and a
+faulty dealer is named. The article defines sum privacy, proves it on paper,
+and model-checks the proof's counting lemmas. Five of 39 claim gates fail: hardware (two), an independent audit, a
+refinement proof, and the fuzz gate, whose campaign found no defect and
+stalled before its budget. The proof is
+unreviewed outside the project and nothing has run on hardware, so read
 [`paper/SUBMISSION-READINESS.md`](paper/SUBMISSION-READINESS.md) before
 submitting.
 
 | Item | Location |
 | --- | --- |
 | Compiled article (PDF) | [`paper/GarudaNet-PQ-WSN-SecAgg.pdf`](paper/GarudaNet-PQ-WSN-SecAgg.pdf) |
-| LaTeX source | [`paper/main.tex`](paper/main.tex) and [`paper/sections/`](paper/sections/) |
+| Compiled supplementary material (PDF) | [`paper/GarudaNet-PQ-WSN-SecAgg-supplement.pdf`](paper/GarudaNet-PQ-WSN-SecAgg-supplement.pdf) |
+| LaTeX source | [`paper/main.tex`](paper/main.tex) with [`paper/article/`](paper/article/); [`paper/supplement.tex`](paper/supplement.tex) with [`paper/sections/`](paper/sections/) |
 | Figures (TikZ/pgfplots) | [`paper/figures/`](paper/figures/) |
 | Bibliography | [`paper/references.bib`](paper/references.bib) |
 | Evidence files behind every number | [`paper/data/`](paper/data/) |
@@ -31,4 +35,4 @@ submitting.
 | Submission readiness assessment | [`paper/SUBMISSION-READINESS.md`](paper/SUBMISSION-READINESS.md) |
 | Build instructions | [`paper/README.md`](paper/README.md) |
 
-Build the PDF with `make -C paper`.
+Build both PDFs with `make -C paper`.

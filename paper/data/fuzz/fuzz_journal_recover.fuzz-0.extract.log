@@ -1,33 +1,33 @@
 INFO: Running with entropic power schedule (0xFF, 100).
-INFO: Seed: 3815440161
-INFO: Loaded 1 modules   (140034 inline 8-bit counters): 140034 [0x100a22fd0, 0x100a452d2), 
-INFO: Loaded 1 PC tables (140034 PCs): 140034 [0x100a452d8,0x100c682f8), 
-INFO:        5 files found in <work>/corpus/fuzz_journal_recover
-INFO: seed corpus: files: 5 min: 109b max: 412b total: 1092b rss: 50Mb
-#6	INITED cov: 97 ft: 140 corp: 5/1092b exec/s: 0 rss: 51Mb
-#7	NEW    cov: 98 ft: 141 corp: 6/1304b lim: 412 exec/s: 0 rss: 51Mb L: 212/412 MS: 1 ChangeByte-
-#11	NEW    cov: 99 ft: 142 corp: 7/1470b lim: 412 exec/s: 0 rss: 51Mb L: 166/412 MS: 4 ChangeByte-CrossOver-EraseBytes-InsertRepeatedBytes-
-#22	NEW    cov: 100 ft: 143 corp: 8/1720b lim: 412 exec/s: 0 rss: 52Mb L: 250/412 MS: 1 ChangeByte-
-#32	REDUCE cov: 100 ft: 143 corp: 8/1702b lim: 412 exec/s: 0 rss: 52Mb L: 232/412 MS: 5 InsertByte-InsertRepeatedBytes-ChangeByte-InsertByte-EraseBytes-
-#46	REDUCE cov: 100 ft: 143 corp: 8/1679b lim: 412 exec/s: 0 rss: 52Mb L: 143/412 MS: 4 ChangeBit-ChangeByte-InsertRepeatedBytes-EraseBytes-
-[... 120 lines omitted ...]
-#4194304	pulse  cov: 106 ft: 281 corp: 27/20Kb lim: 4096 exec/s: 2051 rss: 181Mb
-#4595966	REDUCE cov: 106 ft: 281 corp: 27/19Kb lim: 4096 exec/s: 2030 rss: 183Mb L: 1997/3721 MS: 1 EraseBytes-
-#4830144	REDUCE cov: 106 ft: 281 corp: 27/19Kb lim: 4096 exec/s: 2017 rss: 199Mb L: 2000/3721 MS: 2 ChangeBinInt-EraseBytes-
-#4830312	REDUCE cov: 106 ft: 281 corp: 27/18Kb lim: 4096 exec/s: 2017 rss: 199Mb L: 1489/3721 MS: 3 EraseBytes-ShuffleBytes-EraseBytes-
-#5780767	REDUCE cov: 106 ft: 281 corp: 27/18Kb lim: 4096 exec/s: 1772 rss: 240Mb L: 1979/3721 MS: 1 EraseBytes-
-#5942835	REDUCE cov: 106 ft: 281 corp: 27/18Kb lim: 4096 exec/s: 1781 rss: 240Mb L: 327/3721 MS: 1 EraseBytes-
-#5957711	REDUCE cov: 106 ft: 281 corp: 27/18Kb lim: 4096 exec/s: 1782 rss: 240Mb L: 516/3721 MS: 5 InsertByte-ChangeByte-InsertRepeatedBytes-EraseBytes-EraseBytes-
-#5998347	REDUCE cov: 106 ft: 281 corp: 27/18Kb lim: 4096 exec/s: 1782 rss: 240Mb L: 346/3721 MS: 1 EraseBytes-
-#6599640	DONE   cov: 106 ft: 281 corp: 27/18Kb lim: 4096 exec/s: 1832 rss: 240Mb
+INFO: Seed: 974213137
+INFO: Loaded 1 modules   (141179 inline 8-bit counters): 141179 [0x1033407e0, 0x103362f5b), 
+INFO: Loaded 1 PC tables (141179 PCs): 141179 [0x103362f60,0x10358a710), 
+INFO:        3 files found in <work>/corpus/fuzz_journal_recover
+INFO: seed corpus: files: 3 min: 109b max: 412b total: 771b rss: 50Mb
+#4	INITED cov: 89 ft: 132 corp: 3/771b exec/s: 0 rss: 51Mb
+#5	NEW    cov: 96 ft: 139 corp: 4/917b lim: 412 exec/s: 0 rss: 52Mb L: 146/412 MS: 1 InsertRepeatedBytes-
+#7	NEW    cov: 97 ft: 140 corp: 5/1006b lim: 412 exec/s: 0 rss: 52Mb L: 89/412 MS: 2 CrossOver-EraseBytes-
+#8	NEW    cov: 98 ft: 141 corp: 6/1116b lim: 412 exec/s: 0 rss: 52Mb L: 110/412 MS: 1 InsertByte-
+#9	NEW    cov: 99 ft: 142 corp: 7/1249b lim: 412 exec/s: 0 rss: 52Mb L: 133/412 MS: 1 EraseBytes-
+#20	REDUCE cov: 99 ft: 142 corp: 7/1222b lim: 412 exec/s: 0 rss: 52Mb L: 62/412 MS: 1 EraseBytes-
+[... 143 lines omitted ...]
+#5083120	REDUCE cov: 106 ft: 281 corp: 25/16Kb lim: 4096 exec/s: 1476 rss: 291Mb L: 1263/3997 MS: 1 EraseBytes-
+#5124236	REDUCE cov: 106 ft: 281 corp: 25/16Kb lim: 4096 exec/s: 1477 rss: 291Mb L: 2071/3997 MS: 1 EraseBytes-
+#5362572	DONE   cov: 106 ft: 281 corp: 25/16Kb lim: 4096 exec/s: 1489 rss: 291Mb
 ###### Recommended dictionary. ######
-"\001\000" # Uses: 193160
-"\003\001\000\000\000\000\000\000" # Uses: 193086
-"\002\000\000\000\000\000\000\000" # Uses: 193817
+"\376\000" # Uses: 54002
+"\377\000" # Uses: 53663
+"\376\377\377\227" # Uses: 53788
+"\001\000\000\000\000\000\000\000" # Uses: 54032
+"\000\000\000W" # Uses: 53544
+"GNJ2" # Uses: 53678
+"\010\000" # Uses: 53515
+"\376\377\377f" # Uses: 48837
+"\377\377\377k" # Uses: 46852
 ###### End of recommended dictionary. ######
-Done 6599640 runs in 3601 second(s)
-stat::number_of_executed_units: 6599640
-stat::average_exec_per_sec:     1832
-stat::new_units_added:          116
+Done 5362572 runs in 3601 second(s)
+stat::number_of_executed_units: 5362572
+stat::average_exec_per_sec:     1489
+stat::new_units_added:          136
 stat::slowest_unit_time_sec:    0
-stat::peak_rss_mb:              240
+stat::peak_rss_mb:              291

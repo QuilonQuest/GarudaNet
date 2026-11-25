@@ -1,33 +1,33 @@
 INFO: Running with entropic power schedule (0xFF, 100).
-INFO: Seed: 3815574301
-INFO: Loaded 1 modules   (141447 inline 8-bit counters): 141447 [0x104ed4eb0, 0x104ef7737), 
-INFO: Loaded 1 PC tables (141447 PCs): 141447 [0x104ef7738,0x10511ffa8), 
-INFO:       15 files found in <work>/corpus/fuzz_link
-INFO: seed corpus: files: 15 min: 14b max: 85b total: 954b rss: 50Mb
-#16	INITED cov: 819 ft: 1973 corp: 15/954b exec/s: 0 rss: 52Mb
-#17	NEW    cov: 837 ft: 2032 corp: 16/1039b lim: 85 exec/s: 0 rss: 53Mb L: 85/85 MS: 1 ChangeBinInt-
-#21	NEW    cov: 837 ft: 2036 corp: 17/1094b lim: 85 exec/s: 0 rss: 53Mb L: 55/85 MS: 4 ChangeBinInt-ChangeBit-CrossOver-EraseBytes-
-#22	NEW    cov: 837 ft: 2073 corp: 18/1148b lim: 85 exec/s: 0 rss: 53Mb L: 54/85 MS: 1 CrossOver-
-#23	NEW    cov: 855 ft: 2096 corp: 19/1233b lim: 85 exec/s: 0 rss: 53Mb L: 85/85 MS: 1 CopyPart-
-#28	NEW    cov: 855 ft: 2098 corp: 20/1318b lim: 85 exec/s: 0 rss: 54Mb L: 85/85 MS: 5 CopyPart-ChangeBinInt-ChangeBinInt-CrossOver-ChangeBit-
-[... 3070 lines omitted ...]
-"V\000\000\000\000\000\000\000" # Uses: 966
-"\001\000\000\000\000\000\000\020" # Uses: 961
-"\003\001\000\000\000\000\000\000" # Uses: 893
-"\000\000\000\003" # Uses: 832
-"\000\000\000s" # Uses: 850
-"\004UUUUUUU" # Uses: 670
-"\000\000\000\034" # Uses: 582
-"\177\000\000\000\000\000\000\001" # Uses: 614
-"\377\377\377i" # Uses: 549
-"\000\000`n\224\267\276\025" # Uses: 278
-"\377\377\377\377\377\377\377-" # Uses: 198
-"\000\000\0003" # Uses: 156
-"5\000\000\000\000\000\000\000" # Uses: 77
+INFO: Seed: 974300792
+INFO: Loaded 1 modules   (143748 inline 8-bit counters): 143748 [0x100c93250, 0x100cb63d4), 
+INFO: Loaded 1 PC tables (143748 PCs): 143748 [0x100cb63d8,0x100ee7c18), 
+INFO:        9 files found in <work>/corpus/fuzz_link
+INFO: seed corpus: files: 9 min: 55b max: 85b total: 720b rss: 50Mb
+#10	INITED cov: 811 ft: 1492 corp: 7/550b exec/s: 0 rss: 52Mb
+#11	NEW    cov: 811 ft: 1496 corp: 8/635b lim: 85 exec/s: 0 rss: 53Mb L: 85/85 MS: 1 ChangeByte-
+#18	NEW    cov: 813 ft: 1516 corp: 9/705b lim: 85 exec/s: 0 rss: 53Mb L: 70/85 MS: 2 CrossOver-ChangeBinInt-
+#21	NEW    cov: 816 ft: 1543 corp: 10/759b lim: 85 exec/s: 0 rss: 53Mb L: 54/85 MS: 3 CrossOver-ShuffleBytes-EraseBytes-
+#22	NEW    cov: 816 ft: 1546 corp: 11/844b lim: 85 exec/s: 0 rss: 53Mb L: 85/85 MS: 1 CrossOver-
+#23	NEW    cov: 816 ft: 1547 corp: 12/902b lim: 85 exec/s: 0 rss: 53Mb L: 58/85 MS: 1 EraseBytes-
+[... 2224 lines omitted ...]
+"\026\000\000\000" # Uses: 1064
+"\025\000\000\000" # Uses: 1046
+"\007\000\000\000" # Uses: 994
+"\021\000\000\000" # Uses: 1025
+"\377\377\377\377\377\377\377\010" # Uses: 836
+"\031\000" # Uses: 593
+"\000\012" # Uses: 589
+"3\000\000\000" # Uses: 527
+"\377\377\377\377\377\377\377\013" # Uses: 538
+"j\000" # Uses: 472
+"\377\377\377\022" # Uses: 342
+"\377\377" # Uses: 275
+"\000\000\000*" # Uses: 163
 ###### End of recommended dictionary. ######
-Done 2991899 runs in 3601 second(s)
-stat::number_of_executed_units: 2991899
-stat::average_exec_per_sec:     830
-stat::new_units_added:          2829
-stat::slowest_unit_time_sec:    25
-stat::peak_rss_mb:              590
+Done 2209679 runs in 3601 second(s)
+stat::number_of_executed_units: 2209679
+stat::average_exec_per_sec:     613
+stat::new_units_added:          2012
+stat::slowest_unit_time_sec:    27
+stat::peak_rss_mb:              586

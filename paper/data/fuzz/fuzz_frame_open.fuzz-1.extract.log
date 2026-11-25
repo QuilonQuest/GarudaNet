@@ -1,33 +1,33 @@
 INFO: Running with entropic power schedule (0xFF, 100).
-INFO: Seed: 3815280845
-INFO: Loaded 1 modules   (139682 inline 8-bit counters): 139682 [0x104a5aac0, 0x104a7cc62), 
-INFO: Loaded 1 PC tables (139682 PCs): 139682 [0x104a7cc68,0x104c9e688), 
-INFO:        7 files found in <work>/corpus/fuzz_frame_open
-INFO: seed corpus: files: 7 min: 36b max: 76b total: 411b rss: 50Mb
-#8	INITED cov: 139 ft: 162 corp: 5/291b exec/s: 0 rss: 51Mb
-#23	NEW    cov: 140 ft: 163 corp: 6/310b lim: 76 exec/s: 0 rss: 51Mb L: 19/76 MS: 5 EraseBytes-CopyPart-CMP-CopyPart-CrossOver- DE: "\376\377\377\377\377\377\377\327"-
-#54	REDUCE cov: 140 ft: 163 corp: 6/302b lim: 76 exec/s: 0 rss: 51Mb L: 67/76 MS: 1 EraseBytes-
-#76	REDUCE cov: 140 ft: 163 corp: 6/300b lim: 76 exec/s: 0 rss: 51Mb L: 17/76 MS: 2 PersAutoDict-EraseBytes- DE: "\376\377\377\377\377\377\377\327"-
-#104	REDUCE cov: 140 ft: 163 corp: 6/284b lim: 76 exec/s: 0 rss: 51Mb L: 51/76 MS: 3 ChangeByte-ChangeBinInt-EraseBytes-
-#143	REDUCE cov: 143 ft: 166 corp: 7/318b lim: 76 exec/s: 0 rss: 51Mb L: 34/76 MS: 4 ShuffleBytes-InsertByte-CopyPart-CopyPart-
-[... 46 lines omitted ...]
-#1456063	REDUCE cov: 145 ft: 222 corp: 20/5029b lim: 4096 exec/s: 11465 rss: 65Mb L: 2093/2093 MS: 5 CopyPart-CrossOver-PersAutoDict-CrossOver-CMP- DE: "\376\377\377\377\377\377\377\327"-"\004\000\000\000\000\000\000\000"-
-#2097152	pulse  cov: 145 ft: 222 corp: 20/5029b lim: 4096 exec/s: 11214 rss: 65Mb
-#3499839	REDUCE cov: 145 ft: 222 corp: 20/5028b lim: 4096 exec/s: 11040 rss: 66Mb L: 2092/2092 MS: 5 InsertByte-ChangeBinInt-ChangeBinInt-EraseBytes-CopyPart-
-#4194304	pulse  cov: 145 ft: 222 corp: 20/5028b lim: 4096 exec/s: 10618 rss: 66Mb
-#8388608	pulse  cov: 145 ft: 222 corp: 20/5028b lim: 4096 exec/s: 9939 rss: 73Mb
-#16777216	pulse  cov: 145 ft: 222 corp: 20/5028b lim: 4096 exec/s: 9436 rss: 88Mb
-#33554432	pulse  cov: 145 ft: 222 corp: 20/5028b lim: 4096 exec/s: 9611 rss: 118Mb
-#34853060	DONE   cov: 145 ft: 222 corp: 20/5028b lim: 4096 exec/s: 9678 rss: 119Mb
+INFO: Seed: 974133206
+INFO: Loaded 1 modules   (140827 inline 8-bit counters): 140827 [0x102b58230, 0x102b7a84b), 
+INFO: Loaded 1 PC tables (140827 PCs): 140827 [0x102b7a850,0x102da0a00), 
+INFO:        6 files found in <work>/corpus/fuzz_frame_open
+INFO: seed corpus: files: 6 min: 36b max: 76b total: 336b rss: 50Mb
+#7	INITED cov: 125 ft: 148 corp: 4/216b exec/s: 0 rss: 51Mb
+#8	NEW    cov: 133 ft: 156 corp: 5/253b lim: 76 exec/s: 0 rss: 51Mb L: 37/76 MS: 1 InsertByte-
+#9	NEW    cov: 134 ft: 157 corp: 6/291b lim: 76 exec/s: 0 rss: 51Mb L: 38/76 MS: 1 EraseBytes-
+#10	NEW    cov: 135 ft: 158 corp: 7/362b lim: 76 exec/s: 0 rss: 51Mb L: 71/76 MS: 1 CrossOver-
+#15	NEW    cov: 139 ft: 162 corp: 8/413b lim: 76 exec/s: 0 rss: 51Mb L: 51/76 MS: 5 CMP-InsertRepeatedBytes-ChangeBit-EraseBytes-EraseBytes- DE: "\001\000\000\000"-
+#29	REDUCE cov: 139 ft: 162 corp: 8/383b lim: 76 exec/s: 0 rss: 52Mb L: 41/76 MS: 4 ShuffleBytes-ShuffleBytes-CrossOver-InsertRepeatedBytes-
+[... 55 lines omitted ...]
+#1100978	REDUCE cov: 145 ft: 222 corp: 22/4582b lim: 4096 exec/s: 8951 rss: 52Mb L: 2096/2096 MS: 1 EraseBytes-
+#1323554	REDUCE cov: 145 ft: 222 corp: 22/4579b lim: 4096 exec/s: 8942 rss: 64Mb L: 2093/2093 MS: 5 InsertRepeatedBytes-PersAutoDict-CopyPart-ChangeASCIIInt-EraseBytes- DE: "\000\000\000\000"-
+#1737801	REDUCE cov: 145 ft: 222 corp: 22/4578b lim: 4096 exec/s: 9051 rss: 66Mb L: 2092/2092 MS: 3 ChangeBinInt-ChangeBinInt-EraseBytes-
+#2097152	pulse  cov: 145 ft: 222 corp: 22/4578b lim: 4096 exec/s: 9039 rss: 66Mb
+#4194304	pulse  cov: 145 ft: 222 corp: 22/4578b lim: 4096 exec/s: 8962 rss: 66Mb
+#8388608	pulse  cov: 145 ft: 222 corp: 22/4578b lim: 4096 exec/s: 8280 rss: 70Mb
+#16777216	pulse  cov: 145 ft: 222 corp: 22/4578b lim: 4096 exec/s: 7608 rss: 82Mb
+#28721317	DONE   cov: 145 ft: 222 corp: 22/4578b lim: 4096 exec/s: 7975 rss: 101Mb
 ###### Recommended dictionary. ######
-"\376\377\377\377\377\377\377\327" # Uses: 790853
-"\037\000\000\000\000\000\000\000" # Uses: 790087
-"\001\000" # Uses: 790349
-"\004\000\000\000\000\000\000\000" # Uses: 746506
+"\001\000\000\000" # Uses: 653164
+"L\366\377\377\017\000\000\000" # Uses: 654165
+"\000\000\000\000" # Uses: 652515
+"\001\000" # Uses: 627597
 ###### End of recommended dictionary. ######
-Done 34853060 runs in 3601 second(s)
-stat::number_of_executed_units: 34853060
-stat::average_exec_per_sec:     9678
-stat::new_units_added:          47
+Done 28721317 runs in 3601 second(s)
+stat::number_of_executed_units: 28721317
+stat::average_exec_per_sec:     7975
+stat::new_units_added:          57
 stat::slowest_unit_time_sec:    0
-stat::peak_rss_mb:              119
+stat::peak_rss_mb:              101

@@ -1,7 +1,7 @@
 Host evidence environment (all host-reference, not MCU evidence)
 ----------------------------------------------------------------
 Source repository : GarudaNet (EPIC-PQ-WSN-2026-DD01 reference implementation), github.com/Epiisteme/GarudaNet
-Git commit        : 95f61c1 (2026-11-17), clean working tree
+Git commit        : a2a192f (2026-11-25), fresh clone of that commit
 Rust toolchain    : rustc 1.99.1 (58cf8f9c3 2026-10-13), cargo 1.99.1
 Dependencies      : resolved by the repository Cargo.lock for every executable, including the probe:
                     ml-kem 0.3.2, ml-dsa 0.1.1, ascon-aead 0.6.0, ascon-hash 0.4.0, getrandom 0.4.3, sha3 0.11.0,
@@ -13,11 +13,14 @@ OS                : macOS 27.3
 Tamarin           : tamarin-prover 1.12.0 with Maude 3.5.1
 TLC               : tla2tools 1.7.2 (TLC 2.17), OpenJDK 27.0.1, 12 workers
 Apalache          : 0.63.0 (build 67b8ec6)
-Date of capture   : 2026-11-17 (revision 5); aggregation-model logs 2026-11-16; proof and lifecycle logs 2026-11-12 (see below)
+Date of capture   : 2026-11-25 (revision 6); aggregation-model logs 2026-11-16; Tamarin proof logs 2026-11-12 (see below)
 
 Commands (run from the implementation checkout unless noted)
-  cargo test --workspace --all-features                       -> data/test-summary.txt (176 tests)
-  cargo test -p garudanet --no-default-features               -> NO_PQC_PASSED line of the same file (82 tests)
+  cargo test --workspace --all-features                       -> data/test-summary.txt (220 tests)
+  cargo test -p garudanet --no-default-features               -> NO_PQC_PASSED line of the same file (91 tests)
+  cargo test -p garudanet --test acvp_kat --test ascon_reference_kat -- --nocapture --test-threads=1
+                                                              -> data/kat-summary.txt (known-answer tallies)
+  find <path> -type f ... | xargs cat | wc -l                 -> data/loc.txt (source line counts per path)
   cargo clippy --workspace --all-targets --all-features -- -D warnings   (exit 0)
   cargo fmt --check                                           (exit 0)
   garudanet-bench --output run-N.json, ten process runs       -> data/host-benchmark.json (run 1), data/bench/bench-runs.json
@@ -29,16 +32,98 @@ Commands (run from the implementation checkout unless noted)
   paper/scripts/mutation_analysis.py                          -> data/mutation/
   paper/scripts/make_evidence.py                              -> data/gen/ (macros and plot tables used by the manuscript)
 
-Archived, not re-run for this article
-  data/tla/archived-apalache-length10.log is the length-10 Apalache log found in the implementation
-  checkout (artifacts/tla/, 2026-11-11, 4 h 38 min). It predates the committed model revision and is
-  not bound to a model hash, so the article reports it as archived evidence only.
-
 Changes to the measurement protocol since the first version of the article
   The probe now builds against the repository lockfile and release profile (it previously resolved
   newer dependency versions under the default release profile), signs a different message on every
   iteration (ML-DSA signing time depends on the number of rejection-sampling iterations), records raw
   samples, and is run as three independent processes. All timings were re-measured.
+
+Revision 6 (2026-11-25): what was re-run at commit a2a192f and what was kept
+---------------------------------------------------------------------------
+The implementation work of this revision is two commits, on main of the implementation repository:
+  45debc7 (key establishment in the core, dealer complaints, known-answer tests, the strengthened
+  lifecycle specification, and the corrections a first review led to) and a2a192f (the corrections a
+  second review led to: attempt binding in key establishment, recovery decided by the counter alone,
+  one fuzz seed, documentation). Nothing under security/ differs between the two. A third commit,
+  9367a93, changes two documentation files only (README.md, security/threat-model.md) and was made
+  after the evidence was taken; the article cites a2a192f.
+All runs are from a fresh clone of the implementation, on mains power under caffeinate. Local paths in
+  the logs were replaced by <checkout>, <target>, <scratch>.
+Run at a2a192f: the test suite, the linter and formatter; the benchmark (ten processes; seventeen
+  security cases, and the static memory of the core's key establishment next to that of its rounds);
+  the probe (three processes; source unchanged since revision 4); the known-answer tests with their
+  tallies; the line counts; and the fuzz campaign (ten targets).
+  Timeline (local time, UTC+5:30): tests, linter and formatter 08:42:33 to 08:42:59; fuzz campaign
+  08:43 to 09:45 (below); benchmark and probe 11:03:32 to 11:04:37, alone, with no fuzz process alive.
+Run at 45debc7 and valid for a2a192f: the three TLC lifecycle profiles (08:01:55 to 08:02:12), Apalache
+  at lengths 7, 8 and 10 (08:02:13 to 08:06:57) and the mutation analysis. Their inputs, the
+  specification, its configurations and the three Tamarin theories, are byte-identical at the two
+  commits; the digests in data/tla/ were compared with the files at a2a192f.
+Lifecycle specification: security/tla/GarudaNetLifecycle.tla changed in this revision (it records the
+  booted epoch and the counter it was checked against on all three boot paths, and Safety has the new
+  conjunct NoBootBelowEpochCounter). Its digest is in data/tla/model-sha256.txt and
+  data/tla/apalache-inputs-sha256.txt. The log of an earlier specification that revision 5 kept as
+  archived-apalache-length10.log is no longer referenced and was removed.
+Mutation analysis: 21 mutants, all rejected. An intermediate run reported mutant L13 as not detected:
+  the script checked the conjuncts of Safety from a hand-written list that lacked the new invariant.
+  The script now reads the list from the specification. That intermediate result is not archived.
+Kept from 2026-11-16: the fourteen TLC logs of the aggregation specification. The digest in
+  data/tla/secagg/secagg-model-sha256.txt equals that of security/tla/GarudaNetSecAgg.tla at a2a192f.
+Kept from 2026-11-12: the Tamarin proof logs. The three digests in data/formal/ equal those of the
+  theories under security/model at a2a192f; nothing under security/model has changed since.
+Known-answer vectors: NIST ACVP sample sets from usnistgov/ACVP-Server at commit
+  975de31eb83d87039ec88934fdc47d8c312b892d, vendored in the implementation with a manifest of
+  checksums (backend/tests/vectors/acvp/MANIFEST.md), and byte-oriented Ascon reference vectors
+  (backend/tests/vectors/ascon-reference/MANIFEST.md). The vectors are not copied into this repository.
+No-std build: garudanet-core was built in release mode for wasm32-unknown-unknown with the stable
+  toolchain of rustup (rustc 1.97.1). It was not built for a Cortex-M target; none is installed.
+Core memory figures: std::mem::size_of on the host (aarch64), reported by the benchmark binary.
+Reviews: the new code was reviewed adversarially in two separate AI-assisted sessions, one before each
+  commit; their findings and the changes they led to are listed in paper/SUBMISSION-READINESS.md.
+Benchmark and probe, repeated: a first run at a2a192f (08:41:26 to 08:42:33) overlapped two seconds on
+  battery (pmset: "Using Batt" at 08:41:28, "Using AC" at 08:41:30) and one probe process was visibly
+  slower for ML-DSA-44 signing. It was discarded. The archived run is the one of 11:03:32 to 11:04:37;
+  pmset records no power change and no sleep during it.
+
+Fuzz campaigns of revision 6 (2026-11-25): the gate FAILS
+---------------------------------------------------------
+Toolchain for the fuzz build only: rustc 1.102.0-nightly (739adecd4 2026-11-24), cargo 1.102.0-nightly
+  (ae8f06eb4 2026-11-21), cargo-fuzz 0.13.2, libfuzzer-sys 0.4.13, llvm-cov from the same toolchain, in a
+  scratch RUSTUP_HOME. Build, source handling and seeds as in revision 4 (below), with ten targets: the
+  nine of revision 5 and fuzz_core_mask_keys. Exact versions and timestamps: data/fuzz/versions.txt.
+Three campaigns were started. One is archived.
+1. At 45debc7, all ten targets at once, from 08:09. Stopped by the authors after 28 minutes when the
+   second review reported, so that the archived campaign would be of the final commit. It had written
+   no artefact. Not archived.
+2. At a2a192f, all ten targets at once (twenty processes on twelve cores), fuzzing 08:45 to 09:45.
+   ARCHIVED in data/fuzz. The host was on mains power throughout and did not sleep (pmset log).
+   Between 09:25:33 and 09:30:19 libFuzzer wrote three timeout reports (27, 29 and 30 s for one
+   execution) and six slow-unit reports for three targets. A libFuzzer process exits on a timeout, so
+   three processes stopped there: both of fuzz_core_join (about 2,750 and 2,510 s) and one of fuzz_link
+   (about 2,745 s). The other seventeen processes report 3601 s. data/fuzz/corpus-additions.txt shows
+   corpus activity per target and minute around the event: it falls for most targets at once.
+   Re-execution: each of the nine reported inputs was run three times against the same binaries and
+   takes at most 5 ms (fuzz-summary.json, slow_units and timeouts).
+   Outcome: 2.13 billion executions, 19.2 processor-hours, no crash, sanitizer, out-of-memory or leak
+   artefact, no failed harness assertion. The gate requires every process to reach its budget and
+   admits no timeout, so it fails, and the article reports G25 as failing at this commit.
+   After the campaign vm.swapusage reported 9,986 MB of 11,264 MB of swap in use on the 24 GiB host.
+   The host was not instrumented during the campaign; memory pressure is a hypothesis.
+3. At a2a192f, five targets at a time (scripts/run_fuzz_campaign.sh ... 3600 2 5), from 09:48.
+   INVALID: the lid was closed at 10:17:36 and the host left mains power; it slept from 10:17:41 to
+   10:52:46 (pmset: "Entering Sleep state due to 'Clamshell Sleep' ... Using Batt"). caffeinate does
+   not prevent a clamshell sleep on battery. The campaign was stopped at 11:00. Not archived.
+Correction to the record of revision 5 (below): that campaign failed in the same way, about 47 minutes
+  into the hour and on the same three targets, and was attributed to a change from mains power to
+  battery one minute earlier. Campaign 2 above stalled in the same way with no power change. The
+  attribution is withdrawn in the article.
+What is needed to close G25: one undisturbed campaign on the batched schedule, about 2 h 15 min on
+  mains power with the lid open:
+    caffeinate -ims scripts/run_fuzz_campaign.sh <checkout> <work> 3600 2 5
+    scripts/fuzz_summary.py <work>/out data/fuzz <work>/src/fuzz/target/<triple>/release
+
+Earlier revisions
+=================
 
 Revision 5 (2026-11-17): what was re-run at commit 95f61c1 and what was kept
 ---------------------------------------------------------------------------
@@ -77,9 +162,6 @@ Outcome: no crash, sanitizer, out-of-memory or leak artefact; no failed harness 
   requires every process to reach its budget and admits no timeout, so it fails, and the article
   reports G25 as failing at this commit. The campaign was not repeated: the host was still on
   battery, and the authors chose to publish the revision with the gate failing.
-
-Earlier revisions
-=================
 
 Revision 4 (2026-11-16/17): what was re-run at commit c98a5e6 and what was kept
 -------------------------------------------------------------------------------

@@ -1,33 +1,33 @@
 INFO: Running with entropic power schedule (0xFF, 100).
-INFO: Seed: 3815342809
-INFO: Loaded 1 modules   (139794 inline 8-bit counters): 139794 [0x100f5aca0, 0x100f7ceb2), 
-INFO: Loaded 1 PC tables (139794 PCs): 139794 [0x100f7ceb8,0x10119efd8), 
-INFO:       14 files found in <work>/corpus/fuzz_fragment_reassembly
-INFO: seed corpus: files: 14 min: 4b max: 268b total: 2567b rss: 50Mb
-#15	INITED cov: 163 ft: 277 corp: 12/2061b exec/s: 0 rss: 51Mb
-#31	NEW    cov: 164 ft: 278 corp: 13/2064b lim: 268 exec/s: 0 rss: 51Mb L: 3/268 MS: 1 EraseBytes-
-#63	NEW    cov: 165 ft: 279 corp: 14/2315b lim: 268 exec/s: 0 rss: 52Mb L: 251/268 MS: 2 ChangeBinInt-EraseBytes-
-#82	NEW    cov: 165 ft: 280 corp: 15/2545b lim: 268 exec/s: 0 rss: 52Mb L: 230/268 MS: 4 ShuffleBytes-ChangeBit-CMP-InsertRepeatedBytes- DE: "\377\377\377\377\377\377\377\377"-
-#89	REDUCE cov: 165 ft: 280 corp: 15/2431b lim: 268 exec/s: 0 rss: 52Mb L: 154/268 MS: 2 ShuffleBytes-EraseBytes-
-#165	NEW    cov: 169 ft: 292 corp: 16/2499b lim: 268 exec/s: 0 rss: 52Mb L: 68/268 MS: 1 InsertRepeatedBytes-
-[... 1119 lines omitted ...]
-"H\000" # Uses: 46474
-"\000\000\001_\377\266\207\262" # Uses: 46240
-"\376\377\377r" # Uses: 39557
-"\034\377\377\377" # Uses: 39347
-"\376\377\377e" # Uses: 35875
-"\013\000" # Uses: 31593
-"\001\000\000\000\000\000\000\001" # Uses: 30742
-"\377\377\377\244" # Uses: 30081
-"?\000\000\000\000\000\000\000" # Uses: 30040
-"\000\000\000\362" # Uses: 29609
-"\001\000\000\000\000\000\000\002" # Uses: 22477
-"\377\377\377\347" # Uses: 14225
-"\000\000\000\000\000\000\000\000" # Uses: 10113
+INFO: Seed: 974106380
+INFO: Loaded 1 modules   (140939 inline 8-bit counters): 140939 [0x1029ac4b0, 0x1029ceb3b), 
+INFO: Loaded 1 PC tables (140939 PCs): 140939 [0x1029ceb40,0x102bf53f0), 
+INFO:        3 files found in <work>/corpus/fuzz_fragment_reassembly
+INFO: seed corpus: files: 3 min: 136b max: 268b total: 540b rss: 50Mb
+#4	INITED cov: 142 ft: 209 corp: 3/540b exec/s: 0 rss: 51Mb
+#5	NEW    cov: 143 ft: 211 corp: 4/614b lim: 268 exec/s: 0 rss: 51Mb L: 74/268 MS: 1 EraseBytes-
+#6	NEW    cov: 143 ft: 227 corp: 5/758b lim: 268 exec/s: 0 rss: 51Mb L: 144/268 MS: 1 CMP- DE: "\001\000\000\017\377\377\3736"-
+#10	NEW    cov: 143 ft: 239 corp: 6/825b lim: 268 exec/s: 0 rss: 51Mb L: 67/268 MS: 4 CMP-ChangeBinInt-EraseBytes-EraseBytes- DE: "\000\000\000\000"-
+#15	NEW    cov: 147 ft: 243 corp: 7/896b lim: 268 exec/s: 0 rss: 52Mb L: 71/268 MS: 5 InsertByte-InsertByte-ChangeBinInt-InsertByte-InsertByte-
+#16	NEW    cov: 147 ft: 246 corp: 8/1155b lim: 268 exec/s: 0 rss: 52Mb L: 259/268 MS: 1 CrossOver-
+[... 581 lines omitted ...]
+"\377\377\377\363" # Uses: 54430
+"\377\377\377\377\377\377\002\366" # Uses: 51938
+"\001\000\000*" # Uses: 54312
+"p\377\377\377" # Uses: 53763
+"\014\000\000\000\000\000\000\000" # Uses: 50627
+"\262\000\000\000" # Uses: 53008
+"\001E" # Uses: 53173
+"\372\377\377\377" # Uses: 52166
+"\376\377\377\260" # Uses: 51896
+"\376\377\377\320" # Uses: 50988
+"d\000\000\000\000\000\000\000" # Uses: 32846
+"\001\000\000\000\000\000\000\001" # Uses: 20563
+"\377\377\377\377\377\377\000\003" # Uses: 7108
 ###### End of recommended dictionary. ######
-Done 26357481 runs in 3601 second(s)
-stat::number_of_executed_units: 26357481
-stat::average_exec_per_sec:     7319
-stat::new_units_added:          1049
+Done 24248360 runs in 3601 second(s)
+stat::number_of_executed_units: 24248360
+stat::average_exec_per_sec:     6733
+stat::new_units_added:          523
 stat::slowest_unit_time_sec:    0
-stat::peak_rss_mb:              286
+stat::peak_rss_mb:              279

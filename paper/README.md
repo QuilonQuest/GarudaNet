@@ -6,45 +6,58 @@ LaTeX source of the manuscript
 > Networks with Crash-Consistent Recovery and Evidence-Bounded Verification**
 
 by Gokul Alex and Vishnu Vasudev, written from an end-to-end study of the
-GarudaNet reference implementation (EPIC-PQ-WSN-2026-DD01). The compiled
-article is `GarudaNet-PQ-WSN-SecAgg.pdf` in this directory (70 pages
-including five appendices).
+GarudaNet reference implementation (EPIC-PQ-WSN-2026-DD01). There are two
+compiled documents in this directory:
 
-Revision 5 (2026-11-17) is written against implementation commit `95f61c1`
-of <https://github.com/Epiisteme/GarudaNet>. That commit implements private
-aggregation (sensor-to-sensor ML-KEM key establishment, epoch-scoped secrets,
-verifiable shares, a pairwise roster echo), a sensor core that completes the
-join and runs the aggregation rounds without allocation, and a framed
-transport that carries every aggregation object in authenticated fragments.
-The article claims sum privacy for the aggregation layer, with a written
-proof, and 7 of 37 claim gates fail. Read
+- `GarudaNet-PQ-WSN-SecAgg.pdf`, the article (24 pages, about 10,700 words
+  of body);
+- `GarudaNet-PQ-WSN-SecAgg-supplement.pdf`, the supplementary material
+  (69 pages: the full design, the methodology, every result table, the
+  complete claim ledger, the limitations in detail, and appendices with the
+  lemma tables, the mutants, the negative cases, the privacy definition and
+  proof, and three design extensions).
+
+Revision 6 (2026-11-25) is written against implementation commit `a2a192f`
+of <https://github.com/Epiisteme/GarudaNet>. The `main` branch there is one
+documentation-only commit ahead of it (`9367a93`). At `a2a192f` the whole
+sensor side, join, pairwise key establishment and aggregation rounds, runs in
+an allocation-free core; every aggregation object travels in authenticated
+fragments; the lifecycle model rejects every seeded fault; the primitives
+reproduce published known-answer vectors; and a faulty dealer is named. The
+article claims sum privacy for the aggregation layer, with a written proof.
+Five of 39 claim gates fail: hardware (two), an independent audit, a
+refinement proof, and the fuzz gate, whose campaign found no defect and
+stalled before its budget. Read
 [`SUBMISSION-READINESS.md`](SUBMISSION-READINESS.md) before submitting; see
-also "What changed in revision 5" below.
+also "What changed in revision 6" below.
 
 ## Layout
 
 | Path | Content |
 | --- | --- |
-| `main.tex` | Preamble, title block, abstract, section inputs, bibliography |
-| `sections/01-…` to `10-…`, `A-appendix.tex` | Manuscript body in reading order, then five appendices (lemma tables, mutants, negative cases, the privacy definition and proof, design extensions) |
+| `main.tex`, `article/00-…` to `09-…` | The article: abstract, introduction, related work, model, protocol, security analysis, implementation and method, results, discussion, conclusion |
+| `supplement.tex`, `sections/03-…` to `08-…`, `A-appendix.tex` | The supplementary material, numbered with the prefix S, and its five appendices |
+| `sections/10-declarations.tex` | Declarations, printed at the end of the article |
+| `preamble.tex`, `titleblock.tex` | Packages and macros shared by both documents; title, authors and affiliations |
 | `SUBMISSION-READINESS.md` | Readiness verdict, the review findings with code locations, and the work required before submission |
 | `submission/highlights.md` | Draft highlights |
 | `figures/*.tex` | TikZ and pgfplots sources: architecture, join sequence, epoch state machine, lifecycle model, scaling, aggregation epoch, wire costs |
 | `references.bib` | 71 references; every DOI was checked against Crossref before inclusion |
 | `scripts/make_evidence.py` | Regenerates every evidence-derived number, table body and plot table from `data/`, and asserts the exact quantities quoted in the text |
-| `scripts/mutation_analysis.py` | Builds 21 single-guard mutants of the TLA+ and Tamarin models in a scratch directory and runs them |
+| `scripts/mutation_analysis.py` | Builds 21 single-guard mutants of the TLA+ and Tamarin models in a scratch directory and runs them; reads the list of invariants from the specification |
 | `scripts/run_fuzz_campaign.sh`, `scripts/fuzz_summary.py` | Run the fuzz campaign on a scratch clone and reduce its output to the archived summary |
 | `data/environment.txt` | Toolchain, dependency versions, tools, machine, commands |
 | `data/host-benchmark.json`, `data/bench/` | `garudanet-bench` report (run 1) and all ten process runs |
 | `data/probe/` | Probe source and manifest (links both crates), and raw timing samples of three process runs |
-| `data/test-summary.txt` | `cargo test --workspace --all-features` (176 tests passing), the run without the `pqc` feature (82), and the linter and formatter exit codes |
+| `data/test-summary.txt` | `cargo test --workspace --all-features` (220 tests passing), the run without the `pqc` feature (91), and the linter and formatter exit codes |
+| `data/kat-summary.txt`, `data/loc.txt` | Tallies of the known-answer tests per algorithm and mode; source line counts per path |
 | `data/formal/` | Tamarin proof logs, summaries, version and model SHA-256 digests |
-| `data/tla/` | TLC logs for three lifecycle profiles, Apalache logs to lengths 7, 8 and 10, digests; one archived earlier log |
+| `data/tla/` | TLC logs for three lifecycle profiles, Apalache logs to lengths 7, 8 and 10, digests of the specification and configurations |
 | `data/tla/secagg/` | The fourteen TLC runs of the aggregation release-rule specification: six safe profiles, two reachability profiles and six mutants, with their configurations and digests |
-| `data/mutation/` | Mutation results and the diff of every mutant, including the proposed strengthening of the specification |
+| `data/mutation/` | Mutation results and the diff of every mutant |
 | `data/fuzz/` | Campaign summary, tool versions, per-process log extracts, corpus digests and the seed generator |
 | `data/gen/` | Generated: `evidence.tex` macros, plot tables, `evidence-summary.json` |
-| `Makefile` | `make` regenerates `data/gen/` and builds the PDF |
+| `Makefile` | `make` regenerates `data/gen/`, builds the supplement and then the article, which cites the supplement's sections and tables through `xr` |
 
 No host or model result is relabelled as microcontroller, radio, energy or
 side-channel evidence; those fields are `null` in the benchmark report and the
@@ -60,7 +73,9 @@ Requirements: TeX Live 2023 or later with `biblatex`, `pgfplots`, `siunitx`,
 `booktabs`, `tabularx`, `authblk`, `cleveref` and `microtype`, and `python3`
 with `numpy` for the evidence generator. The bibliography uses the `bibtex`
 backend of `biblatex`; a residual "rerun BibTeX" notice from that backend is
-benign (all 71 references resolve in citation order).
+benign (all references resolve in citation order). `make` builds
+`supplement.tex` first, because the article reads `supplement.aux` for its
+cross-references into the supplement.
 
 ## Reproducing the evidence
 
@@ -91,18 +106,68 @@ It writes mutants only to the scratch directory and does not modify the checkout
 The fuzz campaign needs a nightly Rust toolchain and `cargo-fuzz` on `PATH`:
 
 ```sh
-scripts/run_fuzz_campaign.sh <GarudaNet checkout> <work dir> 3600 2
-python3 scripts/fuzz_summary.py <work dir>/out data/fuzz
+scripts/run_fuzz_campaign.sh <GarudaNet checkout> <work dir> 3600 2 5
+python3 scripts/fuzz_summary.py <work dir>/out data/fuzz <work dir>/src/fuzz/target/<triple>/release
 ```
 
 The first command clones the checkout into the work directory, fuzzes it as
-committed with the lockfile the fuzz package ships, generates seeds, runs all
-nine targets concurrently (two processes each, one hour per process) and
-exports source coverage. The second writes `data/fuzz/fuzz-summary.json`.
+committed with the lockfile the fuzz package ships, generates seeds, runs the
+ten targets (two processes each, one hour per process) and exports source
+coverage. The last argument is the number of targets run at a time; without
+it all ten run at once, which is how the archived campaign ran and stalled.
+The second command writes `data/fuzz/fuzz-summary.json` and re-executes
+every reported slow or timed-out input against the fuzz binaries.
 `make` fails if a crash, sanitizer, out-of-memory or leak artefact exists or
 if a reported slow input does not re-execute quickly. It computes whether
 the gate passes (every process to its budget, no timeout) and requires the
 ledger row of G25 to say the same.
+
+## What changed in revision 6
+
+- **The article was restructured for submission.** One 70-page document
+  became an article of about 10,700 words and a supplement. The article
+  leads with the contributions: post-quantum secure aggregation with
+  epoch-scoped recovery, a privacy definition and proof with a
+  model-checked core, the whole sensor side in an allocation-free core,
+  machine-checked analysis of the join and of crash recovery, and measured
+  costs under the evidence discipline. The supplement keeps every table and
+  the full ledger. Related work gained a positioning table.
+- **Key establishment in the sensor core (G37 closed).** The sensor side of
+  pairwise mask-key establishment now runs without allocation, behind a
+  key-store and a directory interface. Peer keys are not stored. At 32
+  members the sensor with the lowest identifier needs 37,031 bytes of static
+  memory for it, most of it the 26,300-byte bundle.
+- **The lifecycle model rejects every seeded fault (G23 closed).** The
+  specification records the booted epoch and the counter it was checked
+  against, with a new invariant, and all 21 mutants are rejected.
+- **Known-answer tests (G38, new).** 481 NIST ACVP cases for ML-KEM-512 and
+  ML-DSA-44/65 and 3,139 byte-oriented Ascon reference vectors pass against
+  the locked crates. This is not a validation.
+- **A faulty dealer is named (G39, new).** Holders report unusable share
+  pairs with their masked input; the aggregator names a dealer reported by
+  more holders than may be faulty and leaves a lone complaint unresolved.
+- **Recovery rolls forward.** The mutation analysis had shown that failing
+  closed after the counter advance strands a node. The recovery function is
+  now decided by the hardware counter, as the model is.
+- **Defects found by review.** An independent review of the new code found,
+  among other things, that the core's roots were usable before key
+  establishment had finished. They are now staged until it has. The
+  article and `SUBMISSION-READINESS.md` list every finding.
+- **The fuzz campaign.** The gate (G25) fails again. The campaign at
+  `a2a192f` over ten targets ran 2.13 billion executions in 19.2
+  processor-hours with no crash and no failed assertion. Forty minutes in,
+  the host stalled for five minutes; libFuzzer wrote three timeout and six
+  slow-unit reports and three of twenty processes stopped. All nine inputs
+  re-execute in at most 5 ms. The host was on mains power throughout, so
+  the explanation revision 5 gave for the same failure, the switch to
+  battery, is withdrawn. The gate was not relaxed. The campaign script can
+  now run the targets in batches; a retry on that schedule was lost when
+  the host slept. The ledger has 39 gates, 34 passing and 5 failing.
+- **Evidence regenerated at the new commit** from a fresh clone: tests
+  (220), benchmark (17 security cases, core memory for rounds and key
+  establishment), probe, known-answer tallies, TLC, Apalache, mutation and
+  the fuzz campaign. The Tamarin proofs and the aggregation-model runs were
+  kept; their model digests were compared with the files at `a2a192f`.
 
 ## What changed in revision 5
 
@@ -232,10 +297,15 @@ ledger row of G25 to say the same.
 
 ## Adapting to a journal template
 
-The body is about 24,000 words, which is long for most journals; see
-`SUBMISSION-READINESS.md` for options. The manuscript is written in the single-column Springer Nature style
-(numbered references in citation order with DOIs, `Fig.`/`Table` captions,
-Declarations section). To port it to `sn-jnl.cls`, replace the title block in
-`main.tex` with the class's `\author`/`\affil` macros and keep the section
-files unchanged; for an Elsevier journal use `elsarticle` with `\input` of the
-same section files.
+The article body is about 10,700 words, within the range most journals in
+this area accept, and the supplement carries the rest. Both are written in
+the single-column Springer Nature style (numbered references in citation
+order with DOIs, `Fig.`/`Table` captions, a Declarations section). To port
+the article to `sn-jnl.cls`, replace `titleblock.tex` with the class's
+`\author`/`\affil` macros and keep the files under `article/` unchanged; for
+an Elsevier journal use `elsarticle` with `\input` of the same files. The
+supplement is submitted as a separate PDF. The article refers to it as
+"Supplementary Section", "Supplementary Table" and "Supplementary Fig." with
+the numbers the supplement prints; if a journal renumbers supplementary
+material, change the three macros `\supp`, `\supptab` and `\suppfig` in
+`main.tex`.

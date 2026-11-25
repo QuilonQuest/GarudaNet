@@ -1,117 +1,31 @@
-% GarudaNet research article -- single-column journal manuscript.
-% Build: make   (runs scripts/make_evidence.py, then latexmk; bibtex backend for biblatex)
+% GarudaNet research article -- main manuscript (single column).
+% Build: make   (runs scripts/make_evidence.py, builds supplement.tex, then this file)
 \documentclass[11pt,a4paper]{article}
-
-% ---------- Page geometry and fonts (Springer Nature style single column) ----------
-\usepackage[a4paper,textwidth=6.1in,textheight=9.0in,top=1.1in]{geometry}
-\usepackage[T1]{fontenc}
-\usepackage[utf8]{inputenc}
-\usepackage{lmodern}
-\usepackage{microtype}
-\usepackage{amsmath,amssymb,amsthm}
-\usepackage{mathtools}
-\usepackage{booktabs}
-\usepackage{array}
-\usepackage{tabularx}
-\usepackage{multirow}
-\usepackage{threeparttable}
-\usepackage{siunitx}
-\usepackage{xcolor}
-\usepackage{graphicx}
-\usepackage{float}
-\usepackage[section]{placeins}
-\renewcommand{\topfraction}{0.9}
-\renewcommand{\bottomfraction}{0.7}
-\renewcommand{\textfraction}{0.07}
-\renewcommand{\floatpagefraction}{0.75}
-\setcounter{topnumber}{3}
-\setcounter{totalnumber}{5}
-\usepackage[font=small,labelfont=bf,labelsep=space,justification=justified]{caption}
-\usepackage{subcaption}
-\usepackage{enumitem}
-\usepackage{authblk}
-\usepackage{tikz}
-\usetikzlibrary{arrows.meta,positioning,shapes.geometric,shapes.misc,calc,fit,backgrounds,decorations.pathreplacing}
-\usepackage{pgfplots}
-\pgfplotsset{compat=1.18}
-\usepackage[style=numeric-comp,sorting=none,maxbibnames=9,minbibnames=6,giveninits=true,doi=true,url=false,isbn=false,backend=bibtex,defernumbers=false]{biblatex}
-\addbibresource{references.bib}
-\usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=blue!60!black,urlcolor=blue!60!black]{hyperref}
-\usepackage[capitalise,noabbrev]{cleveref}
-\crefname{figure}{Fig.}{Figs.}
-\Crefname{figure}{Fig.}{Figs.}
-
-\sisetup{detect-all,group-separator={\,},group-minimum-digits=4,range-phrase={--}}
-\renewcommand{\figurename}{Fig.}
-\setlist{nosep,leftmargin=*}
-\setlength{\parskip}{0pt}
-\renewcommand{\arraystretch}{1.12}
-
-% ---------- Theorem-like environments ----------
-\newtheorem{definition}{Definition}
-\newtheorem{proposition}{Proposition}
-
-% ---------- Macros ----------
-\newcommand{\gn}{GarudaNet}
-\newcommand{\code}[1]{\texttt{#1}}
-\newcommand{\hostverified}{\textsf{host-verified}}
-\newcommand{\hostmeasured}{\textsf{host-measured}}
-\newcommand{\hostmodelled}{\textsf{host-modelled}}
-\newcommand{\symbolicproof}{\textsf{symbolic-proof}}
-\newcommand{\modelchecked}{\textsf{model-checked}}
-\newcommand{\pendinghw}{\textsf{pending-hardware}}
-\newcommand{\writtenproof}{\textsf{written-proof}}
-\newcommand{\lem}[1]{\emph{#1}}
-
-% ---------- Evidence macros generated from data/ by scripts/make_evidence.py ----------
-\input{data/gen/evidence}
-% Claim-ledger totals; scripts/make_evidence.py asserts them against the rows of the ledger table.
-\newcommand{\GatesTotal}{thirty-seven}
-\newcommand{\GatesPass}{thirty}
-\newcommand{\GatesFail}{seven}
-\newcommand{\Zmod}{\mathbb{Z}_{2^{32}}}
-\newcommand{\mask}{\mathsf{M}}
-\newcommand{\Hash}{\mathsf{H}}
-\newcommand{\XOF}{\mathsf{XOF}}
-\newcommand{\AEAD}{\mathsf{AEAD}}
-\DeclareMathOperator{\Enc}{Enc}
-\DeclareMathOperator{\Dec}{Dec}
-
-% ---------- Title block ----------
-\title{\textbf{GarudaNet: Post-Quantum Authenticated Secure Aggregation for Wireless Sensor Networks with Crash-Consistent Recovery and Evidence-Bounded Verification}}
-
-\author[1,*]{Gokul Alex}
-\author[2]{Vishnu Vasudev}
-\affil[1]{Department of Computer Science, University of Kerala, Palayam, Thiruvananthapuram, 695034, Kerala, India}
-\affil[2]{Department of Electronics and Communication Engineering, Sree Buddha College of Engineering, Pattoor, Alappuzha, 690529, Kerala, India}
-\affil[*]{Corresponding author. E-mail: \href{mailto:gokulalex@gmail.com}{gokulalex@gmail.com}; contributing author: \href{mailto:vishnu.user13@gmail.com}{vishnu.user13@gmail.com}}
-\renewcommand\Authands{ and }
-\date{}
-
+\input{preamble}
+% Cross-references into the supplementary material, which is a separate PDF.
+\usepackage{xr}
+\externaldocument[S-]{supplement}
+\newcommand{\supp}[1]{Supplementary Section~\ref*{S-#1}}
+\newcommand{\supptab}[1]{Supplementary Table~\ref*{S-#1}}
+\newcommand{\suppfig}[1]{Supplementary Fig.~\ref*{S-#1}}
+\newtheorem{theorem}{Theorem}
+\input{titleblock}
 \begin{document}
 \maketitle
 
-\begin{abstract}
-\noindent
-Wireless sensor networks that report aggregates face an archive adversary who records traffic for a future quantum computer, a gateway that may try to read individual readings, and a physical adversary who interrupts or rolls back a node. We present \gn{}, a Rust implementation composing an ML-KEM-512/ML-DSA join whose ephemeral key is erased before confirmation, Ascon-AEAD128 frames, double-masked aggregation whose pairwise keys the sensors establish with each other over ML-KEM-512 and whose recoverable secrets live for one epoch, verifiable Shamir recovery, a chained Merkle accumulator and a crash-consistent journal. We define sum privacy as a game and prove that a gateway colluding with $c$ of $n$ sensors learns only the honest survivors' sum when $2t>n+c$. The proof is written; the release rules it rests on are model-checked by TLC on six profiles, with six mutants rejected. The model checker also refuted our own simplification: without a pairwise roster echo, three inconsistent rosters unmask a sensor that is asked for nothing. Three Tamarin theories prove \evTamarinLemmas{} lemmas on the join, and mutation analysis rejects \evMutantsKilled{} of \evMutantsTotal{} faults seeded in the join and lifecycle models. A fuzz campaign of \evFuzzCpuHours{} processor-hours over nine targets finds no crash, but fails its own gate: a power change stalled the host and three processes stopped early. On a host, all \evTestsTotal{} tests pass, and an allocation-free sensor core completes the join and runs the aggregation rounds against the gateway in \evCoreRoundsStaticBytes{} bytes of static memory, producing the reference sensor's objects byte for byte. Every aggregation object travels in authenticated fragments. Privacy is expensive: at $n=32$ a sensor sends \evEpochUpBytes{} bytes of aggregation objects per epoch beyond its reading, \evEpochUpAirBytes{} bytes on the air in \evEpochUpFrames{} frames, and a join costs \num{17351} bytes. Of \GatesTotal{} evidence-classed claim gates, \GatesFail{} fail with named blockers. Nothing has run on a microcontroller or over a radio.
-\end{abstract}
+\input{article/00-abstract}
 
-\noindent\textbf{Keywords:} Post-quantum cryptography, Secure aggregation, Wireless sensor networks, Formal verification, Model checking, Fuzzing, Crash consistency
-
-\input{sections/01-introduction}
-\input{sections/02-related-work}
-\input{sections/03-system-and-threat-model}
-\input{sections/04-protocol-design}
-\input{sections/05-implementation}
-\input{sections/06-formal-models}
-\input{sections/07-results}
-\input{sections/08-limitations}
-\input{sections/09-conclusion}
+\input{article/01-introduction}
+\input{article/02-related-work}
+\input{article/03-model}
+\input{article/04-protocol}
+\input{article/05-security}
+\input{article/06-implementation}
+\input{article/07-results}
+\input{article/08-discussion}
+\input{article/09-conclusion}
 \input{sections/10-declarations}
 
 \printbibliography
-
-\input{sections/A-appendix}
-
 
 \end{document}

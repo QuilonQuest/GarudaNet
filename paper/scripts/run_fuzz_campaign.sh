@@ -1,14 +1,18 @@
 #!/usr/bin/env bash
-# Fuzz campaign over the nine GarudaNet cargo-fuzz targets.
+# Fuzz campaign over the ten GarudaNet cargo-fuzz targets.
 #
-#   run_fuzz_campaign.sh <GarudaNet checkout> <work dir> [seconds per job] [jobs per target]
+#   run_fuzz_campaign.sh <GarudaNet checkout> <work dir> [seconds per job] [jobs per target] [targets at a time]
 #
 # The checkout is never modified: it is cloned into <work dir>/src and the
 # clone is fuzzed as committed, with the lockfile the fuzz crate ships.
 # Requires a nightly cargo and cargo-fuzz on PATH (the sanitizer and coverage
-# flags are nightly-only). All nine targets run concurrently, each with
-# <jobs> libFuzzer processes that share one corpus, under AddressSanitizer with
-# debug assertions (the cargo-fuzz defaults).
+# flags are nightly-only). Each target runs <jobs> libFuzzer processes that share
+# one corpus, under AddressSanitizer with debug assertions (the cargo-fuzz
+# defaults). By default all ten targets run concurrently. With <targets at a
+# time> they run in consecutive batches of that many, each process with the
+# same time budget, so that the processes do not outnumber the cores: twenty
+# sanitizer processes on a twelve-core host twice stalled for minutes and
+# stopped some of them at the per-execution timeout.
 #
 # Outputs in <work dir>/out: versions.txt, per-job libFuzzer logs, corpus and
 # artifact listings, and llvm-cov exports of the final corpora. Run
@@ -19,9 +23,10 @@ CHECKOUT=$(cd "$1" && pwd)
 WORK=$(mkdir -p "$2" && cd "$2" && pwd)
 SECONDS_PER_JOB=${3:-3600}
 JOBS=${4:-2}
+AT_A_TIME=${5:-0}
 HERE=$(cd "$(dirname "$0")" && pwd)
 DATA="$HERE/../data/fuzz"
-TARGETS="fuzz_frame_open fuzz_join_decode fuzz_fragment_reassembly fuzz_journal_recover fuzz_gateway_verify fuzz_secagg_decode fuzz_core_join fuzz_core_secagg fuzz_link"
+TARGETS="fuzz_frame_open fuzz_join_decode fuzz_fragment_reassembly fuzz_journal_recover fuzz_gateway_verify fuzz_secagg_decode fuzz_core_join fuzz_core_secagg fuzz_link fuzz_core_mask_keys"
 TRIPLE=$(rustc -vV | sed -n 's/^host: //p')
 OUT="$WORK/out"
 export CARGO_NET_OFFLINE=${CARGO_NET_OFFLINE:-true}
@@ -47,6 +52,7 @@ test -f "$WORK/src/fuzz/Cargo.lock" || { echo "fuzz/Cargo.lock is missing from t
   echo "host_triple: $TRIPLE"
   echo "seconds_per_job: $SECONDS_PER_JOB"
   echo "jobs_per_target: $JOBS"
+  echo "targets_at_a_time: $([ "$AT_A_TIME" -gt 0 ] && echo "$AT_A_TIME" || echo all)"
   echo "sanitizer: address; debug_assertions: on"
   echo "started_utc: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
 } > "$OUT/versions.txt"
@@ -85,25 +91,38 @@ for crate in ml-kem ml-dsa ascon-aead libfuzzer-sys; do
 done
 BIN="$WORK/src/fuzz/target/$TRIPLE/release"
 
-# ---- 4. campaign: all targets concurrently ----
-pids=""
-for t in $TARGETS; do
-  mkdir -p "$OUT/$t/logs" "$OUT/$t/artifacts" "$WORK/corpus/$t"
-  rm -rf "$WORK/corpus/$t"; cp -R "$WORK/seeds/$t" "$WORK/corpus/$t"
-  ls "$WORK/seeds/$t" | wc -l | tr -d ' ' > "$OUT/$t/seed-count.txt"
-  (
-    cd "$OUT/$t/logs"
-    set +e
-    ASAN_OPTIONS=detect_odr_violation=0 "$BIN/$t" "$WORK/corpus/$t" \
-      -artifact_prefix="$OUT/$t/artifacts/" \
-      -max_total_time="$SECONDS_PER_JOB" -jobs="$JOBS" -workers="$JOBS" \
-      -max_len="$(max_len "$t")" -timeout=25 -print_final_stats=1 \
-      > driver.log 2>&1
-    echo "$?" > ../exit-code.txt
-  ) &
-  pids="$pids $!"
-done
-for p in $pids; do wait "$p" || true; done
+# ---- 4. campaign ----
+run_batch() {
+  pids=""
+  for t in "$@"; do
+    mkdir -p "$OUT/$t/logs" "$OUT/$t/artifacts" "$WORK/corpus/$t"
+    rm -rf "$WORK/corpus/$t"; cp -R "$WORK/seeds/$t" "$WORK/corpus/$t"
+    ls "$WORK/seeds/$t" | wc -l | tr -d ' ' > "$OUT/$t/seed-count.txt"
+    (
+      cd "$OUT/$t/logs"
+      set +e
+      ASAN_OPTIONS=detect_odr_violation=0 "$BIN/$t" "$WORK/corpus/$t" \
+        -artifact_prefix="$OUT/$t/artifacts/" \
+        -max_total_time="$SECONDS_PER_JOB" -jobs="$JOBS" -workers="$JOBS" \
+        -max_len="$(max_len "$t")" -timeout=25 -print_final_stats=1 \
+        > driver.log 2>&1
+      echo "$?" > ../exit-code.txt
+    ) &
+    pids="$pids $!"
+  done
+  for p in $pids; do wait "$p" || true; done
+  echo "batch_finished_utc: $(date -u +%Y-%m-%dT%H:%M:%SZ) $*" >> "$OUT/versions.txt"
+}
+if [ "$AT_A_TIME" -gt 0 ]; then
+  set -- $TARGETS
+  while [ $# -gt 0 ]; do
+    batch=""; i=0
+    while [ $# -gt 0 ] && [ "$i" -lt "$AT_A_TIME" ]; do batch="$batch $1"; shift; i=$((i + 1)); done
+    run_batch $batch
+  done
+else
+  run_batch $TARGETS
+fi
 echo "finished_utc: $(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$OUT/versions.txt"
 
 # ---- 5. corpus and artifact listings ----

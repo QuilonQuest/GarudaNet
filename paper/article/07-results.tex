@@ -1,0 +1,114 @@
+\section{Results}\label{sec:results}
+
+\subsection{Claims and their evidence}
+\Cref{tab:claims} groups the \GatesTotal{} claim gates, of which \GatesPass{} pass. The \GatesFail{} that fail are not defects found and left. Four are the things a host artefact cannot supply: measurements on hardware (two gates), an independent audit, and a proof that the models refine the code. The fifth is the fuzz campaign, which found no defect and was cut short when the host stalled; we report its gate as failing and do not relax it.
+
+\begin{table}[htbp]
+\centering
+\caption{Summary of the claim ledger (the full ledger is \supptab{tab:ledger} and its continuation). A passing group certifies the sub-claims of its gates and nothing wider; \emph{host adapters} marks results obtained with host stand-ins for the sensor's protected services.}
+\label{tab:claims}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{1.5cm}>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}p{2.6cm}@{}}
+\toprule
+Claim group & Gates & Evidence & Status \\
+\midrule
+Authenticated join, downgrade and revocation rejection, single-use ephemeral key & G1--G3 & tests on the real primitives & Pass \\
+Replay discipline, exact aggregation with dropouts, fail-closed arithmetic & G4--G6 & tests & Pass \\
+Accumulator, gateway policy, crash recovery, rollback floors, group-root replacement & G7--G11 & tests (software secure element) & Pass \\
+Object sizes, timings, scale, wire profile, adaptive policy, loss model & G12--G17 & measurements; two analytic models & Pass \\
+Join, policy and rekey theories: \evTamarinLemmas{} lemmas & G18--G20 & Tamarin & Pass \\
+Lifecycle model: sixteen invariants, four liveness properties; all seeded faults rejected & G21--G23 & TLC, Apalache, mutation & Pass \\
+Models refine the Rust code & G24 & -- & Fail: no refinement proof \\
+Fuzz campaign, ten targets & G25 & libFuzzer, AddressSanitizer & \evFuzzGate \\
+Cycles, stack, flash, energy, leakage on a microcontroller & G26, G27 & needs hardware & Fail: no hardware \\
+Independent audit; external review of models, proof and code & G28 & -- & Fail: not performed \\
+Pairwise roots by authenticated ML-KEM; epoch-scoped secrets; forged share detected & G29--G31 & tests & Pass \\
+Sum privacy defined and proved; release rules model-checked & G32, G34 & written proof; TLC & Pass (written proof) \\
+Sensor core: join, key establishment and rounds without allocation, byte-compatible & G33, G35, G37 & interoperability tests & Pass (host adapters) \\
+Every aggregation object in authenticated fragments, bound to its sender & G36 & tests & Pass (host, no radio) \\
+Primitives reproduce published known-answer vectors & G38 & NIST ACVP and reference vectors & Pass (host) \\
+Dealer that corrupts more share pairs than may be faulty is named and can be excluded; fewer reports left unresolved & G39 & tests & Pass \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{The core and the reference are one protocol}\label{sec:results:core}
+A sensor run twice, in the core and in the reference implementation, with the same pairwise roots, the same entropy and the same inputs, produces the same four uplink objects byte for byte: the share deal, the masked input, the roster echoes for a roster with a dropout, and the release. The comparison holds at member identifiers 63 and 64, which sit in the top bits of every bitmap and at the end of every fixed array. For key establishment, where each side draws its own ML-KEM randomness, the evidence is end to end: core and reference sensors establish roots with each other under PA-issued ML-DSA-44 certificates and then aggregate, and the masks cancel and every share opens only if both implementations derived the same root for every pair.
+
+Clusters of core sensors, and clusters in which core and reference sensors alternate, run whole epochs against the unmodified gateway with every object in frames in both directions: all present, with sensors dropped after masking, and with the dropouts returned. Every sum is exact and no share fault is recorded. At the normative profile 32 core sensors complete an epoch with ten dropouts, the most the threshold allows. Differential fuzzing extends the comparison beyond the paths the tests choose: over \evFuzzRoundsExecsMillions{} million executions of the rounds target, through out-of-order and repeated steps, the two sensors never disagree on an outcome, on the reason for a refusal or on a byte of output.
+
+The rules hold on the link. A gateway that signs two rosters for one epoch, shows one to two sensors and the other to three, and then hands every sensor every echo addressed to it, obtains releases for the roster that reached a quorum and a threshold error from the two sensors that echoed the other. A roster that is well formed and correctly framed but signed by another ML-DSA-65 key produces no echo. A relay that substitutes a ciphertext during key establishment, with or without repairing the signed digest list, is refused. A sensor that resets after dealing refuses the epoch it had started, and so does a gateway that restarts.
+
+\subsection{What privacy costs on the wire}\label{sec:results:cost}
+\emph{Join.} The four join messages total \num{17351} bytes, \num{15611} of them ML-DSA keys and signatures. A classical join of the same structure, computed with X25519 and Ed25519 sizes, would be \evJoinClassicalBytes{} bytes, so the post-quantum suite multiplies the join by \evJoinPqFactor{}. At the normative rekey interval it amounts to 17 bytes per epoch.
+
+\emph{Key establishment.} Establishing the 496 pairwise roots of a 32-sensor cluster takes \SI{\evSetupMsThirtyTwo}{\milli\second} of computation on the host. A sensor sends \evSetupUpMeanThirtyTwo{} bytes and receives \evSetupDownMeanThirtyTwo{} on average; \SI{\evSetupAdvertSharePercent}{\percent} of what it receives is the other sensors' signed advertisements. This is paid once per generation.
+
+\emph{An epoch.} \Cref{tab:framed} gives the steady-state cost. At $n=32$ a sensor sends a deal of \evDealBytes{} bytes, its masked input, \evEchoBytes{} bytes of echoes and a release of \evReleaseBytes{} bytes: \evEpochUpFrames{} frames and \evEpochUpAirBytes{} bytes on the air, of which framing is \SI{\evFramingOverheadPercent}{\percent} on top of the objects. It receives \evEpochDownFrames{} frames and \evEpochDownAirBytes{} bytes. For the cluster one epoch is \evEpochAirBytes{} bytes; at 250\,kbit/s that is \SI{\evEpochAirSeconds}{\second}, or \SI{\evEpochAirPercent}{\percent} of a 300-second epoch, on a loss-free link and before physical-layer and MAC overhead. The cost is owed in every epoch whether or not anyone drops, because shares must be dealt before anyone knows who will, and it is linear in the roster for a sensor: sub-clusters of eight cut what a sensor transmits to \evEpochUpEightAirBytes{} bytes and keep the proof per sub-cluster, at the price of revealing sub-cluster sums. A protected reading by itself is one \evReadingFrameBytes{}-byte frame. Privacy against the gateway, and not the post-quantum join, is the dominant steady-state cost of the design.
+
+\begin{table}[htbp]
+\centering
+\caption{One epoch on the framed link, per sensor, every sensor present, $d=4$, $t=\lfloor 2n/3\rfloor+1$ (\hostmeasured{}; the $n=32$ row is asserted against a run of 32 sensors). Bytes on air are object bytes plus \evFrameOverheadBytes{} per frame; physical-layer and MAC headers are not included.}
+\label{tab:framed}
+\footnotesize
+\begin{tabular}{@{}rrrrrrr@{}}
+\toprule
+ & \multicolumn{3}{c}{Sent} & \multicolumn{3}{c}{Received} \\
+\cmidrule(lr){2-4}\cmidrule(l){5-7}
+$n$ & Frames & Object bytes & Bytes on air & Frames & Object bytes & Bytes on air \\
+\midrule
+\evFramedRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Computation and memory}\label{sec:results:compute}
+\Cref{tab:timing} gives host timings. They locate costs relative to each other and say nothing about a Cortex-M device. Computation is small beside communication: a sensor's whole epoch, deal, 31 share checks, mask, echo and release, is under a millisecond on the host, and the aggregator verifies 1,024 released shares and reconstructs 32 secrets in about ten milliseconds. A join takes \SI{\evJoinMs}{\milli\second} for both parties, most of it ML-DSA.
+
+\begin{table}[htbp]
+\centering
+\caption{Host timings, median over the pooled samples of three processes, in microseconds (\hostmeasured{}; Apple M4 Pro, unaudited pure-Rust lattice code; not a microcontroller measurement). \supptab{tab:timings} gives confidence intervals and percentiles.}
+\label{tab:timing}
+\footnotesize
+\begin{tabular}{@{}lr@{\qquad}lr@{}}
+\toprule
+Primitive & Median & Protocol step at $n=32$, $t=22$ & Median \\
+\midrule
+ML-KEM-512 key generation & \evKemKeygenUs & Share deal, one sensor & \evDealUs \\
+ML-KEM-512 encapsulation & \evKemEncapsUs & Open and check 31 share pairs & \evReceiveUs \\
+ML-KEM-512 decapsulate and erase & \evKemDecapsUs & Mask one reading, $d=4$ & \evMaskOneUs \\
+ML-DSA-44 sign / verify & \evDsaSmallSignUs{} / \evDsaSmallVerifyUs & Echo a roster to 31 survivors & \evEchoUs \\
+ML-DSA-65 sign / verify & \evDsaLargeSignUs{} / \evDsaLargeVerifyUs & Verify 31 echoes and release & \evReleaseUs \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\Cref{tab:coremem} gives the static memory of the sensor core. The aggregation rounds need \evCoreRoundsStaticBytes{} bytes at $n=32$: the reassembly buffer for the share deliveries, a 64-byte share pair per member, the root table and the buffer for the deal. The join needs \evCoreJoinStaticBytes{} bytes, dominated by the 9,374-byte second message. Key establishment needs most, \evKeySetupTotalBytes{} bytes for the sensor with the lowest identifier, because its bundle carries 31 ciphertexts under one signature; the state machine itself is \evKeySetupStateBytes{} bytes and no peer key is stored. The three phases do not overlap in time, so their buffers need not be held together. These are sizes of data structures compiled for the host. They show that the sensor side is bounded and of the order a 64-kilobyte device can hold at $n=32$, and that $n=64$ is not; stack depth and the working memory of the lattice code are not included.
+
+\begin{table}[htbp]
+\centering
+\caption{Static memory of the sensor core in bytes (\hostmeasured{}: \code{size\_of} on the host, not a microcontroller measurement). \emph{Rounds}: driver with reassembly buffer, root table, reply buffer and two radio frames. \emph{Key establishment}: state machine, the bundle of the lowest-numbered sensor, the largest delivery and one advertisement.}
+\label{tab:coremem}
+\footnotesize
+\begin{tabular}{@{}rrrrr@{}}
+\toprule
+$n$ & Rounds & Key establishment, state & Key establishment, total & Join \\
+\midrule
+\evCoreMemMainRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Robustness of the implementation}\label{sec:results:robust}
+All \evTestsTotal{} tests pass, with and without the post-quantum feature, and the linter passes with warnings as errors. The \evBenchCases{} adversarial benchmark cases pass in each of ten process runs; each is a specific rejection, not an absence of failure. \evFuzzSentence{} The campaign of the previous revision stalled in the same way; we keep the gate as it is and report it as failing (\supp{sec:results:fuzz}). The locked versions of the primitive crates reproduce every NIST ACVP known-answer case that their public interfaces can express, \evKatPassed{} of \evKatRun{}: \evKatMlKem{} for ML-KEM-512 (key generation, encapsulation, decapsulation and the key checks), \evKatMlDsa{} for ML-DSA-44 and ML-DSA-65 (key generation, signing and verification of pure ML-DSA) and \evKatAsconAcvp{} for Ascon, whose ACVP samples are mostly bit-oriented. A further \evKatAsconReference{} byte-oriented reference vectors cover the three Ascon functions (\supp{sec:results:kat}). This is functional agreement with the standards on a host, not a validation.
+
+\subsection{What the analyses found}\label{sec:results:findings}
+The methods of \cref{sec:security,sec:impl} were not only confirmations. Each of the following was found by a method other than the authors' tests, which were passing at the time.
+\begin{itemize}
+  \item \emph{Model checking} refuted the removal of the roster echo with a five-sensor attack that needs no corrupt sensor (\cref{sec:security:secagg}).
+  \item \emph{Mutation analysis} showed that a rollback at boot was invisible to every invariant of the lifecycle model, and that failing closed after the counter advance strands a node (\cref{sec:security:formal}).
+  \item \emph{Auditing design claims against code} found, in an earlier state of the implementation, that pairwise seeds were assumed and not established, that seeds were reused across epochs, and that a forged share was not detected. The protocol of \cref{sec:protocol} is the result.
+  \item \emph{Adversarial review} of the proof and of new code, carried out in separate AI-assisted sessions that were not given the authors' conclusions, found errors in the first privacy reduction; a restarted gateway that reused nonces on the downlink, which led to the epoch-commit rule of \cref{sec:protocol:link}; and, in the core's key establishment, roots that an aggregation round could have used before every pair had confirmed, which are now staged until establishment finishes (\cref{sec:protocol:core}).
+  \item \emph{Running the fuzz targets} instead of counting them found that two of the original harnesses had never executed.
+\end{itemize}
+All are corrected, each with a regression test, a mutant or a model property that would now catch it.

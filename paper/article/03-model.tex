@@ -1,0 +1,24 @@
+\section{System and Threat Model}\label{sec:model}
+
+\paragraph{Roles and parameters.} A deployment has a provisioning authority (PA), a cluster of $n$ sensors, and a gateway that also acts as aggregator. The PA holds an ML-DSA-65 signing key and issues every device a certificate that binds its identifier, role, verifying key and validity window. Sensors hold ML-DSA-44 identities and the gateway an ML-DSA-65 identity: the larger signature is spent on the party with mains power. Time is divided into epochs. In each epoch every sensor contributes one vector of $d$ quantised readings in $\Zmod$ and the gateway releases their sum. The normative profile is $n=32$, threshold $t=22$, $d=4$, a 300-second epoch and a rekey interval of \num{1024} epochs; the configuration is validated to $16\le n\le 64$, $2t>n$ and $d\le 8$. \Cref{fig:arch} shows the parties and the layers of the protocol.
+
+\begin{figure}[htbp]
+\centering
+\resizebox{0.95\textwidth}{!}{\input{figures/fig-architecture}}
+\caption{System overview. Sensors join the gateway over ML-KEM-512 and ML-DSA, establish pairwise mask roots with each other through it, and in every epoch run the four aggregation rounds over Ascon-protected frames. The evidence plane on the right labels each result by the kind of evidence behind it.}
+\label{fig:arch}
+\end{figure}
+
+\paragraph{Adversaries.} We consider five. A \emph{radio adversary} captures, modifies, replays and injects frames. An \emph{archive adversary} records all traffic and later obtains a quantum computer. A \emph{malicious gateway} relays all traffic, runs the aggregator, and may tell every sensor something different; up to $c$ \emph{compromised sensors} collude with it. A \emph{physical adversary} interrupts a node at any point, rolls its storage back or re-images it. The gateway is trusted for liveness and for the correctness of the sum it reports, not for privacy.
+
+\paragraph{Goals.} The protocol aims at four properties.
+\begin{itemize}
+  \item \emph{Authenticated join.} A sensor and the gateway authenticate each other and derive link keys known only to them, under an adversary that controls the network; the ephemeral decapsulation key is erased before the sensor confirms.
+  \item \emph{Sum privacy.} The gateway, even colluding with $c$ sensors, learns from an epoch only the sum of the readings of the honest sensors whose inputs it includes, provided $2t>n+c$ and two sensors are honest. At the normative profile $c\le 11$.
+  \item \emph{Fail-closed aggregation.} With fewer than $t$ contributors, a forged or missing recovery share, or an inconsistent roster, an epoch ends without an aggregate and never with a wrong one.
+  \item \emph{Crash consistency.} After an interruption at any point a node resumes in the last committed state or the complete next one, never below the epoch, firmware or configuration its hardware counters record, and never reusing a one-time mask or a nonce.
+\end{itemize}
+
+\paragraph{Non-goals.} A sensor can report a false reading within bounds, and so bias the sum; bounding that needs a range proof, which the design does not have. The protocol does not hide traffic patterns, and it does not keep an epoch alive against a gateway that withholds messages. Side-channel resistance of the primitives on a microcontroller is outside the evidence of this article.
+
+\paragraph{Evidence classes and gates.} Every quantity in this article carries one of seven evidence classes: \hostverified{} (a test that executes the real code path), \hostmeasured{}, \hostmodelled{}, \symbolicproof{} (Tamarin), \modelchecked{} (TLC or Apalache, for a stated finite instance or bound), \writtenproof{} (given in full, checked by no tool), and \pendinghw{}. A \emph{claim gate} is a named sub-claim with a pass criterion and the classes that may satisfy it; a host result cannot close a hardware gate. \supp{sec:model:classes} defines the classes, and \supptab{tab:ledger} and its continuation give the ledger of all \GatesTotal{} gates.

@@ -1,0 +1,10 @@
+# wc -l over tracked source files at a2a192f; see data/environment.txt
+backend_src 14265
+backend_tests_examples 4929
+core 7067
+security_model 835
+security_tla 1184
+fuzz_targets 1337
+security_docs 1039
+frontend_src 990
+scripts 842
