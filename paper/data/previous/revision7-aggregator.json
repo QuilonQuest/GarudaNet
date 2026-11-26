@@ -1,0 +1,30 @@
+{
+ "source": "paper/data/gen/evidence-summary.json at commit 44bf71f of the manuscript repository (revision 7; implementation commits a2a192f and f2f9025)",
+ "note": "Medians of the aggregator's work before implementation commit 9941544 changed its reconstruction. Kept so that the article can state what the change did; the raw samples are in the history of the manuscript repository at that commit.",
+ "baseline_program_gateway_ms": {
+  "n8_d0": 0.75929,
+  "n8_d2": 0.7318315,
+  "n16_d0": 1.679416,
+  "n16_d5": 1.0975405,
+  "n32_d0": 11.6539185,
+  "n32_d10": 2.878216
+ },
+ "probe_n32_t22": {
+  "0": {
+   "verify_ms": 0.8173125,
+   "finalize_ms": 10.104708500000001
+  },
+  "2": {
+   "verify_ms": 0.7771665000000001,
+   "finalize_ms": 8.3904165
+  },
+  "5": {
+   "verify_ms": 0.6873750000000001,
+   "finalize_ms": 5.811541999999999
+  },
+  "10": {
+   "verify_ms": 0.5587085,
+   "finalize_ms": 1.428916
+  }
+ }
+}

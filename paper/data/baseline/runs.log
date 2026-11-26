@@ -1,12 +1,15 @@
-run 1 start 2026-11-26 09:27:01 +0530
-Now drawing from 'AC Power'
-run 1 end 09:27:13
-load averages: 5.41 4.03 4.15
-run 2 start 2026-11-26 09:27:13 +0530
-Now drawing from 'AC Power'
-run 2 end 09:27:25
-load averages: 5.26 4.05 4.15
-run 3 start 2026-11-26 09:27:25 +0530
-Now drawing from 'AC Power'
-run 3 end 09:27:36
-load averages: 5.37 4.11 4.17
+bench start Thu Nov 26 11:32:35 IST 2026
+Now drawing from 'Battery Power'
+load averages: 9.01 13.31 10.10
+probe start Thu Nov 26 11:32:36 IST 2026
+baseline start Thu Nov 26 11:33:33 IST 2026
+Now drawing from 'Battery Power'
+timing done Thu Nov 26 11:34:07 IST 2026
+Now drawing from 'Battery Power'
+load averages: 6.53 11.56 9.77
+probe repeat start Thu Nov 26 11:34:43 IST 2026
+Now drawing from 'Battery Power'
+load averages: 5.49 10.75 9.55
+probe repeat done Thu Nov 26 11:35:37 IST 2026
+Now drawing from 'Battery Power'
+load averages: 5.23 9.81 9.27

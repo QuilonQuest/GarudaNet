@@ -7,12 +7,16 @@ ML-KEM-512/ML-DSA joins, Ascon-AEAD128 frames, double-masked secure
 aggregation with sensor-to-sensor ML-KEM key establishment and verifiable
 Shamir recovery, a chained Merkle accumulator, crash-consistent hardware-rooted
 persistence, a formal analysis in Tamarin and TLA+, and a fuzz campaign. The
-article is at revision 7, written against implementation commit `a2a192f` of
-<https://github.com/Epiisteme/GarudaNet>, with a classical baseline measured
-at commit `f2f9025`, which adds a separate crate and changes no file of the
-implementation.
+article is at revision 8, written against implementation commit `9941544` of
+<https://github.com/Epiisteme/GarudaNet>. The fuzz campaign and the
+model-checking runs are those of commit `a2a192f`.
 
-Revision 7 adds a measured comparison with the classical constructions: the
+Revision 8 follows a change to the gateway that the comparison below
+prompted: its reconstruction of secrets is about sixty times faster, with no
+message and no check changed, so that the gateway's epoch at 32 sensors is
+1.5 ms where it was 11.7 ms.
+
+Revision 7 added a measured comparison with the classical constructions: the
 join and key establishment with X25519 and Ed25519, and the secure
 aggregation protocol of Bonawitz et al., measured in one process with
 GarudaNet. The post-quantum suite costs bytes once per generation; per epoch

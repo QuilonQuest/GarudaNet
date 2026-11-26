@@ -1,7 +1,9 @@
 Host evidence environment (all host-reference, not MCU evidence)
 ----------------------------------------------------------------
 Source repository : GarudaNet (EPIC-PQ-WSN-2026-DD01 reference implementation), github.com/Epiisteme/GarudaNet
-Git commit        : a2a192f (2026-11-25), fresh clone of that commit
+Git commit        : 9941544 (2026-11-26), fresh clone of that commit, for tests, benchmark, probe, baseline and line
+                    counts; a2a192f (2026-11-25) for the fuzz campaign, the model-checking logs and the mutation analysis,
+                    whose inputs are unchanged between the two commits (revision 8, below)
 Rust toolchain    : rustc 1.99.1 (58cf8f9c3 2026-10-13), cargo 1.99.1
 Dependencies      : resolved by the repository Cargo.lock for every executable, including the probe:
                     ml-kem 0.3.2, ml-dsa 0.1.1, ascon-aead 0.6.0, ascon-hash 0.4.0, getrandom 0.4.3, sha3 0.11.0,
@@ -13,11 +15,11 @@ OS                : macOS 27.3
 Tamarin           : tamarin-prover 1.12.0 with Maude 3.5.1
 TLC               : tla2tools 1.7.2 (TLC 2.17), OpenJDK 27.0.1, 12 workers
 Apalache          : 0.63.0 (build 67b8ec6)
-Date of capture   : 2026-11-25 (revision 6); classical baseline 2026-11-26 at commit f2f9025 (revision 7, below); aggregation-model logs 2026-11-16; Tamarin proof logs 2026-11-12 (see below)
+Date of capture   : 2026-11-26 (revision 8: tests, benchmark, probe, baseline); 2026-11-25 (revision 6: TLC, Apalache, mutation, fuzz); aggregation-model logs 2026-11-16; Tamarin proof logs 2026-11-12 (see below)
 
 Commands (run from the implementation checkout unless noted)
-  cargo test --workspace --all-features                       -> data/test-summary.txt (220 tests)
-  cargo test -p garudanet --no-default-features               -> NO_PQC_PASSED line of the same file (91 tests)
+  cargo test --workspace --all-features                       -> data/test-summary.txt (232 tests)
+  cargo test -p garudanet --no-default-features               -> NO_PQC_PASSED line of the same file (103 tests)
   cargo test -p garudanet --test acvp_kat --test ascon_reference_kat -- --nocapture --test-threads=1
                                                               -> data/kat-summary.txt (known-answer tallies)
   find <path> -type f ... | xargs cat | wc -l                 -> data/loc.txt (source line counts per path)
@@ -37,6 +39,49 @@ Changes to the measurement protocol since the first version of the article
   newer dependency versions under the default release profile), signs a different message on every
   iteration (ML-DSA signing time depends on the number of rejection-sampling iterations), records raw
   samples, and is run as three independent processes. All timings were re-measured.
+
+Revision 8 (2026-11-26): the aggregator's reconstruction, at commit 9941544
+---------------------------------------------------------------------------
+Implementation commit 9941544 changes how the aggregator reconstructs secrets (backend/src/shamir.rs,
+  aggregation.rs, protocol.rs; one line of security/secagg-privacy.md): the Lagrange coefficients are
+  computed once per finalization and each released share is checked against its commitment once, on
+  arrival. No wire format and no check changes. The measured baseline of revision 7 had shown the cost.
+Re-run at 9941544, from a fresh clone, built and run as committed (cargo --offline --locked):
+  cargo test --workspace --all-features (232 tests), the run without the pqc feature (103), clippy and
+  rustfmt (exit 0), the known-answer suites (tallies identical to revision 6), the benchmark (ten
+  processes), the probe (three processes), the baseline tests (31) and the baseline program (three
+  processes), and the line count of backend/src (14,841).
+Kept from revision 6 (a2a192f): the fuzz campaign, the TLC and Apalache logs, the mutation results and
+  the Tamarin logs. `git diff a2a192f 9941544 -- security/tla security/model fuzz crates Cargo.toml
+  Cargo.lock` is empty, so the models, the fuzz targets, the embedded core and the dependency lock are
+  byte-identical. THE FUZZ CAMPAIGN WAS NOT REPEATED: it exercised the reconstruction code as it was at
+  a2a192f, and three source files that fuzz targets reach differ at 9941544. The article says so
+  (gate G25 fails in any case).
+Kept from revision 7: data/previous/revision7-aggregator.json holds the medians of the aggregator's
+  work before the change, taken from data/gen/evidence-summary.json at manuscript commit 44bf71f, so
+  that the article can state what the change did.
+Conditions of the timing runs (data/baseline/runs.log is the timeline of all of them): the host was
+  on BATTERY power throughout (pmset before and after; power mode 0, not low-power mode), had woken
+  from sleep four minutes before the first run and did not sleep during the runs. Two processes not
+  under our control, a virtual machine and a script of another project of the user, were using about
+  two of the twelve cores (load average 5 to 9). Revisions 4 to 7 took their timings on mains power.
+  The check made in place of that condition: every quantity the change does not touch was compared
+  with its revision 6 or 7 value. The pooled medians of the seventeen probe samples differ from
+  revision 6 by at most 2.7 percent except the join (whose time depends on the identities drawn);
+  the sensor-side epoch medians of the baseline program differ from revision 7 by at most 0.8 percent.
+One probe set was discarded: in the first set of three probe processes the second ran 15 to 19
+  percent slower than the other two on most samples. As in revision 6 the whole set was discarded and
+  the three processes were run again at once; in the archived set the three per-process medians of
+  every sample agree within 4 percent, except the join. The benchmark and baseline runs were kept as
+  first taken.
+Review: the change was reviewed before the runs in a separate AI-assisted session given the diff and
+  asked for any input on which the old and the new aggregator differ. It ran both side by side on
+  66,000 share-level cases and 4,048 aggregator scenarios and found no difference through the
+  aggregator, and it killed 21 of 24 mutants of the new checks with the existing tests. Its findings
+  were corrected before the runs: a documentation comment claimed more than the new function
+  guarantees for shares its caller never checked, a public function had stopped refusing a deal that
+  names a member outside 1..=64 (not reachable through the aggregator), and two checks had no test.
+  The third surviving mutant is equivalent.
 
 Revision 7 (2026-11-26): the classical baseline, at commit f2f9025
 ------------------------------------------------------------------

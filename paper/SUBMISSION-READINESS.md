@@ -1,4 +1,4 @@
-# Submission readiness (revision 7, 2026-11-26)
+# Submission readiness (revision 8, 2026-11-26)
 
 ## Verdict
 
@@ -38,7 +38,7 @@ hardware (G26, G27), an independent audit (G28) and a refinement proof
 | Claim gates | 37 | 39 |
 | Passing | 30 | 34 |
 | Failing | 7 | 5 |
-| Tests | 176 | 220 |
+| Tests | 176 | 220 (232 in revision 8) |
 | Benchmark security cases | 16 | 17 |
 | Fuzz targets | 9 | 10 |
 | Fuzz gate | fails: interrupted campaign | **fails** again: host stalled, no crash; not a power event |
@@ -64,15 +64,18 @@ At 32 sensors, threshold 22:
 | | Classical | GarudaNet | GarudaNet / classical |
 | --- | --- | --- | --- |
 | Join (bytes) | 556 | 17,351 | 31 |
-| Join, both parties (ms) | 0.24 | 1.69 | 7.0 |
+| Join, both parties (ms) | 0.24 | 1.74 | 7.2 |
 | Key establishment, sent per sensor (bytes) | 742 | 18,154 | 24 |
 | Key establishment, received per sensor (bytes) | 3,952 | 161,402 | 41 |
 | Epoch, sent by a sensor on air (bytes) | 5,987 | 11,517 | 1.92 |
 | Epoch, received by a sensor on air (bytes) | 13,203 | 13,431 | 1.02 |
-| Epoch, sensor computation (ms) | 2.15 | 0.51 | 0.24 |
+| Epoch, sensor computation (ms) | 2.14 | 0.50 | 0.24 |
 | Epoch, sensor computation with the link (ms) | 2.21 | 0.58 | 0.26 |
-| Epoch, gateway, all present (ms) | 1.0 | 11.7 | 11.1 |
-| Epoch, gateway, ten dropouts (ms) | 5.4 | 2.9 | 0.53 |
+| Epoch, gateway, all present (ms) | 1.0 | 1.5 | 1.5 |
+| Epoch, gateway, ten dropouts (ms) | 5.4 | 1.5 | 0.27 |
+
+These are the figures of revision 8. In revision 7 the two gateway rows
+read 11.7 ms and 2.9 ms; see the next section.
 
 The reading the article gives: the post-quantum suite costs bytes, once per
 generation; the recovery design costs about twice the transmitted bytes in
@@ -116,6 +119,43 @@ What a referee can still say about it:
   clusters** (2.3 times at eight sensors), because its signed roster is
   3,337 bytes at any size. The article states this.
 
+## Revision 8: the gateway's reconstruction
+
+Revision 7's comparison showed GarudaNet's gateway eleven times slower than
+the classical one in a fault-free epoch. That was an implementation
+inefficiency, and implementation commit `9941544` removes it: Lagrange
+coefficients are computed once per finalization, and each released share is
+checked against its commitment once, on arrival. Finalization at 32 sensors
+fell from 10.1 ms to 0.16 ms. No message and no check changed.
+
+| Review finding | Severity | What was changed |
+| --- | --- | --- |
+| The new function's documentation said it refuses any share its caller had not checked. It guarantees that the value returned is the one the dealer's commitment binds; shares altered together can pass | Documentation; not reachable through the aggregator, which checks every share on arrival | Documentation corrected, and a test records the limit |
+| `ShareDeal::verify_released` had stopped refusing a deal that names a member outside 1..=64 | Low; the aggregator validates deals before it stores them | The check is restored, with a test |
+| Two checks had no test (share order against the plan; a share at an identifier with no commitment) | Test gap | Tests added |
+| A threshold check in the aggregator is duplicated by the plan | None (equivalent mutant) | Left as it is |
+
+The review ran the old and the new reconstruction side by side on 66,000
+share-level cases and 4,048 aggregator scenarios and found no difference in
+any outcome reachable through the aggregator. Of 24 mutants of the new
+checks the tests rejected 21.
+
+Two things about the evidence of this revision to know before submitting:
+
+- **The fuzz campaign was not repeated at `9941544`.** It ran at `a2a192f`.
+  The fuzz targets themselves are unchanged, but two of them reach the
+  reconstruction code that changed. The article says so in the results and
+  in the ledger row of G25. The rerun that item 4 below asks for should now
+  be made at `9941544`, which closes both points at once.
+- **The timing runs were taken on battery power** with two of your own
+  processes using about two cores, where earlier revisions used mains
+  power. Every quantity the change does not touch agrees with its earlier
+  value within three percent (the join apart, whose time depends on the
+  keys drawn), one disturbed probe set was discarded and
+  repeated, and `data/environment.txt` records all of it. If you would
+  rather have timings under the earlier conditions, re-running benchmark,
+  probe and baseline takes about two minutes on a quiet, plugged-in machine.
+
 ## What the authors must do before submitting
 
 1. **Check the privacy proof yourselves, line by line, or have a
@@ -131,10 +171,9 @@ What a referee can still say about it:
    complaints, the known-answer tests and a new fuzz target. They are
    on `main` of the public implementation repository, which is one
    documentation-only commit (`9367a93`) ahead of the commit the article
-   cites. Revision 7 adds the baseline crate (`f2f9025`, about 4,050 lines
-   with its tests and measurement program), which is on the local branch
-   `feat/measured-baseline` and must be pushed before the article cites it
-   publicly.
+   cites. Revision 7 added the baseline crate (`f2f9025`, about 4,050 lines
+   with its tests and measurement program) and revision 8 the aggregator's
+   reconstruction plan (`9941544`, about 590 lines with its tests).
 3. **Decide the venue with the hardware question in mind.** No number in the
    article comes from a microcontroller or a radio, and the article says so
    in the abstract, the ledger and the limitations. For a wireless sensor

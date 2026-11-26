@@ -41,7 +41,7 @@ nonzero = [x for x in passed if x]
 # cargo prints the backend library first, then its five integration suites in alphabetical order (the ACVP
 # known answers, the Ascon reference vectors, the core join, core key establishment, the core aggregation
 # rounds), then the core
-assert nonzero == [120, 12, 3, 11, 6, 13, 55] and total_tests == 220, passed
+assert nonzero == [132, 12, 3, 11, 6, 13, 55] and total_tests == 232, passed
 backend_tests, acvp_tests, ascon_tests, join_tests, keys_tests, rounds_tests, core_tests = nonzero
 interop_tests = join_tests + keys_tests + rounds_tests
 for name in ("core_objects_are_byte_identical_to_the_host_objects", "normative_profile_runs_in_the_fixed_buffers",
@@ -58,9 +58,18 @@ for name in ("core_objects_are_byte_identical_to_the_host_objects", "normative_p
              "mask_keys::tests::finish_exposes_all_roots_or_none",
              "a_dealer_that_seals_garbage_is_named_and_can_be_quarantined", "a_holder_that_reports_too_many_dealers_is_set_aside",
              "a_masked_input_with_an_invalid_complaint_is_not_recorded", "complaints_below_the_collusion_bound_do_not_name_a_dealer",
-             "a_forged_share_delivery_is_skipped_and_the_epoch_still_completes"):
+             "a_forged_share_delivery_is_skipped_and_the_epoch_still_completes",
+             # revision 8: the aggregator's reconstruction plan
+             "shamir::tests::a_plan_reconstructs_what_verified_reconstruction_does", "shamir::tests::a_plan_refuses_a_wrong_share_in_any_position",
+             "shamir::tests::a_plan_refuses_an_inconsistent_dealing", "shamir::tests::a_plan_refuses_its_own_abscissae_in_another_order",
+             "shamir::tests::a_plan_returns_the_committed_secret_and_does_not_vouch_for_each_share",
+             "protocol::tests::an_inconsistent_dealing_fails_the_epoch_at_finalization",
+             "protocol::tests::dealers_with_different_holder_sets_reconstruct_exactly",
+             "protocol::tests::the_normative_profile_reconstructs_exactly_with_surplus_and_without",
+             "aggregation::tests::a_released_share_at_an_abscissa_without_a_commitment_is_rejected",
+             "protocol::tests::forged_share_is_rejected_attributed_and_survivable"):
     assert f"{name} ... ok" in tests, name
-no_pqc = int(re.search(r"NO_PQC_PASSED=(\d+)", tests).group(1)); assert no_pqc == 91
+no_pqc = int(re.search(r"NO_PQC_PASSED=(\d+)", tests).group(1)); assert no_pqc == 103
 m("TestsTotal", total_tests); m("TestsBackend", backend_tests); m("TestsInterop", interop_tests); m("TestsCore", core_tests)
 m("TestsInteropJoin", join_tests); m("TestsInteropRounds", rounds_tests); m("TestsInteropKeys", keys_tests)
 m("TestsKat", acvp_tests + ascon_tests)
@@ -304,6 +313,17 @@ assert drop[0]["shares"] == 1024 and drop[10]["shares"] == 704 and v["n"] == 90
 m("VerifyZeroMs", num(drop[0]["verify"]["median"], 2)); m("VerifyTenMs", num(drop[10]["verify"]["median"], 2))
 m("FinalizeZeroMs", num(drop[0]["finalize"]["median"], 2)); m("FinalizeTenMs", num(drop[10]["finalize"]["median"], 2))
 m("EpochAggregatorMaxMs", num(max(x["verify"]["median"] + x["finalize"]["median"] for x in drop.values()), 1))
+# What the aggregator took before its reconstruction was changed (revision 7's evidence, archived for this statement).
+prev = json.load(open(os.path.join(DATA, "previous", "revision7-aggregator.json")))
+pf0, pv0 = prev["probe_n32_t22"]["0"]["finalize_ms"], prev["probe_n32_t22"]["0"]["verify_ms"]
+m("PrevFinalizeZeroMs", num(pf0, 1)); m("PrevVerifyZeroMs", num(pv0, 2)); m("PrevFinalizeTenMs", num(prev["probe_n32_t22"]["10"]["finalize_ms"], 2))
+m("FinalizeSpeedup", num(pf0 / drop[0]["finalize"]["median"], 0)); m("VerifySpeedup", num(pv0 / drop[0]["verify"]["median"], 1))
+m("FinalizeZeroUs", num(1e3 * drop[0]["finalize"]["median"], 0)); m("FinalizeTenUs", num(1e3 * drop[10]["finalize"]["median"], 0))
+m("InterpolationsBefore", num(32 * (1 + 10)))
+# what the text says: finalisation now grows with the dropouts, and every row is under a millisecond in all
+assert all(drop[a]["finalize"]["median"] < drop[b]["finalize"]["median"] for a, b in ((0, 2), (2, 5), (5, 10)))
+assert all(x["verify"]["median"] + x["finalize"]["median"] < 1.0 for x in drop.values())
+assert pf0 / drop[0]["finalize"]["median"] > 30 and 1.5 < pv0 / drop[0]["verify"]["median"] < 2.0
 
 # ------------------------------------------------------------------ benchmark binary, ten process runs
 bench = json.load(open(os.path.join(DATA, "bench", "bench-runs.json"))); assert len(bench) == 10
@@ -522,9 +542,13 @@ FUZZ = [("fuzz_frame_open", "Frame open"), ("fuzz_join_decode", "Join and config
         ("fuzz_core_secagg", "Core aggregation rounds against the host sensor"),
         ("fuzz_link", "Framed link, host and core receivers"),
         ("fuzz_core_mask_keys", "Core key establishment against host sensors")]
-COMMIT = "a2a192f"
+COMMIT = "9941544"
 m("Commit", COMMIT)
-assert fz["versions"]["implementation_commit"].startswith(COMMIT) and int(fz["versions"]["seconds_per_job"]) >= 3600
+# The fuzz campaign was run at an earlier commit and has not been repeated. The later commits add the baseline
+# crate and change the aggregator's reconstruction (backend/src/shamir.rs, aggregation.rs, protocol.rs).
+FUZZ_COMMIT = "a2a192f"
+m("FuzzCommit", FUZZ_COMMIT)
+assert fz["versions"]["implementation_commit"].startswith(FUZZ_COMMIT) and int(fz["versions"]["seconds_per_job"]) >= 3600
 assert fz["versions"]["fuzz_lock_unchanged_by_build"] == "yes" and len(fz["targets"]) == len(FUZZ) == 10
 # The gate. It passes only if every process ran to its time budget and exited cleanly and no artefact other than a
 # slow-unit report was written. Two things are asserted whatever the outcome, because the text states them: no
@@ -582,7 +606,7 @@ assert fz["targets"]["fuzz_core_join"]["jobs_completed"] == 0 and fz["targets"][
 for key in ("fuzz_core_secagg", "fuzz_core_mask_keys"):
     assert fz["targets"][key]["jobs_completed"] == 2 and not fz["targets"][key]["artifacts"], key
 assert min(plateau, key=plateau.get) == "fuzz_secagg_decode"
-m("FuzzSentence", f"The campaign at this commit ran {execs / 1e9:.1f} billion executions in {cpu / 3600:.0f} processor-hours and found no crash, "
+m("FuzzSentence", f"The fuzz campaign, run at commit \\code{{{FUZZ_COMMIT}}}, ran {execs / 1e9:.1f} billion executions in {cpu / 3600:.0f} processor-hours and found no crash, "
                   f"no sanitizer report and no failed assertion. It fails its gate all the same: forty minutes into the hour the host stalled, "
                   f"{WORDS_SMALL[stopped]} of the twenty processes exceeded the limit of 25 seconds for one execution and stopped, and the gate "
                   f"admits no timeout. Every reported input re-executes in at most {max(max(r['reexecution_ms']) for _, r in slow_units + timeouts)}\\,ms.")
@@ -764,7 +788,12 @@ for n in (8, 16, 32):
 assert 0.98 < g["down"]["air_bytes"] / c["down"]["air_bytes"] < 1.05, "received bytes are about equal at 32 sensors"
 assert min(all_link) > 3 and max(all_ratios) < 5, "a sensor computes between three and five times less"
 assert dh_floor > 2 * g["sensor_us"]["median"], "the key agreements alone exceed twice GarudaNet's whole epoch"
-assert g["server_ms"]["median"] > 5 * c["server_ms"]["median"] and gd["server_ms"]["median"] < cd["server_ms"]["median"]
+assert 1.2 < g["server_ms"]["median"] / c["server_ms"]["median"] < 2 and gd["server_ms"]["median"] < 0.5 * cd["server_ms"]["median"]
+pg = prev["baseline_program_gateway_ms"]
+m("BlPrevGatewayPqMs", num(pg["n32_d0"], 1)); m("BlPrevGatewayDropPqMs", num(pg["n32_d10"], 1)); m("BlPrevGatewayRatio", num(pg["n32_d0"] / c["server_ms"]["median"], 0))
+m("BlGatewayRatio", num(g["server_ms"]["median"] / c["server_ms"]["median"], 1)); m("BlGatewayDropRatio", num(cd["server_ms"]["median"] / gd["server_ms"]["median"], 1))
+m("BlGatewaySpeedup", num(pg["n32_d0"] / g["server_ms"]["median"], 1))
+assert pg["n32_d0"] / g["server_ms"]["median"] > 5
 assert jp["median"] > 5 * jc["median"] and bsetup[32]["garudanet_ms"]["median"] > 4 * bsetup[32]["classical_ms"]["median"]
 # the article's summary table, at the normative profile; the ratio is GarudaNet over classical throughout
 e = bsetup[32]

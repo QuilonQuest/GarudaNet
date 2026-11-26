@@ -12,16 +12,19 @@ compiled documents in this directory:
 - `GarudaNet-PQ-WSN-SecAgg.pdf`, the article (26 pages, about 11,400 words
   of body);
 - `GarudaNet-PQ-WSN-SecAgg-supplement.pdf`, the supplementary material
-  (73 pages: the full design, the methodology, every result table, the
+  (74 pages: the full design, the methodology, every result table, the
   complete claim ledger, the limitations in detail, and appendices with the
   lemma tables, the mutants, the negative cases, the privacy definition and
   proof, and three design extensions).
 
-Revision 7 (2026-11-26) adds a measured classical baseline to revision 6. It
-is written against implementation commit `a2a192f` of
-<https://github.com/Epiisteme/GarudaNet> for every result about the
-implementation, and against commit `f2f9025` for the baseline, which adds a
-separate crate and changes no file of the implementation. At `a2a192f` the whole
+Revision 8 (2026-11-26) is written against implementation commit `9941544`
+of <https://github.com/Epiisteme/GarudaNet>, which makes the aggregator's
+reconstruction about sixty times faster without changing a message or a
+check. Tests, benchmark, probe and the classical baseline were re-run at that
+commit. The fuzz campaign, the model-checking logs and the mutation analysis
+are those of commit `a2a192f`; the models, the fuzz targets and the sensor
+core are identical at the two commits, but the fuzz campaign has not been
+repeated on the changed reconstruction. At `9941544` the whole
 sensor side, join, pairwise key establishment and aggregation rounds, runs in
 an allocation-free core; every aggregation object travels in authenticated
 fragments; the lifecycle model rejects every seeded fault; the primitives
@@ -31,7 +34,7 @@ Five of 40 claim gates fail: hardware (two), an independent audit, a
 refinement proof, and the fuzz gate, whose campaign found no defect and
 stalled before its budget. Read
 [`SUBMISSION-READINESS.md`](SUBMISSION-READINESS.md) before submitting; see
-also "What changed in revision 7" below.
+also "What changed in revision 8" and "What changed in revision 7" below.
 
 ## Layout
 
@@ -51,8 +54,9 @@ also "What changed in revision 7" below.
 | `data/environment.txt` | Toolchain, dependency versions, tools, machine, commands |
 | `data/host-benchmark.json`, `data/bench/` | `garudanet-bench` report (run 1) and all ten process runs |
 | `data/probe/` | Probe source and manifest (links both crates), and raw timing samples of three process runs |
-| `data/test-summary.txt` | `cargo test --workspace --all-features` (220 tests passing), the run without the `pqc` feature (91), and the linter and formatter exit codes |
-| `data/baseline/` | The classical baseline at `f2f9025`: raw samples and sizes of three process runs of `garudanet-baseline`, its test log (31 tests), the run log and its line count |
+| `data/test-summary.txt` | `cargo test --workspace --all-features` (232 tests passing), the run without the `pqc` feature (103), and the linter and formatter exit codes |
+| `data/baseline/` | The classical baseline: raw samples and sizes of three process runs of `garudanet-baseline`, its test log (31 tests), the timeline of the timing runs and its line count |
+| `data/previous/` | Medians of the aggregator's work before commit `9941544`, taken from revision 7's evidence summary, for the before-and-after statement |
 | `data/kat-summary.txt`, `data/loc.txt` | Tallies of the known-answer tests per algorithm and mode; source line counts per path |
 | `data/formal/` | Tamarin proof logs, summaries, version and model SHA-256 digests |
 | `data/tla/` | TLC logs for three lifecycle profiles, Apalache logs to lengths 7, 8 and 10, digests of the specification and configurations |
@@ -125,6 +129,39 @@ if a reported slow input does not re-execute quickly. It computes whether
 the gate passes (every process to its budget, no timeout) and requires the
 ledger row of G25 to say the same.
 
+## What changed in revision 8
+
+- **The gateway is no longer eleven times slower than the classical one.**
+  Revision 7's baseline showed GarudaNet's gateway at 11.7 ms per
+  fault-free epoch at 32 sensors against 1.0 ms. The cause was an
+  inefficiency of the implementation: it ran 352 Lagrange interpolations
+  per epoch, each recomputing coefficients that depend on the holders'
+  identifiers alone, and it hashed every released share against its
+  commitment twice. The aggregator now computes the coefficients once per
+  finalization and checks each share once, on arrival.
+- **Figures at 32 sensors.** Finalization fell from 10.1 ms to 0.16 ms and
+  share verification from 0.82 ms to 0.46 ms. The gateway's whole epoch is
+  1.5 ms against the classical 1.0 ms with every sensor present, and 1.5 ms
+  against 5.4 ms with ten dropouts. More than a third of the 1.5 ms is two
+  ML-DSA-65 signatures.
+- **No message and no check changed.** A forged share is refused and
+  attributed on arrival, every surplus share is checked against the
+  interpolated polynomial, and each reconstructed secret is checked against
+  the dealer's commitment, as before.
+- **Reviewed before measuring.** An independent AI-assisted review ran the
+  old and the new aggregator side by side on 66,000 share-level cases and
+  4,048 aggregator scenarios and found no difference through the
+  aggregator. It found an overclaiming comment, a public function that had
+  become more lenient on unvalidated input, and two untested checks. All
+  are corrected.
+- **Evidence.** Tests (232), benchmark, probe and baseline were re-run at
+  `9941544`. The timing runs were taken on battery power with two of the
+  user's own processes running; every quantity the change does not touch
+  agrees with its earlier value within three percent (the join apart,
+  whose time depends on the keys drawn), and
+  `data/environment.txt` records the conditions and one discarded probe
+  set. The fuzz campaign was not repeated.
+
 ## What changed in revision 7
 
 - **A measured baseline (G40, new).** Earlier revisions had one comparison,
@@ -149,8 +186,8 @@ ledger row of G25 to say the same.
   with batch verification, every join repetition uses fresh identities, and
   the link's cost is measured apart. The sensor-computation ratio fell from
   about 7 to 4.3.
-- **Nothing of revision 6 was re-run.** `git diff a2a192f f2f9025` is empty
-  for the implementation, its models and its fuzz targets.
+- **Nothing of revision 6 was re-run in revision 7.** `git diff a2a192f
+  f2f9025` is empty for the implementation, its models and its fuzz targets.
 - The ledger has 40 gates, 35 passing and 5 failing. The fuzz gate (G25) is
   unchanged and still fails.
 
