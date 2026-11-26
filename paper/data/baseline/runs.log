@@ -1,0 +1,12 @@
+run 1 start 2026-11-26 09:27:01 +0530
+Now drawing from 'AC Power'
+run 1 end 09:27:13
+load averages: 5.41 4.03 4.15
+run 2 start 2026-11-26 09:27:13 +0530
+Now drawing from 'AC Power'
+run 2 end 09:27:25
+load averages: 5.26 4.05 4.15
+run 3 start 2026-11-26 09:27:25 +0530
+Now drawing from 'AC Power'
+run 3 end 09:27:36
+load averages: 5.37 4.11 4.17

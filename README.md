@@ -7,16 +7,25 @@ ML-KEM-512/ML-DSA joins, Ascon-AEAD128 frames, double-masked secure
 aggregation with sensor-to-sensor ML-KEM key establishment and verifiable
 Shamir recovery, a chained Merkle accumulator, crash-consistent hardware-rooted
 persistence, a formal analysis in Tamarin and TLA+, and a fuzz campaign. The
-article is at revision 6, written against implementation commit `a2a192f` of
-<https://github.com/Epiisteme/GarudaNet>.
+article is at revision 7, written against implementation commit `a2a192f` of
+<https://github.com/Epiisteme/GarudaNet>, with a classical baseline measured
+at commit `f2f9025`, which adds a separate crate and changes no file of the
+implementation.
 
-Revision 6 restructures the work for submission as an article of about
-10,700 words with a separate supplement, and follows a third change to the
+Revision 7 adds a measured comparison with the classical constructions: the
+join and key establishment with X25519 and Ed25519, and the secure
+aggregation protocol of Bonawitz et al., measured in one process with
+GarudaNet. The post-quantum suite costs bytes once per generation; per epoch
+a GarudaNet sensor sends 1.9 times the bytes of the classical protocol and
+computes about a quarter as much.
+
+Revision 6 restructured the work for submission as an article of about
+11,400 words (as of revision 7) with a separate supplement, and followed a third change to the
 implementation: the whole sensor side, including pairwise key establishment,
 now runs in the allocation-free core, the lifecycle model rejects every
 seeded fault, the primitives reproduce published known-answer vectors, and a
 faulty dealer is named. The article defines sum privacy, proves it on paper,
-and model-checks the proof's counting lemmas. Five of 39 claim gates fail: hardware (two), an independent audit, a
+and model-checks the proof's counting lemmas. Five of 40 claim gates fail: hardware (two), an independent audit, a
 refinement proof, and the fuzz gate, whose campaign found no defect and
 stalled before its budget. The proof is
 unreviewed outside the project and nothing has run on hardware, so read

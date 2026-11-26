@@ -591,10 +591,206 @@ summary["fuzz"] = {"gate": fuzz_gate, "executions": execs, "cpu_seconds": cpu, "
                    "timeouts": len(timeouts), "slow_units": len(slow_units),
                    "targets": {k: {x: fz["targets"][k][x] for x in ("executions", "edges", "corpus_inputs", "plateau_fraction", "jobs_completed")} for k, _ in FUZZ}}
 
+# ---------------- classical baseline ----------------
+# A separate crate of the implementation, added at BASELINE_COMMIT, measures GarudaNet and its classical
+# counterparts alternately in one process: the join and pairwise key establishment with X25519 and Ed25519,
+# and the secure aggregation protocol of Bonawitz et al. The commit changes no file of the implementation.
+BASELINE_COMMIT = "f2f9025"
+m("BaselineCommit", BASELINE_COMMIT)
+assert BASELINE_COMMIT in open(os.path.join(DATA, "environment.txt")).read()
+bl = [json.load(open(p)) for p in sorted(glob.glob(os.path.join(DATA, "baseline", "run-*.json")))]
+assert len(bl) == 3 and all(r["baseline_version"] == 2 and r["dimensions"] == 4 and r["frame_overhead_bytes"] == OVERHEAD for r in bl)
+def sizes_only(o):
+    return {k: (sizes_only(v) if isinstance(v, dict) else v) for k, v in o.items() if k != "ns" and not k.endswith("_ns")}
+assert sizes_only(bl[0]) == sizes_only(bl[1]) == sizes_only(bl[2]), "every size and count is the same in the three runs"
+b0 = bl[0]
+bl_tests = open(os.path.join(DATA, "baseline", "test-summary.txt")).read()
+assert "TEST_EXIT=0" in bl_tests and "FAILED" not in bl_tests
+bl_passed = [int(x) for x in re.findall(r"test result: ok\. (\d+) passed; 0 failed", bl_tests) if int(x)]
+assert bl_passed == [29, 2], bl_passed
+for name in ("join::tests::the_four_messages_have_the_computed_size", "secagg::tests::the_normative_profile_survives_ten_dropouts",
+             "secagg::tests::a_wrong_share_yields_a_wrong_sum_without_an_error", "secagg::tests::a_signature_over_another_survivor_set_is_refused",
+             "suite::tests::x25519_matches_rfc_7748", "garudanet_rounds_run_on_classically_agreed_roots"):
+    assert f"{name} ... ok" in bl_tests, name
+m("BlTests", sum(bl_passed))
+bl_lines = int(dict(line.split() for line in open(os.path.join(DATA, "baseline", "loc.txt")))["baseline_lines"]); assert bl_lines == 4050
+m("BlLines", num(bl_lines))
+def bstat(get, scale):
+    s = stats([x for r in bl for x in get(r)], scale)
+    rm = [st.median(get(r)) / scale for r in bl]
+    s["run_median_min"], s["run_median_max"] = min(rm), max(rm)
+    return s
+baseline = {}
+
+# primitives, in the one process
+BL_PRIMS = [("x25519_keygen", "X25519 key generation"), ("x25519_agree", "X25519 shared secret"),
+            ("ed25519_sign", "Ed25519 sign"), ("ed25519_verify", "Ed25519 verify"),
+            ("ed25519_verify_batch_31", "Ed25519 verify, batch of 31"),
+            ("ml_kem_512_keygen", "ML-KEM-512 key generation"), ("ml_kem_512_encaps", "ML-KEM-512 encapsulation"),
+            ("ml_kem_512_decaps_and_erase", "ML-KEM-512 decapsulate-and-erase"),
+            ("ml_dsa_44_sign", "ML-DSA-44 sign"), ("ml_dsa_44_verify", "ML-DSA-44 verify"),
+            ("ml_dsa_65_sign", "ML-DSA-65 sign"), ("ml_dsa_65_verify", "ML-DSA-65 verify")]
+assert set(b0["primitive_ns"]) == {k for k, _ in BL_PRIMS}
+bprim, rows = {}, []
+for key, label in BL_PRIMS:
+    s = bprim[key] = bstat(lambda r: r["primitive_ns"][key], 1e3)
+    d = 2 if s["median"] < 100 else 1
+    rows.append(f"{label} & {num(s['median'], d)} & {num(s['ci_lo'], d)}--{num(s['ci_hi'], d)} & {num(s['run_median_min'], d)}--{num(s['run_median_max'], d)} \\\\")
+    if key == "ed25519_verify_batch_31":
+        rows.append("\\midrule")
+m("BlPrimitiveRows", "\n".join(rows)); baseline["primitive_us"] = bprim
+m("BlDhUs", num(bprim["x25519_agree"]["median"], 1)); m("BlEdVerifyUs", num(bprim["ed25519_verify"]["median"], 1))
+m("BlBatchSpeedup", num(31 * bprim["ed25519_verify"]["median"] / bprim["ed25519_verify_batch_31"]["median"], 1))
+# the same primitives measured by the probe at a2a192f agree with this process to within a tenth
+for key in ("ml_kem_512_keygen", "ml_kem_512_encaps", "ml_kem_512_decaps_and_erase", "ml_dsa_44_verify", "ml_dsa_65_verify"):
+    assert abs(bprim[key]["median"] / timing[key]["median"] - 1) < 0.10, (key, bprim[key]["median"], timing[key]["median"])
+
+# join: the classical join of the same structure, now measured
+bj = b0["join"]
+assert bj["garudanet"]["messages"] == [sizes[k] for k in ("m1", "m2", "m3", "m4")] and bj["garudanet"]["total_bytes"] == sizes["join_total"]
+assert bj["classical"]["messages"] == [182, 228, 103, 43] and bj["classical"]["total_bytes"] == classical == 556, "the measured classical join is the computed one"
+assert (bj["classical"]["sensor_certificate_bytes"], bj["classical"]["gateway_certificate_bytes"]) == (111, 111)
+jc, jp = bstat(lambda r: r["join"]["classical"]["ns"], 1e6), bstat(lambda r: r["join"]["garudanet"]["ns"], 1e6)
+m("BlJoinClassicalMs", num(jc["median"], 2)); m("BlJoinPqMs", num(jp["median"], 2)); m("BlJoinTimeRatio", num(jp["median"] / jc["median"], 1))
+m("BlJoinPqCiMs", f"{num(jp['ci_lo'], 2)}--{num(jp['ci_hi'], 2)}"); m("BlJoinClassicalCiMs", f"{num(jc['ci_lo'], 2)}--{num(jc['ci_hi'], 2)}")
+m("BlJoinPqPninetyfiveMs", num(jp["p95"], 2))
+baseline["join"] = {"classical_bytes": bj["classical"]["total_bytes"], "garudanet_bytes": bj["garudanet"]["total_bytes"], "classical_ms": jc, "garudanet_ms": jp}
+
+# pairwise key establishment
+bsetup, rows = {}, []
+for n in (8, 16, 32):
+    ks = b0["key_setup"][str(n)]; g, c = ks["garudanet"], ks["classical"]; pr = runs[0]["mask_key_setup"][str(n)]
+    assert ks["pairs"] == n * (n - 1) // 2
+    assert (g["adverts"], g["bundles"], g["deliveries"], g["confirmations"]) == (pr["adverts"], pr["bundles"], pr["deliveries"], pr["confirmations"]), "as the probe measured it"
+    assert g["uplink_bytes"] == pr["adverts"] + pr["bundles"] + pr["confirmations"] and g["downlink_bytes"] == pr["adverts"] * (n - 1) + pr["deliveries"] + pr["confirmations"]
+    # classical: a 107-byte signed X25519 key per sensor and a 41-byte confirmation per pair, nothing else
+    assert (c["adverts"], c["confirmations"]) == (107 * n, 41 * ks["pairs"])
+    assert c["uplink_bytes"] == c["adverts"] + c["confirmations"] and c["downlink_bytes"] == c["adverts"] * (n - 1) + c["confirmations"]
+    tc, tg = bstat(lambda r: r["key_setup"][str(n)]["classical"]["ns"], 1e6), bstat(lambda r: r["key_setup"][str(n)]["garudanet"]["ns"], 1e6)
+    e = bsetup[n] = {"classical_sent": c["uplink_bytes"] / n, "garudanet_sent": g["uplink_bytes"] / n, "classical_recv": c["downlink_bytes"] / n,
+                     "garudanet_recv": g["downlink_bytes"] / n, "classical_ms": tc, "garudanet_ms": tg}
+    rows.append(f"{n} & {num(e['classical_sent'])} & {num(e['garudanet_sent'])} & {num(e['garudanet_sent'] / e['classical_sent'], 0)} & "
+                f"{num(e['classical_recv'])} & {num(e['garudanet_recv'])} & {num(e['garudanet_recv'] / e['classical_recv'], 0)} & "
+                f"{num(tc['median'], 1)} & {num(tg['median'], 1)} & {num(tg['median'] / tc['median'], 1)} \\\\")
+m("BlSetupRows", "\n".join(rows)); baseline["key_setup"] = bsetup
+e = bsetup[32]
+assert abs(e["garudanet_sent"] - setup[32]["mean_sent"]) < 1e-9 and abs(e["garudanet_recv"] - setup[32]["mean_recv"]) < 1e-9
+m("BlSetupUpClassical", num(e["classical_sent"])); m("BlSetupDownClassical", num(e["classical_recv"]))
+m("BlSetupUpRatio", num(e["garudanet_sent"] / e["classical_sent"], 0)); m("BlSetupDownRatio", num(e["garudanet_recv"] / e["classical_recv"], 0))
+m("BlSetupClassicalMs", num(e["classical_ms"]["median"], 0)); m("BlSetupPqMs", num(e["garudanet_ms"]["median"], 0))
+m("BlSetupTimeRatio", num(e["garudanet_ms"]["median"] / e["classical_ms"]["median"], 1))
+m("BlSetupConfirmPercent", num(100 * 41 * 496 / b0["key_setup"]["32"]["classical"]["uplink_bytes"], 0))
+REKEY = 1024
+m("BlAmortUp", num(e["garudanet_sent"] / REKEY, 0)); m("BlAmortDown", num(e["garudanet_recv"] / REKEY, 0))
+
+# an aggregation epoch
+bepoch, rows, srows, steps_rows = {}, [], [], []
+for n in (8, 16, 32):
+    t = 2 * n // 3 + 1; dmax = n - t
+    for d in (0, dmax):
+        c = b0["epoch"][f"n{n}_d{d}"]
+        assert (c["members"], c["threshold"], c["dropouts"], c["epochs"], c["collusion_bound"]) == (n, t, d, 30, 2 * t - n - 1)
+        assert all(r["epoch"][f"n{n}_d{d}"][side]["exact"] for r in bl for side in ("garudanet", "classical")), "every sum in every run is exact"
+        for side in ("garudanet", "classical"):
+            x = c[side]; survivors = n - d
+            assert all(len(r["epoch"][f"n{n}_d{d}"][side]["survivor_total_ns"]) == 30 * survivors and len(r["epoch"][f"n{n}_d{d}"][side]["server_total_ns"]) == 30 for r in bl)
+            for way in ("uplink", "downlink"):
+                assert x[way]["frames"] == sum(map(frames, x[way]["objects"])) and x[way]["air_bytes"] == sum(map(framed, x[way]["objects"]))
+            assert (x["sensor_link"]["frames_sealed"], x["sensor_link"]["frames_opened"]) == (x["uplink"]["frames"], x["downlink"]["frames"])
+            key = (n, d, side)
+            bepoch[key] = {"up": x["uplink"], "down": x["downlink"],
+                           "sensor_us": bstat(lambda r: r["epoch"][f"n{n}_d{d}"][side]["survivor_total_ns"], 1e3),
+                           "link_us": bstat(lambda r: r["epoch"][f"n{n}_d{d}"][side]["sensor_link"]["ns"], 1e3),
+                           "server_ms": bstat(lambda r: r["epoch"][f"n{n}_d{d}"][side]["server_total_ns"], 1e6),
+                           "steps_us": {k: bstat(lambda r: r["epoch"][f"n{n}_d{d}"][side]["step_ns"][k], 1e3) for k in x["step_ns"]}}
+    g, c = bepoch[(n, 0, "garudanet")], bepoch[(n, 0, "classical")]
+    # GarudaNet's objects are those of the article's per-epoch table, which is computed from the probe
+    assert g["up"]["objects"] == [ep[n]["deal"], INPUT, ep[n]["echoes"], ep[n]["release"]] and g["down"]["objects"] == [ADVERT_CTX, ep[n]["shares_in"], ROSTER_SIGNED, ep[n]["echoes"]]
+    assert (g["up"]["frames"], g["up"]["air_bytes"], g["down"]["frames"], g["down"]["air_bytes"]) == (ep[n]["up_frames"], ep[n]["up_air"], ep[n]["down_frames"], ep[n]["down_air"])
+    # the classical objects: signed keys; n-1 encrypted share pairs; masked input; signature; n shares up,
+    # and n-1 signed key pairs; n-1 encrypted share pairs; the survivor set; n-1 signatures down
+    assert c["up"]["objects"] == [135, 8 + 82 * (n - 1), 7 + 16, 71, 8 + 34 * n] and c["down"]["objects"] == [6 + 130 * (n - 1), 6 + 82 * (n - 1), 13, 6 + 66 * (n - 1)]
+    rows.append(f"{n} & {t} & {c['up']['frames']} & {num(c['up']['air_bytes'])} & {g['up']['frames']} & {num(g['up']['air_bytes'])} & {num(g['up']['air_bytes'] / c['up']['air_bytes'], 2)} & "
+                f"{c['down']['frames']} & {num(c['down']['air_bytes'])} & {g['down']['frames']} & {num(g['down']['air_bytes'])} & {num(g['down']['air_bytes'] / c['down']['air_bytes'], 2)} \\\\")
+    for d in (0, dmax):
+        g, c = bepoch[(n, d, "garudanet")], bepoch[(n, d, "classical")]
+        srows.append(f"{n} & {d} & {num(c['sensor_us']['median'])} & {num(g['sensor_us']['median'])} & {num(c['sensor_us']['median'] / g['sensor_us']['median'], 1)} & "
+                     f"{num(c['link_us']['median'])} & {num(g['link_us']['median'])} & "
+                     f"{num((c['sensor_us']['median'] + c['link_us']['median']) / (g['sensor_us']['median'] + g['link_us']['median']), 1)} & "
+                     f"{num(c['server_ms']['median'], 2)} & {num(g['server_ms']['median'], 2)} \\\\")
+m("BlEpochRows", "\n".join(rows)); m("BlComputeRows", "\n".join(srows))
+STEP_LABELS = {"classical": [("advertise", "Generate and sign two key pairs"), ("share_keys", "Verify 31 signed keys, share, 31 key agreements, encrypt"),
+                             ("mask", "31 key agreements, mask"), ("sign_survivors", "Sign the survivor set"),
+                             ("unmask", "Verify 31 signatures, decrypt 31 share pairs")],
+               "garudanet": [("deal", "Share deal"), ("receive_and_mask", "Open and check 31 share pairs, mask"),
+                             ("verify_roster_and_echo", "Verify the roster signature, echo to 31 survivors"), ("release", "Verify 31 echoes, release")]}
+for side, title in (("classical", "Classical"), ("garudanet", "\\gn{}")):
+    x = bepoch[(32, 0, side)]
+    assert set(x["steps_us"]) == {k for k, _ in STEP_LABELS[side]}
+    for i, (k, label) in enumerate(STEP_LABELS[side]):
+        s = x["steps_us"][k]
+        steps_rows.append(f"{title if i == 0 else ''} & {label} & {num(s['median'], 1)} & {num(s['ci_lo'], 1)}--{num(s['ci_hi'], 1)} \\\\")
+    steps_rows.append(f" & \\emph{{Whole epoch, one sensor}} & {num(x['sensor_us']['median'], 1)} & {num(x['sensor_us']['ci_lo'], 1)}--{num(x['sensor_us']['ci_hi'], 1)} \\\\")
+    if side == "classical":
+        steps_rows.append("\\midrule")
+m("BlStepRows", "\n".join(steps_rows))
+g, c = bepoch[(32, 0, "garudanet")], bepoch[(32, 0, "classical")]
+gd, cd = bepoch[(32, 10, "garudanet")], bepoch[(32, 10, "classical")]
+assert (c["up"]["frames"], c["up"]["air_bytes"], c["down"]["frames"], c["down"]["air_bytes"]) == (64, 5987, 138, 13203)
+m("BlUpFrames", c["up"]["frames"]); m("BlUpAir", num(c["up"]["air_bytes"])); m("BlDownFrames", c["down"]["frames"]); m("BlDownAir", num(c["down"]["air_bytes"]))
+m("BlUpRatio", num(g["up"]["air_bytes"] / c["up"]["air_bytes"], 1)); m("BlDownRatio", num(g["down"]["air_bytes"] / c["down"]["air_bytes"], 2))
+m("BlDownRatioEight", num(bepoch[(8, 0, "garudanet")]["down"]["air_bytes"] / bepoch[(8, 0, "classical")]["down"]["air_bytes"], 1)); m("BlUpRatioEight", num(bepoch[(8, 0, "garudanet")]["up"]["air_bytes"] / bepoch[(8, 0, "classical")]["up"]["air_bytes"], 1))
+m("BlUpObjects", num(c["up"]["object_bytes"])); m("BlDownObjects", num(c["down"]["object_bytes"]))
+ratio = lambda n, d=0: bepoch[(n, d, "classical")]["sensor_us"]["median"] / bepoch[(n, d, "garudanet")]["sensor_us"]["median"]
+ratio_link = lambda n, d=0: ((bepoch[(n, d, "classical")]["sensor_us"]["median"] + bepoch[(n, d, "classical")]["link_us"]["median"]) /
+                             (bepoch[(n, d, "garudanet")]["sensor_us"]["median"] + bepoch[(n, d, "garudanet")]["link_us"]["median"]))
+m("BlSensorClassicalMs", num(c["sensor_us"]["median"] / 1e3, 2)); m("BlSensorPqMs", num(g["sensor_us"]["median"] / 1e3, 2)); m("BlSensorRatio", num(ratio(32), 1))
+m("BlLinkClassicalUs", num(c["link_us"]["median"])); m("BlLinkPqUs", num(g["link_us"]["median"])); m("BlSensorLinkRatio", num(ratio_link(32), 1))
+m("BlSensorLinkClassicalMs", num((c["sensor_us"]["median"] + c["link_us"]["median"]) / 1e3, 2)); m("BlSensorLinkPqMs", num((g["sensor_us"]["median"] + g["link_us"]["median"]) / 1e3, 2))
+all_ratios = [ratio(n, d) for n in (8, 16, 32) for d in (0, n - (2 * n // 3 + 1))]
+all_link = [ratio_link(n, d) for n in (8, 16, 32) for d in (0, n - (2 * n // 3 + 1))]
+m("BlSensorRatioMin", num(min(all_ratios), 1)); m("BlSensorRatioMax", num(max(all_ratios), 1))
+m("BlSensorLinkRatioMin", num(min(all_link), 1)); m("BlSensorLinkRatioMax", num(max(all_link), 1))
+m("BlGatewayClassicalMs", num(c["server_ms"]["median"], 1)); m("BlGatewayPqMs", num(g["server_ms"]["median"], 1))
+m("BlGatewayDropClassicalMs", num(cd["server_ms"]["median"], 1)); m("BlGatewayDropPqMs", num(gd["server_ms"]["median"], 1))
+# what no implementation of the classical protocol avoids: 2(n-1) key agreements per sensor per epoch
+dh_floor = 2 * 31 * bprim["x25519_agree"]["median"]
+m("BlDhFloorMs", num(dh_floor / 1e3, 2)); m("BlDhCount", 2 * 31); m("BlVerifyCount", 2 * 31)
+m("BlGatewayDhCount", num(10 * 22))
+# What the text says about the comparison, asserted so that the two cannot disagree.
+for n in (8, 16, 32):
+    gg, cc = bepoch[(n, 0, "garudanet")], bepoch[(n, 0, "classical")]
+    assert gg["up"]["air_bytes"] > 1.5 * cc["up"]["air_bytes"] and gg["down"]["air_bytes"] > cc["down"]["air_bytes"], "GarudaNet sends and receives more"
+assert 0.98 < g["down"]["air_bytes"] / c["down"]["air_bytes"] < 1.05, "received bytes are about equal at 32 sensors"
+assert min(all_link) > 3 and max(all_ratios) < 5, "a sensor computes between three and five times less"
+assert dh_floor > 2 * g["sensor_us"]["median"], "the key agreements alone exceed twice GarudaNet's whole epoch"
+assert g["server_ms"]["median"] > 5 * c["server_ms"]["median"] and gd["server_ms"]["median"] < cd["server_ms"]["median"]
+assert jp["median"] > 5 * jc["median"] and bsetup[32]["garudanet_ms"]["median"] > 4 * bsetup[32]["classical_ms"]["median"]
+# the article's summary table, at the normative profile; the ratio is GarudaNet over classical throughout
+e = bsetup[32]
+def srow(label, cl, gn, ratio, d=1):
+    return f"{label} & {cl} & {gn} & {num(ratio, d)} \\\\"
+m("BlSummaryOnceRows", "\n".join([
+    srow("Join, four messages (bytes)", num(bj["classical"]["total_bytes"]), num(bj["garudanet"]["total_bytes"]), bj["garudanet"]["total_bytes"] / bj["classical"]["total_bytes"], 0),
+    srow("Join, both parties (ms)", num(jc["median"], 2), num(jp["median"], 2), jp["median"] / jc["median"]),
+    srow("Key establishment, sent per sensor (bytes, mean)", num(e["classical_sent"]), num(e["garudanet_sent"]), e["garudanet_sent"] / e["classical_sent"], 0),
+    srow("Key establishment, received per sensor (bytes, mean)", num(e["classical_recv"]), num(e["garudanet_recv"]), e["garudanet_recv"] / e["classical_recv"], 0),
+    srow("Key establishment, whole roster (ms)", num(e["classical_ms"]["median"], 0), num(e["garudanet_ms"]["median"], 0), e["garudanet_ms"]["median"] / e["classical_ms"]["median"])]))
+m("BlSummaryEpochRows", "\n".join([
+    srow("Sent by a sensor, on air (bytes; frames)", f"{num(c['up']['air_bytes'])}; {c['up']['frames']}", f"{num(g['up']['air_bytes'])}; {g['up']['frames']}", g["up"]["air_bytes"] / c["up"]["air_bytes"], 2),
+    srow("Received by a sensor, on air (bytes; frames)", f"{num(c['down']['air_bytes'])}; {c['down']['frames']}", f"{num(g['down']['air_bytes'])}; {g['down']['frames']}", g["down"]["air_bytes"] / c["down"]["air_bytes"], 2),
+    f"Public-key operations of a sensor & {2 * 31} key agreements, {2 * 31} verifications, 2 signatures, 2 key generations & 1 verification & \\\\",
+    srow("Computation of a sensor (ms)", num(c["sensor_us"]["median"] / 1e3, 2), num(g["sensor_us"]["median"] / 1e3, 2), g["sensor_us"]["median"] / c["sensor_us"]["median"], 2),
+    srow("\\quad with the link's sealing and opening (ms)", num((c["sensor_us"]["median"] + c["link_us"]["median"]) / 1e3, 2), num((g["sensor_us"]["median"] + g["link_us"]["median"]) / 1e3, 2), 1 / ratio_link(32), 2),
+    srow("Computation of the gateway, all present (ms)", num(c["server_ms"]["median"], 1), num(g["server_ms"]["median"], 1), g["server_ms"]["median"] / c["server_ms"]["median"], 1),
+    srow("Computation of the gateway, ten dropouts (ms)", num(cd["server_ms"]["median"], 1), num(gd["server_ms"]["median"], 1), gd["server_ms"]["median"] / cd["server_ms"]["median"], 2)]))
+baseline["epoch"] = {f"n{n}_d{d}_{side}": v for (n, d, side), v in bepoch.items()}
+summary["baseline"] = baseline
+
 # ---------------- claim ledger totals ----------------
-WORDS = {39: "thirty-nine", 35: "thirty-five", 34: "thirty-four", 4: "four", 5: "five"}
+WORDS = {40: "forty", 36: "thirty-six", 35: "thirty-five", 4: "four", 5: "five"}
 ledger = re.findall(r"^G(\d+) & .*? & (Pass|Fail)[^&]*& [^&]*\\\\$", open(os.path.join(HERE, "..", "sections", "07-results.tex")).read(), re.M)
-assert [int(g) for g, _ in ledger] == list(range(1, 40)), ledger
+assert [int(g) for g, _ in ledger] == list(range(1, 41)), ledger
 n_pass = sum(1 for _, st in ledger if st == "Pass"); n_fail = len(ledger) - n_pass
 assert dict(ledger)["25"] == ("Pass" if fuzz_gate else "Fail"), "the ledger row of the fuzz gate must state the computed outcome"
 failing = sorted(int(g) for g, st in ledger if st == "Fail")

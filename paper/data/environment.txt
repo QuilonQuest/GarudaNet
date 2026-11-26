@@ -13,7 +13,7 @@ OS                : macOS 27.3
 Tamarin           : tamarin-prover 1.12.0 with Maude 3.5.1
 TLC               : tla2tools 1.7.2 (TLC 2.17), OpenJDK 27.0.1, 12 workers
 Apalache          : 0.63.0 (build 67b8ec6)
-Date of capture   : 2026-11-25 (revision 6); aggregation-model logs 2026-11-16; Tamarin proof logs 2026-11-12 (see below)
+Date of capture   : 2026-11-25 (revision 6); classical baseline 2026-11-26 at commit f2f9025 (revision 7, below); aggregation-model logs 2026-11-16; Tamarin proof logs 2026-11-12 (see below)
 
 Commands (run from the implementation checkout unless noted)
   cargo test --workspace --all-features                       -> data/test-summary.txt (220 tests)
@@ -37,6 +37,48 @@ Changes to the measurement protocol since the first version of the article
   newer dependency versions under the default release profile), signs a different message on every
   iteration (ML-DSA signing time depends on the number of rejection-sampling iterations), records raw
   samples, and is run as three independent processes. All timings were re-measured.
+
+Revision 7 (2026-11-26): the classical baseline, at commit f2f9025
+------------------------------------------------------------------
+Nothing of revision 6 was re-run and nothing needed to be. Commit f2f9025 of the implementation
+  repository adds the directory baseline/ (a separate Cargo workspace with its own lock file) and a
+  paragraph of README.md. `git diff a2a192f f2f9025 -- backend crates fuzz security/tla security/model
+  Cargo.toml Cargo.lock` is empty: every result of revision 6 is a result about the same code. The two
+  commits differ outside baseline/ only in README.md and security/threat-model.md (documentation; the
+  latter changed in 9367a93).
+Source: a fresh clone of f2f9025, built and run as committed (cargo --offline --locked).
+Toolchain and host as above: rustc 1.99.1, Apple M4 Pro, macOS 27.3.
+Dependencies of the baseline (baseline/Cargo.lock): x25519-dalek 2.0.1, ed25519-dalek 2.2.0,
+  curve25519-dalek 4.1.3, sha2 0.10.9, merlin 3.0.0. Every crate the baseline shares with the GarudaNet
+  workspace is locked at the workspace's version; the lock files were compared.
+Build profile: the release profile of the GarudaNet workspace (overflow-checks = true), with one
+  exception made in the baseline's favour: curve25519-dalek, x25519-dalek, ed25519-dalek and sha2 are
+  compiled without overflow checks. GarudaNet's own code and its lattice and Ascon dependencies are
+  compiled with the checks, as the workspace ships them.
+Commands (from baseline/ of the clone)
+  cargo test --offline --locked                       -> data/baseline/test-summary.txt (31 tests)
+  target/release/garudanet-baseline > run-N.json, three process runs, one after another
+                                                      -> data/baseline/run-{1,2,3}.json, runs.log
+Conditions: mains power throughout (pmset before each run, in runs.log); no sleep; no fuzz, benchmark
+  or build process alive. One process not under our control, a virtual machine of the user, was using
+  about one of the twelve cores during the runs (load average 4 to 5). The program is single-threaded
+  and alternates GarudaNet and the baseline repetition by repetition inside one process, so background
+  load reaches both sides alike; the three process medians of every sensor-side figure agree within
+  two percent.
+What is measured and how: baseline/README.md of the implementation. The program writes raw samples
+  and sizes only; every statistic in the article is computed by scripts/make_evidence.py.
+Review: the baseline and the measurement program were reviewed before the runs in a separate
+  AI-assisted session that was given the code and asked whether the comparison was fair. It found the
+  protocol faithful to Figure 4 of Bonawitz et al. and correct under randomised dropouts (600 clusters,
+  five stages of dropout), and it found four ways in which a first version of the measurement
+  flattered GarudaNet's computation: overflow checks on the classical curve code, no batch
+  verification, one set of identities for all join repetitions, and the link left out without a
+  figure. All four were corrected before these runs. The first version gave a sensor-computation ratio
+  near 7 at 32 sensors; the corrected one gives the ratio the article reports. No number from the first
+  version is archived or quoted.
+The join figure here differs from the probe's (full_join_m1_m4): the probe times one fixed set of
+  identities per process, and ML-DSA signing time depends on the key; the baseline program draws fresh
+  identities in every repetition, on both sides.
 
 Revision 6 (2026-11-25): what was re-run at commit a2a192f and what was kept
 ---------------------------------------------------------------------------

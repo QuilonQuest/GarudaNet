@@ -1,0 +1,40 @@
+     Running unittests src/lib.rs (/private/tmp/claude-501/-Users-gokulalex-Code-QQ-GarudaNet--claude-worktrees-garudanet-research-publication-904f8a/8165591e-b9ed-4b52-9944-0464ea6b7b9f/scratchpad/bl/target/debug/deps/garudanet_baseline-43c86cd08a551ab1)
+test roots::tests::a_withheld_advertisement_is_refused ... ok
+test roots::tests::a_substituted_key_is_refused ... ok
+test roots::tests::wire_encodings_round_trip ... ok
+test join::tests::the_post_quantum_suite_value_is_refused ... ok
+test join::tests::a_substituted_gateway_share_is_refused ... ok
+test roots::tests::different_advertisement_sets_do_not_confirm ... ok
+test secagg::tests::a_step_out_of_order_is_refused ... ok
+test secagg::tests::a_forged_key_advertisement_is_refused ... ok
+test secagg::tests::consecutive_epochs_use_fresh_keys ... ok
+test join::tests::both_ends_derive_the_same_link_keys ... ok
+test join::tests::a_response_signed_by_another_gateway_key_is_refused ... ok
+test join::tests::the_four_messages_have_the_computed_size ... ok
+test roots::tests::every_sensor_ends_with_a_root_for_every_peer ... ok
+test secagg::tests::a_survivor_set_that_names_a_user_who_never_shared_is_refused ... ok
+test suite::tests::a_low_order_peer_key_is_refused ... ok
+test suite::tests::a_batch_is_accepted_whole_or_not_at_all ... ok
+test secagg::tests::identifiers_at_the_top_of_the_range_work ... ok
+test suite::tests::a_recovered_key_agrees_like_the_original ... ok
+test suite::tests::ed25519_signs_and_rejects ... ok
+test suite::tests::an_exported_secret_rebuilds_the_same_key ... ok
+test suite::tests::x25519_matches_rfc_7748 ... ok
+test secagg::tests::the_masked_input_hides_the_reading ... ok
+test secagg::tests::a_wrong_share_yields_a_wrong_sum_without_an_error ... ok
+test secagg::tests::a_signature_over_another_survivor_set_is_refused ... ok
+test secagg::tests::wire_encodings_round_trip_and_have_the_stated_sizes ... ok
+test secagg::tests::too_many_dropouts_end_the_aggregation ... ok
+test secagg::tests::the_sum_is_exact_with_every_user_present ... ok
+test secagg::tests::dropouts_are_recovered_wherever_their_identifiers_fall ... ok
+test secagg::tests::the_normative_profile_survives_ten_dropouts ... ok
+test result: ok. 29 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.95s
+     Running unittests src/bin/garudanet-baseline.rs (/private/tmp/claude-501/-Users-gokulalex-Code-QQ-GarudaNet--claude-worktrees-garudanet-research-publication-904f8a/8165591e-b9ed-4b52-9944-0464ea6b7b9f/scratchpad/bl/target/debug/deps/garudanet_baseline-c5ca4e7126f80ded)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/classical_roots_drive_garudanet.rs (/private/tmp/claude-501/-Users-gokulalex-Code-QQ-GarudaNet--claude-worktrees-garudanet-research-publication-904f8a/8165591e-b9ed-4b52-9944-0464ea6b7b9f/scratchpad/bl/target/debug/deps/classical_roots_drive_garudanet-825e99c57169b56c)
+test roots_of_two_generations_do_not_mix ... ok
+test garudanet_rounds_run_on_classically_agreed_roots ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+   Doc-tests garudanet_baseline
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+TEST_EXIT=0

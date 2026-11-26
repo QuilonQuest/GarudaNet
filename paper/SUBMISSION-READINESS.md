@@ -1,4 +1,4 @@
-# Submission readiness (revision 6, 2026-11-25)
+# Submission readiness (revision 7, 2026-11-26)
 
 ## Verdict
 
@@ -13,7 +13,9 @@ without hardware and without a second party is closed in this revision:
 - the lifecycle model rejects every seeded fault;
 - the primitives reproduce published known-answer vectors;
 - a faulty dealer is reported by its holders and, when enough report it,
-  named.
+  named;
+- revision 7 adds a measured comparison with the classical constructions
+  (see the next section).
 
 **The fuzz gate (G25) still fails, and not for want of trying.** The
 campaign at the final commit ran 2.13 billion executions in 19.2
@@ -25,7 +27,7 @@ revision 5 gave (the switch to battery) is withdrawn in the article. The
 gate was not relaxed. A retry on a schedule that does not oversubscribe the
 cores was started and was lost when the lid was closed and the host slept.
 
-Five gates fail. Four are outside what the authors can do alone on a host:
+Five of forty gates fail. Four are outside what the authors can do alone on a host:
 hardware (G26, G27), an independent audit (G28) and a refinement proof
 (G24). The fifth, G25, needs the run described under item 4 below.
 
@@ -45,6 +47,75 @@ hardware (G26, G27), an independent audit (G28) and a refinement proof
 | Known-answer vectors | none | 481 NIST ACVP cases, 3,139 Ascon reference vectors |
 | Faulty dealer | anonymous | reported; named above a stated bound |
 
+## Revision 7: the measured baseline
+
+The objection "no measured baseline" is answered, within stated limits.
+The implementation carries a new crate, `baseline/` (commit `f2f9025`,
+4,050 lines, 31 tests), that changes no file of the implementation. It
+implements the join and pairwise key establishment with X25519 and Ed25519
+on GarudaNet's own encoders, and the secure aggregation protocol of
+Bonawitz et al. (CCS 2017, active adversary) as published. One program
+measures both sides alternately in one process. The article reports it in
+Section 7.4 and Table 5, the supplement in Section S5.16 and Tables S22 to
+S26, and the ledger as gate G40.
+
+At 32 sensors, threshold 22:
+
+| | Classical | GarudaNet | GarudaNet / classical |
+| --- | --- | --- | --- |
+| Join (bytes) | 556 | 17,351 | 31 |
+| Join, both parties (ms) | 0.24 | 1.69 | 7.0 |
+| Key establishment, sent per sensor (bytes) | 742 | 18,154 | 24 |
+| Key establishment, received per sensor (bytes) | 3,952 | 161,402 | 41 |
+| Epoch, sent by a sensor on air (bytes) | 5,987 | 11,517 | 1.92 |
+| Epoch, received by a sensor on air (bytes) | 13,203 | 13,431 | 1.02 |
+| Epoch, sensor computation (ms) | 2.15 | 0.51 | 0.24 |
+| Epoch, sensor computation with the link (ms) | 2.21 | 0.58 | 0.26 |
+| Epoch, gateway, all present (ms) | 1.0 | 11.7 | 11.1 |
+| Epoch, gateway, ten dropouts (ms) | 5.4 | 2.9 | 0.53 |
+
+The reading the article gives: the post-quantum suite costs bytes, once per
+generation; the recovery design costs about twice the transmitted bytes in
+every epoch and removes all public-key work from the sensor's epoch but one
+signature verification, where the classical sensor computes 62 shared
+secrets and verifies 62 signatures.
+
+**The comparison was reviewed for fairness before any figure was taken.**
+A separate AI-assisted session, given the code and no conclusions, found
+the baseline faithful to the published protocol and correct under
+randomised dropouts. It also found that the first measurement flattered
+GarudaNet:
+
+| Finding | Effect on the first measurement | What was changed |
+| --- | --- | --- |
+| Overflow checks slowed the classical curve code by a third and GarudaNet's epoch by a few percent | Classical sensor epoch about 25% too slow | The classical libraries are built without the checks, as they ship; GarudaNet keeps them |
+| Signatures were verified one by one | About 23% of the classical sensor epoch | Batch verification in both rounds and in key establishment |
+| One set of identities for all 300 join repetitions; ML-DSA signing time depends on the key | Join ratio anywhere from 4 to 7 by luck | Fresh identities in every repetition, on both sides |
+| The link was left out with no figure | Flattered GarudaNet by 11% at 32 sensors and 21% at 8 | The link's cost is measured apart and reported beside the protocol's |
+| The gateway derived an unused public key per dropout | About 1% of the classical gateway | Removed |
+
+The sensor-computation ratio at 32 sensors was about 7 before the review
+and is 4.3 after it (3.8 with the link). Only the corrected figures are
+archived.
+
+What a referee can still say about it:
+
+- **It is the authors' own baseline.** No third-party implementation was
+  measured. The article says so in the table's gate status, the discussion
+  and the limitations.
+- **The two per-epoch protocols differ in guarantees.** The classical one
+  does not verify shares and names no dealer. The article says a cost ratio
+  between them is not a ratio at equal function.
+- **Host timings.** On a microcontroller the ratio of a curve operation to
+  an Ascon permutation is different. The article reports operation counts
+  as what carries over.
+- **A virtual machine was using one core during the runs.** Both sides are
+  measured alternately in one single-threaded process and the three runs
+  agree within two percent. Recorded in `data/environment.txt`.
+- **GarudaNet receives more than the classical protocol in small
+  clusters** (2.3 times at eight sensors), because its signed roster is
+  3,337 bytes at any size. The article states this.
+
 ## What the authors must do before submitting
 
 1. **Check the privacy proof yourselves, line by line, or have a
@@ -60,7 +131,10 @@ hardware (G26, G27), an independent audit (G28) and a refinement proof
    complaints, the known-answer tests and a new fuzz target. They are
    on `main` of the public implementation repository, which is one
    documentation-only commit (`9367a93`) ahead of the commit the article
-   cites.
+   cites. Revision 7 adds the baseline crate (`f2f9025`, about 4,050 lines
+   with its tests and measurement program), which is on the local branch
+   `feat/measured-baseline` and must be pushed before the article cites it
+   publicly.
 3. **Decide the venue with the hardware question in mind.** No number in the
    article comes from a microcontroller or a radio, and the article says so
    in the abstract, the ledger and the limitations. For a wireless sensor
@@ -149,9 +223,9 @@ claim and it is all documented in the supplement.
 - **No retransmission policy and no radio.** Loss behaviour is untested
   outside unit tests. The objects of key establishment are not yet carried
   on the framed link.
-- **No measured baseline.** The only comparison is a computed classical
-  join. The related-work table positions the design; it does not measure
-  another implementation.
+- **The baseline is the authors' own.** Revision 7 measures GarudaNet
+  against its classical counterparts in one process (see above). No
+  third-party implementation is measured.
 - **The proof** assumes static corruption, idealises two Ascon functions as
   independent random oracles, has no tight bound, and assumes roster and
   threshold are configured authentically.

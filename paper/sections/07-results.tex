@@ -43,7 +43,7 @@ G22 & Sixteen invariants on the combined five-node model & Pass to length \evApa
 
 \begin{table}[htbp]
 \centering
-\caption{Claim ledger, continued. \emph{Written proof} marks a reduction given in full in \cref{app:privacy} that no tool and no outside reviewer has checked; \emph{host adapters} marks a result obtained with host stand-ins for the sensor's protected services: the key store, the KEM and mask-key stores, the peer directory, the signature service, the entropy source and the monotonic counter; \emph{vectors, not a validation} marks a run of published known-answer vectors on the host that is not a validation certificate. G29 to G33 were opened by an audit of the design against an earlier state of the code and are closed against the corrected code. G35 to G37 were opened by audits of later states and are closed against the current code with host evidence. G23 was closed by adopting the strengthened lifecycle specification. G38 and G39 are new.}
+\caption{Claim ledger, continued. \emph{Written proof} marks a reduction given in full in \cref{app:privacy} that no tool and no outside reviewer has checked; \emph{host adapters} marks a result obtained with host stand-ins for the sensor's protected services: the key store, the KEM and mask-key stores, the peer directory, the signature service, the entropy source and the monotonic counter; \emph{vectors, not a validation} marks a run of published known-answer vectors on the host that is not a validation certificate. G29 to G33 were opened by an audit of the design against an earlier state of the code and are closed against the corrected code. G35 to G37 were opened by audits of later states and are closed against the current code with host evidence. G23 was closed by adopting the strengthened lifecycle specification. G38 to G40 were added together with the evidence that closes them.}
 \label{tab:ledger-open}
 \scriptsize
 \begin{tabularx}{\textwidth}{@{}lX>{\raggedright\arraybackslash}p{3.0cm}>{\raggedright\arraybackslash}p{2.6cm}@{}}
@@ -67,6 +67,7 @@ G36 & Every aggregation object carried in authenticated, replay-protected fragme
 G37 & Sensor side of mask-key establishment in the allocation-free core & Pass (host adapters) & \hostverified \\
 G38 & Published NIST known-answer vectors reproduced by the locked primitive crates: ML-KEM-512, ML-DSA-44, ML-DSA-65, Ascon & Pass (vectors, not a validation) & \hostverified \\
 G39 & A dealer that seals unusable share pairs to more holders than may be faulty is named and can be excluded from later epochs; reports at or below that bound name nobody & Pass & \hostverified \\
+G40 & Join, key establishment and an epoch measured against their classical counterparts, X25519 and Ed25519 and the protocol of Bonawitz et al., in one process & Pass (host; the authors' implementation of the baseline) & \hostmeasured \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -174,7 +175,7 @@ The two-node transaction releases the aggregate $[45,115]$ for readings $[21,55]
 
 \Cref{tab:sizes} gives the exact size of every protocol object. A reading frame is cheap: a four-dimensional masked reading costs \num{\evReadingFrameBytes} bytes on the wire including the 12-byte header, the 5-byte fragment header and the 16-byte tag, which fits one radio frame, and the protected CBOR object for the same payload costs \num{52} bytes. The join is not, and neither are the aggregation objects of an epoch, which \cref{sec:results:budget} treats. The four messages total \num{17351} bytes, of which \num{15611} bytes, or \SI{90}{\percent}, are ML-DSA verifying keys and signatures (\cref{fig:wire}b): the sensor certificate carries a 1312-byte ML-DSA-44 key and a 3309-byte ML-DSA-65 PA signature, the gateway certificate a 1952-byte key and a 3309-byte signature, and the gateway's transcript signature is another 3309 bytes. The ML-KEM material, 800 bytes of encapsulation key and 768 bytes of ciphertext, is a tenth of the total. Fragmented message by message at 64 bytes, a join is \num{273} fragments, and its payload alone occupies \SI{0.56}{\second} at the 250\,kbit/s rate of the 2.4\,GHz physical layer of IEEE 802.15.4, before frame headers, acknowledgements and channel access, none of which this article models. The design absorbs the join by amortisation: at the normative rekey interval of \num{1024} epochs a join costs \num{17} bytes per epoch against \num{\evReadingFrameBytes} bytes for a reading, so credentials are \SI{17}{\percent} of the reading traffic. That ratio excludes the pairwise key establishment and the aggregation objects, which are far larger than either and are accounted for in \cref{sec:results:budget}. The design's operational limits bound concurrent joins at four because of the join's size.
 
-\emph{The cost of the post-quantum suite, against a classical join of the same structure.} The implementation has no classical suite to measure, so the comparison is computed and carries the class \hostmodelled{}: the measured message structure is kept and published parameter sizes are substituted. Of the \num{17351} bytes, \num{15611} are ML-DSA keys and signatures and \num{1568} are ML-KEM key and ciphertext, which leaves \evJoinFramingBytes{} bytes of identifiers, nonces, parameters and confirmation tags. With X25519 and Ed25519 the same two certificates, two transcript signatures and one key agreement occupy \evJoinClassicalCryptoBytes{} bytes, so a classical join of this structure is \evJoinClassicalBytes{} bytes and the post-quantum suite multiplies the join by \evJoinPqFactor{}. With Falcon-512 parameter sizes (897-byte keys, 666-byte signatures) in place of ML-DSA the join would be \evJoinFalconBytes{} bytes, at the price of floating-point signing on the sensor. The two certificates are \num{9912} of the \num{17351} bytes although both are issued by the provisioning authority; a join that referred to pre-provisioned certificates by digest would be \evJoinByRefBytes{} bytes, and that variant, like the others in this paragraph, is not implemented. The level asymmetry is visible in the numbers: moving the sensor to ML-DSA-65 would add \num{640} bytes of key and \num{889} bytes of signature to M1 and M3 and multiply its median signing time by \evSignRatio{}.
+\emph{The cost of the post-quantum suite, against a classical join of the same structure.} The protocol has no classical suite. The comparison was first computed, by keeping the measured message structure and substituting published parameter sizes; the classical figure has since been measured with a join built for the purpose on the same encoders (\cref{sec:results:baseline}), and the measurement returned the computed number. The other variants of this paragraph remain computed and carry the class \hostmodelled{}. Of the \num{17351} bytes, \num{15611} are ML-DSA keys and signatures and \num{1568} are ML-KEM key and ciphertext, which leaves \evJoinFramingBytes{} bytes of identifiers, nonces, parameters and confirmation tags. With X25519 and Ed25519 the same two certificates, two transcript signatures and one key agreement occupy \evJoinClassicalCryptoBytes{} bytes, so a classical join of this structure is \evJoinClassicalBytes{} bytes and the post-quantum suite multiplies the join by \evJoinPqFactor{}. With Falcon-512 parameter sizes (897-byte keys, 666-byte signatures) in place of ML-DSA the join would be \evJoinFalconBytes{} bytes, at the price of floating-point signing on the sensor. The two certificates are \num{9912} of the \num{17351} bytes although both are issued by the provisioning authority; a join that referred to pre-provisioned certificates by digest would be \evJoinByRefBytes{} bytes, and that variant, like the others in this paragraph, is not implemented. The level asymmetry is visible in the numbers: moving the sensor to ML-DSA-65 would add \num{640} bytes of key and \num{889} bytes of signature to M1 and M3 and multiply its median signing time by \evSignRatio{}.
 
 \begin{table}[htbp]
 \centering
@@ -398,12 +399,121 @@ $n$ & Frames & Object bytes & Bytes on air & Frames & Object bytes & Bytes on ai
 \end{tabular}
 \end{table}
 
+\subsection{Measured comparison with the classical constructions}\label{sec:results:baseline}
+The earlier revisions of this article had one comparison, a classical join computed from parameter sizes. This subsection replaces it with measurements. The implementation repository carries, from commit \code{\evBaselineCommit}, a crate of \evBlLines{} lines that implements the classical counterparts of \gn{} and a program that runs both sides in one process. The crate is a measurement harness and no part of the protocol: \gn{} has one suite and no fallback, the crate is a separate workspace with its own lock file, and the commit that adds it changes no file of the implementation, so every other result of this article is a result about the same code. It has three parts.
+
+\emph{A classical join.} The four messages of \cref{sec:design}, with the encoders, the transcript hash, the key derivation and the order of checks of the post-quantum join, and with X25519 in place of ML-KEM-512 and Ed25519 in place of ML-DSA-44 and ML-DSA-65.
+
+\emph{Classical pairwise roots.} The counterpart of the key establishment of \cref{sec:results:setup}: every sensor publishes a signed X25519 key for the generation, both ends of a pair derive their root with the same derivation over a transcript that binds the whole set of advertised keys, and the higher-numbered sensor confirms. Diffie--Hellman is non-interactive, so there is no ciphertext, no bundle and no delivery. The roots have the type of \gn{}'s own, and an integration test runs \gn{}'s unmodified rounds on them through three epochs, with dropouts and their return. An epoch of \gn{} therefore costs the same whichever suite agreed the roots. The post-quantum premium of the design is confined to the join and to key establishment, and it is paid once per generation.
+
+\emph{The protocol of Bonawitz et al.} The secure aggregation protocol of~\cite{bonawitz2017}, in its variant secure against an active adversary, which is the construction \gn{} adapts. It is implemented as published, on \gn{}'s symmetric layer and secret sharing: Ascon-AEAD128 for the encrypted shares, Ascon-XOF128 for derivation and mask expansion, Shamir sharing over $\mathrm{GF}(2^8)$ with the same threshold, sums modulo $2^{32}$. In every aggregation a sensor draws two fresh X25519 key pairs and signs them, verifies the signed keys of the others, shares its private mask key and a self-mask seed, agrees a channel key and a mask seed with every other sensor, signs the survivor set, verifies the others' signatures over it, and releases one share per member. The gateway recovers a dropout by reconstructing its \emph{private key} and recomputing its mask with every survivor. This is the recovery mechanism that a key encapsulation mechanism does not admit, and the comparison with it is a comparison of two designs, not of two suites.
+
+\paragraph{Method.} One program measures both sides, alternating them repetition by repetition in one process, so that neither is measured on a warmer or a quieter machine. It writes raw samples and exact sizes; the statistics are computed by the evidence generator from three process runs, as for \cref{tab:timings}. An epoch is run at the level of protocol objects, each through its wire encoding, with every signature the protocol requires: on \gn{}'s side the gateway signs the roster and the released aggregate with ML-DSA-65 and every survivor verifies the roster signature. Frame counts and bytes on the air apply the framing rule of \cref{sec:results:budget} to the objects of both sides. The generator asserts that the objects it measures for \gn{} are those of \cref{tab:framed}, that every sum of every run is exact, and each comparative statement made below.
+
+Where the published protocol or the build leaves a choice that affects cost, it is made in the baseline's favour. A sensor is not sent its own entry of a list. Baseline objects carry a header of five or seven bytes against ten in \gn{}'s. A sensor verifies the signatures of a list in one batch, which is \evBlBatchSpeedup{} times as fast as verifying them singly. The gateway verifies no signature. The classical libraries are built with their precomputed tables and without arithmetic overflow checks, as their authors ship them, while \gn{} is measured with the checks its workspace ships with. One choice goes the other way because it is like for like: the classical establishment sends the same key-confirmation message as \gn{}, which a classical design could omit and which is \SI{\evBlSetupConfirmPercent}{\percent} of what its sensors transmit.
+
+These choices are the result of a review. Before any figure was taken, the baseline and the measurement program were reviewed in a separate AI-assisted session that was given the code and asked whether a referee would find the comparison fair. It found the protocol faithful to the published figure and correct under randomised dropouts at five stages in 600 clusters. It also found four ways in which the first version of the measurement flattered \gn{}'s computation: overflow checks slowed the curve arithmetic by a third and \gn{}'s epoch hardly at all, signatures were verified singly, one set of identities served every repetition of the join although the running time of ML-DSA signing depends on the key, and the link was left out with no figure for what that omitted. All four were corrected, and the ratio of sensor computation at 32 sensors fell from about seven to the figure below. No other figure from the first version is reported.
+
+\paragraph{The post-quantum premium: join and key establishment.} The measured classical join is \num{556} bytes, which is the figure previously computed, against \num{17351}: the post-quantum suite multiplies the join by \evJoinPqFactor{}. With fresh identities in every repetition it takes \SI{\evBlJoinClassicalMs}{\milli\second} for both parties against \SI{\evBlJoinPqMs}{\milli\second}, a factor of \evBlJoinTimeRatio{}. \Cref{tab:blsetup} gives key establishment. At 32 sensors a sensor sends \evBlSetupUpClassical{} bytes on average with the classical suite and \evSetupUpMeanThirtyTwo{} with \gn{}'s, a factor of \evBlSetupUpRatio{}, and receives \evBlSetupDownClassical{} against \evSetupDownMeanThirtyTwo{}, a factor of \evBlSetupDownRatio{}; the roster's computation is \SI{\evBlSetupClassicalMs}{\milli\second} against \SI{\evBlSetupPqMs}{\milli\second}. The premium in bytes is large and the premium in time is modest, because ML-KEM-512 is as fast as X25519 on this host (\cref{tab:blprims}) and what costs is ML-DSA-44 signing and the size of keys, ciphertexts and signatures. Spread over the normative rekey interval of \num{1024} epochs, \gn{}'s establishment adds \evBlAmortUp{} bytes sent and \evBlAmortDown{} received per sensor per epoch.
+
+\begin{table}[htbp]
+\centering
+\caption{Pairwise key establishment with the classical suite and with \gn{}'s (\hostmeasured{}, one process). Bytes are the mean per sensor; time is for the whole roster, median over the runs of three processes. \gn{}'s byte counts are asserted equal to those of \cref{tab:setup}.}
+\label{tab:blsetup}
+\footnotesize
+\begin{tabular}{@{}rrrrrrrrrr@{}}
+\toprule
+ & \multicolumn{3}{c}{Sent (bytes)} & \multicolumn{3}{c}{Received (bytes)} & \multicolumn{3}{c}{Time (ms)} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(l){8-10}
+$n$ & Classical & \gn{} & Ratio & Classical & \gn{} & Ratio & Classical & \gn{} & Ratio \\
+\midrule
+\evBlSetupRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Primitives of both suites in the one process, in microseconds (\hostmeasured{}; \num{3000} samples each, pooled over three processes; bootstrap \SI{95}{\percent} interval for the median; range of the three per-process medians). The classical libraries are built without overflow checks and the lattice libraries with them, as each ships.}
+\label{tab:blprims}
+\footnotesize
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Operation & Median & 95\,\% CI & Per-process medians \\
+\midrule
+\evBlPrimitiveRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{The cost of the design: an epoch.} \Cref{tab:blepoch} compares one epoch on the link. At the normative profile a \gn{} sensor sends \evEpochUpAirBytes{} bytes on the air where a sensor of the classical protocol sends \evBlUpAir{}, a factor of \evBlUpRatio{}, and receives \evEpochDownAirBytes{} where it receives \evBlDownAir{}, which is the same within two percent. That equality is a property of the size and not of the designs. \gn{}'s signed roster is \evSignedRosterBytes{} bytes whatever the size of the cluster, so at eight sensors a \gn{} sensor receives \evBlDownRatioEight{} times what a classical one does, and the classical protocol's signed keys and signatures grow with the cluster until the two meet at about 32. What \gn{} sends in addition is what the classical protocol does not have: commitments to every share, which let a release be verified, and the hints that replace the recomputation of a dropout's keys. What the classical protocol receives in addition is the signed keys and signatures of every other sensor, in every epoch.
+
+\begin{table}[htbp]
+\centering
+\caption{One epoch on the framed link, per sensor, every sensor present, $d=4$: the protocol of Bonawitz et al.\ with X25519 and Ed25519, and \gn{} (\hostmeasured{}). Bytes on air are object bytes plus \evFrameOverheadBytes{} per frame on both sides. The \gn{} columns are those of \cref{tab:framed}.}
+\label{tab:blepoch}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}rrrrrrrrrrrr@{}}
+\toprule
+ & & \multicolumn{5}{c}{Sent} & \multicolumn{5}{c}{Received} \\
+\cmidrule(lr){3-7}\cmidrule(l){8-12}
+ & & \multicolumn{2}{c}{Classical} & \multicolumn{2}{c}{\gn{}} & & \multicolumn{2}{c}{Classical} & \multicolumn{2}{c}{\gn{}} & \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}\cmidrule(lr){8-9}\cmidrule(lr){10-11}
+$n$ & $t$ & Frames & Bytes & Frames & Bytes & Ratio & Frames & Bytes & Frames & Bytes & Ratio \\
+\midrule
+\evBlEpochRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+The computation goes the other way (\cref{tab:blcompute,tab:blsteps}). A \gn{} sensor does no public-key work in an epoch but one ML-DSA-65 verification, of the roster signature; everything else is Ascon and arithmetic in $\mathrm{GF}(2^8)$. A sensor of the classical protocol generates two key pairs, signs twice, verifies \evBlVerifyCount{} signatures and computes \evBlDhCount{} X25519 shared secrets, in every epoch. On the host its epoch takes \SI{\evBlSensorClassicalMs}{\milli\second} against \SI{\evBlSensorPqMs}{\milli\second}, a factor of \evBlSensorRatio{}, and between \evBlSensorRatioMin{} and \evBlSensorRatioMax{} over the six cases measured. The shared secrets alone, which no implementation of that protocol avoids, are \SI{\evBlDhFloorMs}{\milli\second}. The measurement leaves the link out on both sides, and that is not neutral, because \gn{} seals and opens more frames: sealing the uplink frames and opening the downlink frames costs a \gn{} sensor \SI{\evBlLinkPqUs}{\micro\second} per epoch and a classical one \SI{\evBlLinkClassicalUs}{\micro\second}. With the link added the factor is \evBlSensorLinkRatio{} at 32 sensors and between \evBlSensorLinkRatioMin{} and \evBlSensorLinkRatioMax{} over the six cases.
+
+The gateway's work differs in kind. With every sensor present the classical gateway takes \SI{\evBlGatewayClassicalMs}{\milli\second} and \gn{}'s \SI{\evBlGatewayPqMs}{\milli\second}: \gn{}'s verifies \num{1024} released shares against their commitments, checks every surplus share against the interpolated polynomial, and signs twice with ML-DSA-65, and the classical one interpolates from exactly $t$ shares and verifies nothing. With ten dropouts the order reverses, \SI{\evBlGatewayDropClassicalMs}{\milli\second} against \SI{\evBlGatewayDropPqMs}{\milli\second}, because the classical gateway computes \evBlGatewayDhCount{} shared secrets, one for every pair of a dropout and a survivor, where \gn{}'s opens as many hints with one call of Ascon-XOF128 each.
+
+\begin{table}[htbp]
+\centering
+\caption{Computation of one epoch on the host (\hostmeasured{}; medians over the pooled samples of three processes, 30 epochs each). \emph{Sensor} is everything one surviving sensor computes at the level of protocol objects, in microseconds; \emph{link} is the cost to that sensor of sealing and opening the frames of the epoch, measured apart; the second ratio is of the sums. \emph{Gateway} is everything the gateway computes, in milliseconds. $d$ sensors deal and mask and their input is lost.}
+\label{tab:blcompute}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}rrrrrrrrrr@{}}
+\toprule
+ & & \multicolumn{3}{c}{Sensor ($\mu$s)} & \multicolumn{3}{c}{Link ($\mu$s)} & \multicolumn{2}{c}{Gateway (ms)} \\
+\cmidrule(lr){3-5}\cmidrule(lr){6-8}\cmidrule(l){9-10}
+$n$ & $d$ & Classical & \gn{} & Ratio & Classical & \gn{} & Ratio, with link & Classical & \gn{} \\
+\midrule
+\evBlComputeRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{The steps of one sensor in one epoch at $n=32$, $t=22$, every sensor present, in microseconds (\hostmeasured{}; \num{2880} samples per step; bootstrap \SI{95}{\percent} interval for the median). Each step includes encoding what the sensor sends and decoding what it receives.}
+\label{tab:blsteps}
+\footnotesize
+\begin{tabular}{@{}llrr@{}}
+\toprule
+ & Step & Median & 95\,\% CI \\
+\midrule
+\evBlStepRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{What the comparison shows and what it does not.} It separates two costs that the earlier revisions could not. The post-quantum suite costs bytes, by a factor of \evJoinPqFactor{} at the join and of \evBlSetupUpRatio{} to \evBlSetupDownRatio{} at key establishment, and it costs them once per generation. The recovery mechanism that the suite forces costs a sensor about twice the transmitted bytes of the classical protocol in every epoch at the normative profile, and as many received bytes there and more in smaller clusters, and it removes public-key computation from the epoch, so that a sensor computes about a quarter as much on the host. The second trade does not depend on the suite: \gn{}'s rounds run unchanged on classically agreed roots.
+
+Four limits apply. The baseline is the authors' implementation of a published protocol, written for this comparison; no third-party implementation of secure aggregation was measured, because none known to the authors shares a language, a symmetric layer and a wire discipline with \gn{}, and a comparison across those would measure them and not the protocols. The two protocols do not give the same guarantees: the classical one does not commit to shares, so that a wrong share yields a wrong sum without an error, as a test of the baseline records, it names no faulty dealer, and its gateway signs nothing; a ratio of costs between them is not a ratio at equal function. The timings are from a host. The ratio of a curve operation to an Ascon permutation on a Cortex-M differs from the ratio here, and how it differs is a question for gates G26 and G27; what carries over is the count of operations, \evBlDhCount{} shared secrets and \evBlVerifyCount{} signature verifications per sensor per epoch against one verification. And the comparison is of protocols on a loss-free link: neither side was run over a radio.
+
 \subsection{Synthesis}
 \emph{Reading frames are cheap; joins are rare; privacy is paid for in every epoch.} A protected reading costs \num{\evReadingFrameBytes} bytes and a fraction of a microsecond. A join costs \num{17351} bytes, \evJoinPqFactor{} times a classical join of the same structure, and \SI{\evJoinMs}{\milli\second} on the host, and is amortised over a thousand epochs. The aggregation round that hides the reading from the gateway costs a sensor \evEpochUpBytes{} bytes of objects in every epoch at the normative profile, \evEpochUpRatio{} times the frame of the reading, and \evEpochUpAirBytes{} bytes on the air once every object is framed. That figure, and not the join, is the dominant steady-state cost of the design, and it is the number a deployment must weigh against the privacy it buys. The asymmetry of security levels, ML-DSA-44 at the sensor and ML-DSA-65 at the authority and gateway, keeps the sensor's signing time low while the certificates it must verify carry the larger key.
 
 \emph{The formal layers find different things, and the model checker corrected its authors.} The symbolic theories establish what an active adversary cannot do to the handshake given the checks the theories model and one honest identity per role. The lifecycle model establishes that no interleaving of crashes, revocations, updates and replays in its finite instances breaks an invariant. Mutation of both showed that thirteen of the sixteen lifecycle invariants reject a concrete fault. Its first run exposed the one protection the model could not see, the epoch floor at boot; the specification now states it, and every seeded fault is rejected. The aggregation model did something the others did not: it refuted a simplification that we had argued by hand and implemented, and the counterexample is not one we would have constructed. A written proof of the kind that closes gate G32 is exactly where such an error would have survived.
 
 \emph{Fail-closed rules convert performance questions into correctness ones.} The single-use key, the non-mutating precheck, the verified shares, the complete-edge rule and the monotonic floors each remove a case in which the protocol would otherwise produce a wrong answer quietly. An earlier state of the code stopped that discipline at the aggregator state machine, beneath which a forged share or an incomplete edge set produced a wrong value without an error; both are now errors at the layer where they arise. The recovery rule after the counter advance was the one place where failing closed had a measured alternative: rolling forward is as safe and keeps the node alive, and the implementation now rolls forward. A dealer whose shares cannot be opened still fails its epoch, as it must once the survivors have masked against it, but its holders now report it, and it is named when enough of them do.
+
+\emph{The suite costs bytes once; the design trades bytes for public-key work in every epoch.} Measured against its classical counterparts in one process, the post-quantum suite multiplies the join by \evJoinPqFactor{} and what a sensor exchanges for key establishment by \evBlSetupUpRatio{} to \evBlSetupDownRatio{}, once per generation, and costs nothing within an epoch, since the rounds run unchanged on classically agreed roots. Against the protocol of Bonawitz et al., which buys one-aggregation recovery with fresh keys in every aggregation, a \gn{} sensor transmits \evBlUpRatio{} times the bytes and computes about a quarter as much on the host, with one public-key operation where the classical sensor has more than a hundred. The two protocols do not give the same guarantees, and the baseline is the authors' implementation (\cref{sec:results:baseline}).
 
 \emph{Traffic, not computation or storage, is the scaling limit.} At $n=64$ a sensor stores two kilobytes of roots and the masking arithmetic is a millisecond on a desktop; the aggregator's whole work in an epoch at $n=32$ is about ten milliseconds. The same epoch is \evEpochAirBytes{} bytes on the air. Sub-clusters are the remedy that keeps the proof.
 

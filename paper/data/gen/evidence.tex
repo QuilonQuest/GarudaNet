@@ -344,3 +344,104 @@ Core key establishment against host sensors & 13 & 0.2 & 59 & 2372 & 908 & 118 &
 \newcommand{\evFuzzPlateauKeysPercent}{44}
 \newcommand{\evFuzzTargets}{ten}
 \newcommand{\evFuzzSentence}{The campaign at this commit ran 2.1 billion executions in 19 processor-hours and found no crash, no sanitizer report and no failed assertion. It fails its gate all the same: forty minutes into the hour the host stalled, three of the twenty processes exceeded the limit of 25 seconds for one execution and stopped, and the gate admits no timeout. Every reported input re-executes in at most 5\,ms.}
+\newcommand{\evBaselineCommit}{f2f9025}
+\newcommand{\evBlTests}{31}
+\newcommand{\evBlLines}{4\,050}
+\newcommand{\evBlPrimitiveRows}{X25519 key generation & 8.38 & 8.38--8.38 & 8.38--8.50 \\
+X25519 shared secret & 19.21 & 19.21--19.21 & 19.21--19.21 \\
+Ed25519 sign & 8.54 & 8.54--8.54 & 8.54--8.54 \\
+Ed25519 verify & 18.04 & 18.04--18.08 & 18.00--18.08 \\
+Ed25519 verify, batch of 31 & 276.0 & 275.9--276.0 & 275.3--277.3 \\
+\midrule
+ML-KEM-512 key generation & 16.29 & 16.29--16.33 & 16.29--16.33 \\
+ML-KEM-512 encapsulation & 17.42 & 17.38--17.42 & 17.25--17.58 \\
+ML-KEM-512 decapsulate-and-erase & 21.46 & 21.46--21.46 & 21.46--21.46 \\
+ML-DSA-44 sign & 153.8 & 153.5--155.2 & 153.6--154.6 \\
+ML-DSA-44 verify & 27.62 & 27.62--27.62 & 27.62--27.67 \\
+ML-DSA-65 sign & 281.6 & 235.1--282.3 & 264.5--282.4 \\
+ML-DSA-65 verify & 39.71 & 39.71--39.71 & 39.67--39.75 \\}
+\newcommand{\evBlDhUs}{19.2}
+\newcommand{\evBlEdVerifyUs}{18.0}
+\newcommand{\evBlBatchSpeedup}{2.0}
+\newcommand{\evBlJoinClassicalMs}{0.24}
+\newcommand{\evBlJoinPqMs}{1.69}
+\newcommand{\evBlJoinTimeRatio}{7.0}
+\newcommand{\evBlJoinPqCiMs}{1.65--1.71}
+\newcommand{\evBlJoinClassicalCiMs}{0.24--0.24}
+\newcommand{\evBlJoinPqPninetyfiveMs}{2.67}
+\newcommand{\evBlSetupRows}{8 & 250 & 8\,194 & 33 & 892 & 34\,542 & 39 & 2.0 & 12.8 & 6.3 \\
+16 & 414 & 11\,590 & 28 & 1\,912 & 75\,378 & 39 & 8.1 & 46.2 & 5.7 \\
+32 & 742 & 18\,154 & 24 & 3\,952 & 161\,402 & 41 & 32.2 & 173.9 & 5.4 \\}
+\newcommand{\evBlSetupUpClassical}{742}
+\newcommand{\evBlSetupDownClassical}{3\,952}
+\newcommand{\evBlSetupUpRatio}{24}
+\newcommand{\evBlSetupDownRatio}{41}
+\newcommand{\evBlSetupClassicalMs}{32}
+\newcommand{\evBlSetupPqMs}{174}
+\newcommand{\evBlSetupTimeRatio}{5.4}
+\newcommand{\evBlSetupConfirmPercent}{86}
+\newcommand{\evBlAmortUp}{18}
+\newcommand{\evBlAmortDown}{158}
+\newcommand{\evBlEpochRows}{8 & 6 & 21 & 1\,784 & 32 & 2\,973 & 1.67 & 34 & 3\,099 & 75 & 7\,062 & 2.28 \\
+16 & 11 & 35 & 3\,174 & 61 & 5\,810 & 1.83 & 68 & 6\,445 & 96 & 9\,163 & 1.42 \\
+32 & 22 & 64 & 5\,987 & 120 & 11\,517 & 1.92 & 138 & 13\,203 & 140 & 13\,431 & 1.02 \\}
+\newcommand{\evBlComputeRows}{8 & 0 & 496 & 108 & 4.6 & 16 & 33 & 3.6 & 0.03 & 0.76 \\
+8 & 2 & 479 & 105 & 4.6 & 16 & 33 & 3.6 & 0.27 & 0.73 \\
+16 & 0 & 1\,017 & 208 & 4.9 & 34 & 47 & 4.1 & 0.16 & 1.68 \\
+16 & 5 & 969 & 198 & 4.9 & 30 & 46 & 4.1 & 1.25 & 1.10 \\
+32 & 0 & 2\,150 & 505 & 4.3 & 63 & 76 & 3.8 & 1.05 & 11.65 \\
+32 & 10 & 2\,058 & 485 & 4.2 & 59 & 74 & 3.8 & 5.44 & 2.88 \\}
+\newcommand{\evBlStepRows}{Classical & Generate and sign two key pairs & 25.7 & 25.7--25.7 \\
+ & Verify 31 signed keys, share, 31 key agreements, encrypt & 1\,177.9 & 1\,177.3--1\,178.5 \\
+ & 31 key agreements, mask & 622.0 & 621.8--622.2 \\
+ & Sign the survivor set & 9.2 & 9.1--9.2 \\
+ & Verify 31 signatures, decrypt 31 share pairs & 307.2 & 307.1--307.3 \\
+ & \emph{Whole epoch, one sensor} & 2\,150.4 & 2\,149.1--2\,151.8 \\
+\midrule
+\gn{} & Share deal & 326.6 & 326.4--326.7 \\
+ & Open and check 31 share pairs, mask & 70.7 & 70.6--70.7 \\
+ & Verify the roster signature, echo to 31 survivors & 72.4 & 72.4--72.4 \\
+ & Verify 31 echoes, release & 33.4 & 33.3--33.4 \\
+ & \emph{Whole epoch, one sensor} & 505.5 & 505.1--506.0 \\}
+\newcommand{\evBlUpFrames}{64}
+\newcommand{\evBlUpAir}{5\,987}
+\newcommand{\evBlDownFrames}{138}
+\newcommand{\evBlDownAir}{13\,203}
+\newcommand{\evBlUpRatio}{1.9}
+\newcommand{\evBlDownRatio}{1.02}
+\newcommand{\evBlDownRatioEight}{2.3}
+\newcommand{\evBlUpRatioEight}{1.7}
+\newcommand{\evBlUpObjects}{3\,875}
+\newcommand{\evBlDownObjects}{8\,649}
+\newcommand{\evBlSensorClassicalMs}{2.15}
+\newcommand{\evBlSensorPqMs}{0.51}
+\newcommand{\evBlSensorRatio}{4.3}
+\newcommand{\evBlLinkClassicalUs}{63}
+\newcommand{\evBlLinkPqUs}{76}
+\newcommand{\evBlSensorLinkRatio}{3.8}
+\newcommand{\evBlSensorLinkClassicalMs}{2.21}
+\newcommand{\evBlSensorLinkPqMs}{0.58}
+\newcommand{\evBlSensorRatioMin}{4.2}
+\newcommand{\evBlSensorRatioMax}{4.9}
+\newcommand{\evBlSensorLinkRatioMin}{3.6}
+\newcommand{\evBlSensorLinkRatioMax}{4.1}
+\newcommand{\evBlGatewayClassicalMs}{1.0}
+\newcommand{\evBlGatewayPqMs}{11.7}
+\newcommand{\evBlGatewayDropClassicalMs}{5.4}
+\newcommand{\evBlGatewayDropPqMs}{2.9}
+\newcommand{\evBlDhFloorMs}{1.19}
+\newcommand{\evBlDhCount}{62}
+\newcommand{\evBlVerifyCount}{62}
+\newcommand{\evBlGatewayDhCount}{220}
+\newcommand{\evBlSummaryOnceRows}{Join, four messages (bytes) & 556 & 17\,351 & 31 \\
+Join, both parties (ms) & 0.24 & 1.69 & 7.0 \\
+Key establishment, sent per sensor (bytes, mean) & 742 & 18\,154 & 24 \\
+Key establishment, received per sensor (bytes, mean) & 3\,952 & 161\,402 & 41 \\
+Key establishment, whole roster (ms) & 32 & 174 & 5.4 \\}
+\newcommand{\evBlSummaryEpochRows}{Sent by a sensor, on air (bytes; frames) & 5\,987; 64 & 11\,517; 120 & 1.92 \\
+Received by a sensor, on air (bytes; frames) & 13\,203; 138 & 13\,431; 140 & 1.02 \\
+Public-key operations of a sensor & 62 key agreements, 62 verifications, 2 signatures, 2 key generations & 1 verification & \\
+Computation of a sensor (ms) & 2.15 & 0.51 & 0.24 \\
+\quad with the link's sealing and opening (ms) & 2.21 & 0.58 & 0.26 \\
+Computation of the gateway, all present (ms) & 1.0 & 11.7 & 11.1 \\
+Computation of the gateway, ten dropouts (ms) & 5.4 & 2.9 & 0.53 \\}

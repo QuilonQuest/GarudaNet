@@ -9,27 +9,29 @@ by Gokul Alex and Vishnu Vasudev, written from an end-to-end study of the
 GarudaNet reference implementation (EPIC-PQ-WSN-2026-DD01). There are two
 compiled documents in this directory:
 
-- `GarudaNet-PQ-WSN-SecAgg.pdf`, the article (24 pages, about 10,700 words
+- `GarudaNet-PQ-WSN-SecAgg.pdf`, the article (26 pages, about 11,400 words
   of body);
 - `GarudaNet-PQ-WSN-SecAgg-supplement.pdf`, the supplementary material
-  (69 pages: the full design, the methodology, every result table, the
+  (73 pages: the full design, the methodology, every result table, the
   complete claim ledger, the limitations in detail, and appendices with the
   lemma tables, the mutants, the negative cases, the privacy definition and
   proof, and three design extensions).
 
-Revision 6 (2026-11-25) is written against implementation commit `a2a192f`
-of <https://github.com/Epiisteme/GarudaNet>. The `main` branch there is one
-documentation-only commit ahead of it (`9367a93`). At `a2a192f` the whole
+Revision 7 (2026-11-26) adds a measured classical baseline to revision 6. It
+is written against implementation commit `a2a192f` of
+<https://github.com/Epiisteme/GarudaNet> for every result about the
+implementation, and against commit `f2f9025` for the baseline, which adds a
+separate crate and changes no file of the implementation. At `a2a192f` the whole
 sensor side, join, pairwise key establishment and aggregation rounds, runs in
 an allocation-free core; every aggregation object travels in authenticated
 fragments; the lifecycle model rejects every seeded fault; the primitives
 reproduce published known-answer vectors; and a faulty dealer is named. The
 article claims sum privacy for the aggregation layer, with a written proof.
-Five of 39 claim gates fail: hardware (two), an independent audit, a
+Five of 40 claim gates fail: hardware (two), an independent audit, a
 refinement proof, and the fuzz gate, whose campaign found no defect and
 stalled before its budget. Read
 [`SUBMISSION-READINESS.md`](SUBMISSION-READINESS.md) before submitting; see
-also "What changed in revision 6" below.
+also "What changed in revision 7" below.
 
 ## Layout
 
@@ -50,6 +52,7 @@ also "What changed in revision 6" below.
 | `data/host-benchmark.json`, `data/bench/` | `garudanet-bench` report (run 1) and all ten process runs |
 | `data/probe/` | Probe source and manifest (links both crates), and raw timing samples of three process runs |
 | `data/test-summary.txt` | `cargo test --workspace --all-features` (220 tests passing), the run without the `pqc` feature (91), and the linter and formatter exit codes |
+| `data/baseline/` | The classical baseline at `f2f9025`: raw samples and sizes of three process runs of `garudanet-baseline`, its test log (31 tests), the run log and its line count |
 | `data/kat-summary.txt`, `data/loc.txt` | Tallies of the known-answer tests per algorithm and mode; source line counts per path |
 | `data/formal/` | Tamarin proof logs, summaries, version and model SHA-256 digests |
 | `data/tla/` | TLC logs for three lifecycle profiles, Apalache logs to lengths 7, 8 and 10, digests of the specification and configurations |
@@ -121,6 +124,35 @@ every reported slow or timed-out input against the fuzz binaries.
 if a reported slow input does not re-execute quickly. It computes whether
 the gate passes (every process to its budget, no timeout) and requires the
 ledger row of G25 to say the same.
+
+## What changed in revision 7
+
+- **A measured baseline (G40, new).** Earlier revisions had one comparison,
+  a classical join computed from parameter sizes. The implementation now
+  carries a separate crate, `baseline/`, with the classical counterparts:
+  the join and pairwise key establishment with X25519 and Ed25519 on
+  GarudaNet's own encoders, and the secure aggregation protocol of Bonawitz
+  et al. as published. One program measures both sides alternately in one
+  process. GarudaNet has no classical suite and gains none.
+- **What it shows, at 32 sensors.** The measured classical join is 556
+  bytes, the figure previously computed. The suite multiplies the join by
+  31 and key establishment by 24 (sent) and 41 (received), once per
+  generation. Per epoch a GarudaNet sensor sends 1.9 times the bytes of the
+  classical protocol (11,517 against 5,987), receives the same within two
+  percent, and computes about a quarter as much on the host (0.51 ms
+  against 2.15 ms), because one signature verification is the only
+  public-key operation left in its epoch.
+- **Reviewed for fairness before measuring.** An independent AI-assisted
+  review found the baseline faithful and correct and found four ways in
+  which a first measurement flattered GarudaNet's computation. All were
+  corrected: the classical libraries are built without overflow checks and
+  with batch verification, every join repetition uses fresh identities, and
+  the link's cost is measured apart. The sensor-computation ratio fell from
+  about 7 to 4.3.
+- **Nothing of revision 6 was re-run.** `git diff a2a192f f2f9025` is empty
+  for the implementation, its models and its fuzz targets.
+- The ledger has 40 gates, 35 passing and 5 failing. The fuzz gate (G25) is
+  unchanged and still fails.
 
 ## What changed in revision 6
 
