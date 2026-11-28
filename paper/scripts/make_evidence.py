@@ -41,7 +41,7 @@ nonzero = [x for x in passed if x]
 # cargo prints the backend library first, then its five integration suites in alphabetical order (the ACVP
 # known answers, the Ascon reference vectors, the core join, core key establishment, the core aggregation
 # rounds), then the core
-assert nonzero == [132, 12, 3, 11, 6, 13, 55] and total_tests == 232, passed
+assert nonzero == [160, 12, 3, 16, 10, 13, 63] and total_tests == 277, passed
 backend_tests, acvp_tests, ascon_tests, join_tests, keys_tests, rounds_tests, core_tests = nonzero
 interop_tests = join_tests + keys_tests + rounds_tests
 for name in ("core_objects_are_byte_identical_to_the_host_objects", "normative_profile_runs_in_the_fixed_buffers",
@@ -67,9 +67,26 @@ for name in ("core_objects_are_byte_identical_to_the_host_objects", "normative_p
              "protocol::tests::dealers_with_different_holder_sets_reconstruct_exactly",
              "protocol::tests::the_normative_profile_reconstructs_exactly_with_surplus_and_without",
              "aggregation::tests::a_released_share_at_an_abscissa_without_a_commitment_is_rejected",
-             "protocol::tests::forged_share_is_rejected_attributed_and_survivable"):
+             "protocol::tests::forged_share_is_rejected_attributed_and_survivable",
+             # revision 9: hash-based certificates and committed generation keys
+             "merkle::tests::the_tree_is_built_from_these_labels", "merkle::tests::an_interior_node_does_not_pass_for_a_leaf",
+             "merkle::tests::a_changed_certificate_or_proof_is_refused", "merkle::tests::a_batch_is_not_issued_over_a_commitment_nobody_accepts",
+             "merkle::tests::several_anchors_accept_the_certificates_of_their_batches",
+             "mask_keys::tests::a_committed_sensor_cannot_advertise_a_signed_key",
+             "mask_keys::tests::a_retired_generation_key_cannot_be_rebuilt",
+             "mask_keys::tests::a_bundle_of_an_abandoned_attempt_is_refused_by_a_committed_sensor",
+             "mask_keys::tests::finish_is_bound_to_the_chain_and_to_one_establishment",
+             "mask_keys::tests::a_complete_establishment_finishes_only_the_way_it_began",
+             "mask_keys::tests::a_chain_resumes_from_its_current_seed_and_its_leaves",
+             "mask_keys::tests::a_committed_sensor_refuses_a_bundle_of_an_earlier_attempt",
+             "mask_keys::tests::finish_retires_a_committed_key_between_erasing_it_and_committing_the_roots",
+             "core_sensor_joins_the_host_gateway_under_a_merkle_anchor", "the_core_judges_a_committed_certificate_as_the_host_does",
+             "the_core_accepts_a_signed_anchor_as_the_host_does", "a_sensor_of_a_later_batch_joins_under_a_signed_anchor",
+             "core_and_host_sensors_with_committed_keys_establish_and_aggregate",
+             "committed_and_signing_sensors_establish_together_on_core_and_host",
+             "the_core_accepts_a_committed_key_for_its_sensor_and_generation_only"):
     assert f"{name} ... ok" in tests, name
-no_pqc = int(re.search(r"NO_PQC_PASSED=(\d+)", tests).group(1)); assert no_pqc == 103
+no_pqc = int(re.search(r"NO_PQC_PASSED=(\d+)", tests).group(1)); assert no_pqc == 118
 m("TestsTotal", total_tests); m("TestsBackend", backend_tests); m("TestsInterop", interop_tests); m("TestsCore", core_tests)
 m("TestsInteropJoin", join_tests); m("TestsInteropRounds", rounds_tests); m("TestsInteropKeys", keys_tests)
 m("TestsKat", acvp_tests + ascon_tests)
@@ -119,7 +136,9 @@ assert all(r["probe_version"] == 3 for r in runs)
 core = runs[0]["core"]; assert all(r["core"] == core for r in runs)
 assert all(core[k] for k in ("host_m1_fits", "host_m2_fits", "host_m3_fits", "host_m4_fits"))
 assert (core["max_join_request_bytes"], core["max_join_response_bytes"], core["max_join_confirmation_bytes"],
-        core["join_roster_ack_bytes"], core["max_join_fragments"], core["max_certificate_bytes"]) == (5475, 9374, 2459, 43, 147, 5276)
+        core["join_roster_ack_bytes"], core["max_join_fragments"], core["max_certificate_bytes"]) == (5512, 9374, 2459, 43, 147, 5276)
+# the largest M1 the core writes grew by the 37 bytes of an optional key commitment (revision 9); M1 itself, with a signed
+# certificate and no commitment, is still 5,475 bytes (expect_sizes above)
 core_static = core["join_object_buffer_bytes"] + core["sensor_join_state_bytes"] + core["max_join_confirmation_bytes"]
 assert core_static < 16 * 1024
 m("CoreJoinBufferBytes", num(core["join_object_buffer_bytes"])); m("CoreJoinStateBytes", num(core["sensor_join_state_bytes"]))
@@ -542,7 +561,7 @@ FUZZ = [("fuzz_frame_open", "Frame open"), ("fuzz_join_decode", "Join and config
         ("fuzz_core_secagg", "Core aggregation rounds against the host sensor"),
         ("fuzz_link", "Framed link, host and core receivers"),
         ("fuzz_core_mask_keys", "Core key establishment against host sensors")]
-COMMIT = "9941544"
+COMMIT = "d795ee0"
 m("Commit", COMMIT)
 # The fuzz campaign was run at an earlier commit and has not been repeated. The later commits add the baseline
 # crate and change the aggregator's reconstruction (backend/src/shamir.rs, aggregation.rs, protocol.rs).
@@ -623,7 +642,7 @@ BASELINE_COMMIT = "f2f9025"
 m("BaselineCommit", BASELINE_COMMIT)
 assert BASELINE_COMMIT in open(os.path.join(DATA, "environment.txt")).read()
 bl = [json.load(open(p)) for p in sorted(glob.glob(os.path.join(DATA, "baseline", "run-*.json")))]
-assert len(bl) == 3 and all(r["baseline_version"] == 2 and r["dimensions"] == 4 and r["frame_overhead_bytes"] == OVERHEAD for r in bl)
+assert len(bl) == 3 and all(r["baseline_version"] == 3 and r["dimensions"] == 4 and r["frame_overhead_bytes"] == OVERHEAD for r in bl)
 def sizes_only(o):
     return {k: (sizes_only(v) if isinstance(v, dict) else v) for k, v in o.items() if k != "ns" and not k.endswith("_ns")}
 assert sizes_only(bl[0]) == sizes_only(bl[1]) == sizes_only(bl[2]), "every size and count is the same in the three runs"
@@ -637,7 +656,7 @@ for name in ("join::tests::the_four_messages_have_the_computed_size", "secagg::t
              "suite::tests::x25519_matches_rfc_7748", "garudanet_rounds_run_on_classically_agreed_roots"):
     assert f"{name} ... ok" in bl_tests, name
 m("BlTests", sum(bl_passed))
-bl_lines = int(dict(line.split() for line in open(os.path.join(DATA, "baseline", "loc.txt")))["baseline_lines"]); assert bl_lines == 4050
+bl_lines = int(dict(line.split() for line in open(os.path.join(DATA, "baseline", "loc.txt")))["baseline_lines"]); assert bl_lines == 4298
 m("BlLines", num(bl_lines))
 def bstat(get, scale):
     s = stats([x for r in bl for x in get(r)], scale)
@@ -654,7 +673,8 @@ BL_PRIMS = [("x25519_keygen", "X25519 key generation"), ("x25519_agree", "X25519
             ("ml_kem_512_decaps_and_erase", "ML-KEM-512 decapsulate-and-erase"),
             ("ml_dsa_44_sign", "ML-DSA-44 sign"), ("ml_dsa_44_verify", "ML-DSA-44 verify"),
             ("ml_dsa_65_sign", "ML-DSA-65 sign"), ("ml_dsa_65_verify", "ML-DSA-65 verify")]
-assert set(b0["primitive_ns"]) == {k for k, _ in BL_PRIMS}
+MC_PRIMS = ("merkle_certificate_verify", "committed_key_verify", "committed_path_from_leaves", "committed_keys_generate")
+assert set(b0["primitive_ns"]) == {k for k, _ in BL_PRIMS} | set(MC_PRIMS)
 bprim, rows = {}, []
 for key, label in BL_PRIMS:
     s = bprim[key] = bstat(lambda r: r["primitive_ns"][key], 1e3)
@@ -706,6 +726,134 @@ m("BlSetupTimeRatio", num(e["garudanet_ms"]["median"] / e["classical_ms"]["media
 m("BlSetupConfirmPercent", num(100 * 41 * 496 / b0["key_setup"]["32"]["classical"]["uplink_bytes"], 0))
 REKEY = 1024
 m("BlAmortUp", num(e["garudanet_sent"] / REKEY, 0)); m("BlAmortDown", num(e["garudanet_recv"] / REKEY, 0))
+
+# ---------------- hash-based certificates and committed generation keys ----------------
+# Added at MERKLE_COMMIT: the join and key establishment exist in two forms, with the PA's ML-DSA-65 signatures and
+# signed generation keys (the form of every earlier revision, measured above) and with certificates certified in a
+# Merkle batch and generation keys committed in the certificate. The baseline program measures both in one process.
+MERKLE_COMMIT = COMMIT
+m("MerkleCommit", MERKLE_COMMIT)
+mc = {}
+H_BATCH, H_KEYS, DIGEST, PA_SIG, DSA44_SIG, COMMITMENT, NONCE = 10, 8, 32, 3309, 2420, 37, 16
+jm, jg = bj["garudanet_merkle"], bj["garudanet"]
+assert (jm["anchor_height"], jm["key_commitment_bytes"]) == (H_BATCH, COMMITMENT)
+PROOF = 2 + DIGEST * H_BATCH
+assert PROOF == 322
+# each certificate loses a signature and gains a proof; the sensor's also gains the commitment; M3 and M4 are unchanged
+assert jm["sensor_certificate_bytes"] == jg["sensor_certificate_bytes"] - PA_SIG + PROOF + COMMITMENT == 1686
+assert jm["gateway_certificate_bytes"] == jg["gateway_certificate_bytes"] - PA_SIG + PROOF == 2289
+assert jm["messages"] == [jg["messages"][0] - PA_SIG + PROOF + COMMITMENT, jg["messages"][1] - PA_SIG + PROOF, jg["messages"][2], jg["messages"][3]]
+assert jm["total_bytes"] == sum(jm["messages"]) == jg["total_bytes"] - 2 * (PA_SIG - PROOF) + COMMITMENT == 11414
+m("McBatchHeight", H_BATCH); m("McBatchDevices", num(1 << H_BATCH)); m("McProofBytes", PROOF); m("McAuthSigBytes", num(PA_SIG))
+m("McAnchorBytes", 1 + DIGEST); m("McAuthKeyBytes", num(1952)); m("McCommitmentBytes", COMMITMENT)
+m("McJoinBytes", num(jm["total_bytes"])); m("McJoinSignedBytes", num(jg["total_bytes"]))
+m("McJoinSavedBytes", num(jg["total_bytes"] - jm["total_bytes"])); m("McJoinSavedPercent", num(100 * (1 - jm["total_bytes"] / jg["total_bytes"]), 0))
+m("McJoinMOne", num(jm["messages"][0])); m("McJoinMTwo", num(jm["messages"][1])); m("McJoinSignedMOne", num(jg["messages"][0])); m("McJoinSignedMTwo", num(jg["messages"][1]))
+m("McSensorCertBytes", num(jm["sensor_certificate_bytes"])); m("McSensorCertSignedBytes", num(jg["sensor_certificate_bytes"]))
+m("McGatewayCertBytes", num(jm["gateway_certificate_bytes"])); m("McGatewayCertSignedBytes", num(jg["gateway_certificate_bytes"]))
+m("McCertSavedPercent", num(100 * (1 - jm["sensor_certificate_bytes"] / jg["sensor_certificate_bytes"]), 0))
+m("McJoinClassicalRatio", num(jm["total_bytes"] / bj["classical"]["total_bytes"], 0)); m("McJoinSignedClassicalRatio", num(jg["total_bytes"] / bj["classical"]["total_bytes"], 0))
+jmt = bstat(lambda r: r["join"]["garudanet_merkle"]["ns"], 1e6)
+m("McJoinMs", num(jmt["median"], 2)); m("McJoinCiMs", f"{num(jmt['ci_lo'], 2)}--{num(jmt['ci_hi'], 2)}")
+m("McJoinTimeSavedPercent", num(100 * (1 - jmt["median"] / jp["median"]), 0))
+# the join is faster, by less than a fifth: two ML-DSA-65 verifications go and every signature stays
+assert 0.80 < jmt["median"] / jp["median"] < 1.0, jmt["median"] / jp["median"]
+assert all(st.median(r["join"]["garudanet_merkle"]["ns"]) < st.median(r["join"]["garudanet"]["ns"]) for r in bl), "in every run"
+mc["join"] = {"signed_bytes": jg["total_bytes"], "merkle_bytes": jm["total_bytes"], "signed_ms": jp, "merkle_ms": jmt}
+
+# key establishment with committed generation keys
+# what stands in place of the signature: the value drawn for the attempt and the path
+PATH = NONCE + DIGEST * H_KEYS
+assert PATH == 272
+m("McKeyHeight", H_KEYS); m("McGenerations", num(1 << H_KEYS)); m("McPathBytes", PATH); m("McNonceBytes", NONCE); m("McAdvertSigBytes", num(DSA44_SIG))
+m("McAdvertBytes", num(809 + PATH)); m("McAdvertSignedBytes", num(809 + DSA44_SIG)); m("McLeafStorageBytes", num(DIGEST << H_KEYS))
+mcs, rows = {}, []
+for n in (8, 16, 32):
+    ks = b0["key_setup"][str(n)]; g, c, k = ks["garudanet"], ks["classical"], ks["garudanet_committed"]
+    assert (k["anchor_height"], k["key_tree_height"]) == (H_BATCH, H_KEYS)
+    # an advertisement loses a 2,420-byte signature and gains 272 bytes, a drawn value and a path; nothing else changes on the wire
+    assert k["adverts"] == g["adverts"] - n * (DSA44_SIG - PATH) == n * (809 + PATH)
+    assert (k["bundles"], k["deliveries"], k["confirmations"]) == (g["bundles"], g["deliveries"], g["confirmations"])
+    assert k["uplink_bytes"] == g["uplink_bytes"] - n * (DSA44_SIG - PATH) and k["downlink_bytes"] == g["downlink_bytes"] - n * (n - 1) * (DSA44_SIG - PATH)
+    assert g["certificate_bytes"] == n * 4636 and k["certificate_bytes"] == n * 1686
+    tk, tg = bstat(lambda r: r["key_setup"][str(n)]["garudanet_committed"]["ns"], 1e6), bsetup[n]["garudanet_ms"]
+    dk = bstat(lambda r: r["key_setup"][str(n)]["garudanet_committed"]["directory_verify_ns"], 1e6)
+    dg = bstat(lambda r: r["key_setup"][str(n)]["garudanet"]["directory_verify_ns"], 1e6)
+    e = mcs[n] = {"signed_sent": g["uplink_bytes"] / n, "committed_sent": k["uplink_bytes"] / n, "signed_recv": g["downlink_bytes"] / n,
+                  "committed_recv": k["downlink_bytes"] / n, "signed_ms": tg, "committed_ms": tk, "classical_recv": c["downlink_bytes"] / n,
+                  "classical_sent": c["uplink_bytes"] / n, "signed_directory_ms": dg, "committed_directory_ms": dk,
+                  "signed_certificates": g["certificate_bytes"], "committed_certificates": k["certificate_bytes"]}
+    pct = lambda new, old: num(100 * (1 - new / old), 0)
+    rows.append(f"{n} & {num(e['signed_sent'])} & {num(e['committed_sent'])} & {pct(e['committed_sent'], e['signed_sent'])} & "
+                f"{num(e['signed_recv'])} & {num(e['committed_recv'])} & {pct(e['committed_recv'], e['signed_recv'])} & "
+                f"{num(tg['median'], 1)} & {num(tk['median'], 1)} & {pct(tk['median'], tg['median'])} \\\\")
+    # at every size the committed form is faster, in every run
+    assert all(st.median(r["key_setup"][str(n)]["garudanet_committed"]["ns"]) < st.median(r["key_setup"][str(n)]["garudanet"]["ns"]) for r in bl)
+    assert all(st.median(r["key_setup"][str(n)]["garudanet_committed"]["directory_verify_ns"]) < st.median(r["key_setup"][str(n)]["garudanet"]["directory_verify_ns"]) for r in bl)
+m("McSetupRows", "\n".join(rows)); mc["key_setup"] = mcs
+e = mcs[32]
+pctv = lambda new, old: 100 * (1 - new / old)
+m("McSetupSent", num(e["committed_sent"])); m("McSetupSentSigned", num(e["signed_sent"])); m("McSetupSentSavedPercent", num(pctv(e["committed_sent"], e["signed_sent"]), 0))
+m("McSetupRecv", num(e["committed_recv"])); m("McSetupRecvSigned", num(e["signed_recv"])); m("McSetupRecvSavedPercent", num(pctv(e["committed_recv"], e["signed_recv"]), 0))
+m("McSetupMs", num(e["committed_ms"]["median"], 0)); m("McSetupSignedMs", num(e["signed_ms"]["median"], 0))
+m("McSetupTimeSavedPercent", num(pctv(e["committed_ms"]["median"], e["signed_ms"]["median"]), 0))
+m("McSetupSentClassicalRatio", num(e["committed_sent"] / e["classical_sent"], 0)); m("McSetupRecvClassicalRatio", num(e["committed_recv"] / e["classical_recv"], 0))
+m("McSetupTimeClassicalRatio", num(e["committed_ms"]["median"] / bsetup[32]["classical_ms"]["median"], 1))
+# statements the text makes about key establishment at 32 sensors
+assert 10 < pctv(e["committed_sent"], e["signed_sent"]) < 14 and 40 < pctv(e["committed_recv"], e["signed_recv"]) < 44
+assert 30 < pctv(e["committed_ms"]["median"], e["signed_ms"]["median"]) < 60, pctv(e["committed_ms"]["median"], e["signed_ms"]["median"])
+# signatures a roster of n makes and verifies: an advertisement each and a bundle from all but the highest sensor;
+# every sensor verifies every other advertisement and the bundle of every lower one
+N = 32
+m("McSignBefore", 2 * N - 1); m("McSignAfter", N - 1); m("McVerifyBefore", num(N * (N - 1) + N * (N - 1) // 2)); m("McVerifyAfter", num(N * (N - 1) // 2))
+m("McPathChecks", num(N * (N - 1)))
+# the certificates of the cluster and what it costs a device to check them
+m("McDirBytes", num(e["committed_certificates"])); m("McDirSignedBytes", num(e["signed_certificates"]))
+m("McDirSavedPercent", num(pctv(e["committed_certificates"], e["signed_certificates"]), 0))
+m("McDirMs", num(e["committed_directory_ms"]["median"], 2)); m("McDirSignedMs", num(e["signed_directory_ms"]["median"], 2))
+m("McDirSpeedup", num(e["signed_directory_ms"]["median"] / e["committed_directory_ms"]["median"], 1))
+# the checks themselves
+mp = {k: bstat(lambda r: r["primitive_ns"][k], 1e3) for k in MC_PRIMS}
+m("McPathFromLeavesUs", num(mp["committed_path_from_leaves"]["median"], 0))
+m("McPathHashes", (1 << H_KEYS) - 1)
+m("McCertVerifyUs", num(mp["merkle_certificate_verify"]["median"], 1)); m("McKeyVerifyUs", num(mp["committed_key_verify"]["median"], 1))
+m("McDsaSixFiveVerifyUs", num(bprim["ml_dsa_65_verify"]["median"], 1)); m("McDsaFourFourVerifyUs", num(bprim["ml_dsa_44_verify"]["median"], 1))
+m("McCertVerifyRatio", num(bprim["ml_dsa_65_verify"]["median"] / mp["merkle_certificate_verify"]["median"], 1))
+m("McKeyVerifyRatio", num(bprim["ml_dsa_44_verify"]["median"] / mp["committed_key_verify"]["median"], 1))
+m("McKeysGenerateMs", num(mp["committed_keys_generate"]["median"] / 1e3, 1))
+# on this host a hash check is faster than the verification it replaces, by a small factor and not by orders of magnitude
+assert 2 < bprim["ml_dsa_65_verify"]["median"] / mp["merkle_certificate_verify"]["median"] < 8
+assert 2 < bprim["ml_dsa_44_verify"]["median"] / mp["committed_key_verify"]["median"] < 8
+mc["primitive_us"] = mp
+# the symbolic theory of the join under an anchor, run at MERKLE_COMMIT
+text = open(os.path.join(DATA, "formal", "tamarin-merkle-summary.txt")).read()
+lem = re.findall(r"^\s*(\w+) \((all-traces|exists-trace)\): (verified) \((\d+) steps\)", text, re.M)
+assert len(lem) == 11 and "falsified" not in text and "incomplete" not in text
+assert {n for n, _, _, _ in lem} >= {"only_devices_of_the_batch_are_accepted", "accepted_commitment_is_the_certified_one", "a_device_of_the_batch_joins_as_itself",
+                                     "gateway_authenticates_sensor", "sensor_authenticates_gateway", "sensor_session_keys_are_secret", "gateway_session_keys_are_secret"}
+assert "All wellformedness checks were successful" in open(os.path.join(DATA, "formal", "tamarin-merkle-proof.txt")).read()
+m("McTamarinLemmas", len(lem)); m("McTamarinSeconds", num(float(re.search(r"processing time: ([\d.]+)s", text).group(1)), 0))
+mut = open(os.path.join(DATA, "formal", "tamarin-merkle-mutants.txt")).read()
+assert mut.count("falsified") == 5
+m("McTamarinMutantLemmas", 5)
+# the summary table of the article: signed, hash-based, saving in percent, classical
+def mrow(label, signed, hashed, classical, d=0):
+    return f"{label} & {num(signed, d)} & {num(hashed, d)} & \\SI{{{num(pctv(hashed, signed), 0)}}}{{\\percent}} & {classical} \\\\"
+cb = bsetup[32]
+mrows = ["\\multicolumn{5}{@{}l}{\\emph{Join}} \\\\",
+         mrow("Four messages, bytes", jg["total_bytes"], jm["total_bytes"], num(bj["classical"]["total_bytes"])),
+         mrow("Sensor certificate, bytes", jg["sensor_certificate_bytes"], jm["sensor_certificate_bytes"], num(bj["classical"]["sensor_certificate_bytes"])),
+         mrow("Both sides, ms", jp["median"], jmt["median"], num(jc["median"], 2), 2),
+         "\\midrule", "\\multicolumn{5}{@{}l}{\\emph{Pairwise key establishment, per generation}} \\\\",
+         mrow("Sent by a sensor, bytes", e["signed_sent"], e["committed_sent"], num(cb["classical_sent"])),
+         mrow("Received by a sensor, bytes", e["signed_recv"], e["committed_recv"], num(cb["classical_recv"])),
+         mrow("Whole roster, ms", e["signed_ms"]["median"], e["committed_ms"]["median"], num(cb["classical_ms"]["median"], 0)),
+         "\\midrule", "\\multicolumn{5}{@{}l}{\\emph{Certificates of the cluster}} \\\\",
+         mrow("32 sensor certificates, bytes", e["signed_certificates"], e["committed_certificates"], num(32 * bj["classical"]["sensor_certificate_bytes"])),
+         mrow("Checking them, ms", e["signed_directory_ms"]["median"], e["committed_directory_ms"]["median"], "--", 2)]
+m("McSummaryRows", "\n".join(mrows))
+assert 33 <= pctv(jm["total_bytes"], jg["total_bytes"]) <= 35, "a third of the join"
+summary["hash_based"] = mc
 
 # an aggregation epoch
 bepoch, rows, srows, steps_rows = {}, [], [], []
@@ -817,9 +965,9 @@ baseline["epoch"] = {f"n{n}_d{d}_{side}": v for (n, d, side), v in bepoch.items(
 summary["baseline"] = baseline
 
 # ---------------- claim ledger totals ----------------
-WORDS = {40: "forty", 36: "thirty-six", 35: "thirty-five", 4: "four", 5: "five"}
+WORDS = {42: "forty-two", 38: "thirty-eight", 37: "thirty-seven", 4: "four", 5: "five"}
 ledger = re.findall(r"^G(\d+) & .*? & (Pass|Fail)[^&]*& [^&]*\\\\$", open(os.path.join(HERE, "..", "sections", "07-results.tex")).read(), re.M)
-assert [int(g) for g, _ in ledger] == list(range(1, 41)), ledger
+assert [int(g) for g, _ in ledger] == list(range(1, 43)), ledger
 n_pass = sum(1 for _, st in ledger if st == "Pass"); n_fail = len(ledger) - n_pass
 assert dict(ledger)["25"] == ("Pass" if fuzz_gate else "Fail"), "the ledger row of the fuzz gate must state the computed outcome"
 failing = sorted(int(g) for g, st in ledger if st == "Fail")

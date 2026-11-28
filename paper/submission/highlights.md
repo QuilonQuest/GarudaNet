@@ -9,3 +9,8 @@
 Alternative fifth highlight (uses the measured baseline):
 
 - Against classical secure aggregation: 1.9x the bytes sent, a quarter of the CPU
+
+Alternative highlight (revision 9, hash-based certificates):
+
+- Merkle proofs over Ascon replace two ML-DSA signatures: join 34% smaller
+

@@ -1,15 +1,18 @@
-bench start Thu Nov 26 11:32:35 IST 2026
+bench start Sat Nov 28 21:48:05 IST 2026
 Now drawing from 'Battery Power'
-load averages: 9.01 13.31 10.10
-probe start Thu Nov 26 11:32:36 IST 2026
-baseline start Thu Nov 26 11:33:33 IST 2026
+load averages: 11.15 13.49 13.77
+probe start Sat Nov 28 21:48:06 IST 2026
 Now drawing from 'Battery Power'
-timing done Thu Nov 26 11:34:07 IST 2026
+load averages: 11.15 13.49 13.77
+baseline start Sat Nov 28 21:49:07 IST 2026
 Now drawing from 'Battery Power'
-load averages: 6.53 11.56 9.77
-probe repeat start Thu Nov 26 11:34:43 IST 2026
+load averages: 8.97 12.44 13.36
+timing done Sat Nov 28 21:50:23 IST 2026
 Now drawing from 'Battery Power'
-load averages: 5.49 10.75 9.55
-probe repeat done Thu Nov 26 11:35:37 IST 2026
+load averages: 7.88 11.20 12.80
+tests done Sat Nov 28 21:51:28 IST 2026
 Now drawing from 'Battery Power'
-load averages: 5.23 9.81 9.27
+load averages: 13.84 12.36 13.11
+formal done Sat Nov 28 21:51:36 IST 2026
+Now drawing from 'Battery Power'
+load averages: 13.86 12.39 13.12

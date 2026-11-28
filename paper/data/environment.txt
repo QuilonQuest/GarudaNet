@@ -1,9 +1,10 @@
 Host evidence environment (all host-reference, not MCU evidence)
 ----------------------------------------------------------------
 Source repository : GarudaNet (EPIC-PQ-WSN-2026-DD01 reference implementation), github.com/Epiisteme/GarudaNet
-Git commit        : 9941544 (2026-11-26), fresh clone of that commit, for tests, benchmark, probe, baseline and line
-                    counts; a2a192f (2026-11-25) for the fuzz campaign, the model-checking logs and the mutation analysis,
-                    whose inputs are unchanged between the two commits (revision 8, below)
+Git commit        : d795ee0 (2026-11-28), fresh clone of that commit, for tests, benchmark, probe, baseline, line
+                    counts and the Tamarin theory of the join under a Merkle anchor (revision 9, below);
+                    a2a192f (2026-11-25) for the fuzz campaign, the other model-checking logs and the mutation analysis
+                    (revisions 8 and 9, below, say what changed since and what was not repeated)
 Rust toolchain    : rustc 1.99.1 (58cf8f9c3 2026-10-13), cargo 1.99.1
 Dependencies      : resolved by the repository Cargo.lock for every executable, including the probe:
                     ml-kem 0.3.2, ml-dsa 0.1.1, ascon-aead 0.6.0, ascon-hash 0.4.0, getrandom 0.4.3, sha3 0.11.0,
@@ -39,6 +40,41 @@ Changes to the measurement protocol since the first version of the article
   newer dependency versions under the default release profile), signs a different message on every
   iteration (ML-DSA signing time depends on the number of rejection-sampling iterations), records raw
   samples, and is run as three independent processes. All timings were re-measured.
+
+Revision 9 (2026-11-28): hash-based certificates and committed generation keys, at commit d795ee0
+---------------------------------------------------------------------------------------------------
+Implementation commit d795ee0 adds two optional mechanisms (backend/src/merkle.rs, crates/garudanet-core/src/merkle.rs,
+changes to join.rs, mask_keys.rs on both sides, security/merkle-certificates.md, security/model/garudanet_merkle.spthy)
+and extends the baseline program (baseline_version 3) to measure the join and key establishment in both forms.
+It also frames the authority's evidence by its length in the join transcript hash, on both implementations, which
+changes no byte on the wire.
+
+Re-run at d795ee0, from a fresh clone, built and run as committed (cargo --offline --locked):
+  tests (277; 118 without the pqc feature), clippy, fmt, the known-answer suites, the benchmark binary (ten processes),
+  the probe (three processes), the baseline program (three processes), the baseline's tests (31), line counts, and
+  the Tamarin theory garudanet_merkle.spthy through scripts/run-formal-analysis.sh (11 lemmas, --quit-on-warning,
+  --stop-on-trace=SEQDFS --derivcheck-timeout=0; model hash in data/formal/merkle-model-sha256.txt). Two mutants of
+  that theory were proved for five lemmas each (data/formal/tamarin-merkle-mutants.txt).
+
+Not repeated at d795ee0:
+  the fuzz campaign (a2a192f; the join targets reach certificate parsing that changed, no target exercises a proof or
+  a path with structured input), the TLC and Apalache runs, the mutation analysis of the join and lifecycle models and
+  the three earlier Tamarin theories (a2a192f; `git diff a2a192f d795ee0 -- security/tla` is empty and the three
+  earlier .spthy files are unchanged). The article says so in the results and in the ledger row of G25.
+
+Conditions of the timing runs (data/baseline/runs.log is the timeline):
+  the host was on battery power, at 54 percent and falling, and was busy: one-minute load averages between 8 and 11
+  during the benchmark, probe and baseline runs, from the user's own processes (a virtual machine and other
+  sessions) and from the release builds that ended 75 seconds before the first run. Earlier revisions took their
+  timings on mains power, revision 8 on battery with about two cores busy. Sizes, counts and test results do not
+  depend on this; timings do, and every comparative statement the article makes about them is asserted by
+  scripts/make_evidence.py per process run or with a margin. A first collection, at a commit whose message was
+  later corrected (3ad1d27, same tree apart from six lines of security/merkle-certificates.md), was stopped after
+  its benchmark and two probe runs and none of its output is used.
+
+Review (AI-assisted, independent of the author of the change, before any figure was taken): summarised in
+  security/merkle-certificates.md of the implementation and in the supplement, section "Hash-based certificates and
+  committed generation keys". Its corrections were not reviewed a second time.
 
 Revision 8 (2026-11-26): the aggregator's reconstruction, at commit 9941544
 ---------------------------------------------------------------------------

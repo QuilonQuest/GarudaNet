@@ -9,32 +9,31 @@ by Gokul Alex and Vishnu Vasudev, written from an end-to-end study of the
 GarudaNet reference implementation (EPIC-PQ-WSN-2026-DD01). There are two
 compiled documents in this directory:
 
-- `GarudaNet-PQ-WSN-SecAgg.pdf`, the article (26 pages, about 11,400 words
+- `GarudaNet-PQ-WSN-SecAgg.pdf`, the article (29 pages, about 13,300 words
   of body);
 - `GarudaNet-PQ-WSN-SecAgg-supplement.pdf`, the supplementary material
-  (74 pages: the full design, the methodology, every result table, the
+  (78 pages: the full design, the methodology, every result table, the
   complete claim ledger, the limitations in detail, and appendices with the
   lemma tables, the mutants, the negative cases, the privacy definition and
   proof, and three design extensions).
 
-Revision 8 (2026-11-26) is written against implementation commit `9941544`
-of <https://github.com/Epiisteme/GarudaNet>, which makes the aggregator's
-reconstruction about sixty times faster without changing a message or a
-check. Tests, benchmark, probe and the classical baseline were re-run at that
-commit. The fuzz campaign, the model-checking logs and the mutation analysis
-are those of commit `a2a192f`; the models, the fuzz targets and the sensor
-core are identical at the two commits, but the fuzz campaign has not been
-repeated on the changed reconstruction. At `9941544` the whole
-sensor side, join, pairwise key establishment and aggregation rounds, runs in
-an allocation-free core; every aggregation object travels in authenticated
-fragments; the lifecycle model rejects every seeded fault; the primitives
-reproduce published known-answer vectors; and a faulty dealer is named. The
-article claims sum privacy for the aggregation layer, with a written proof.
-Five of 40 claim gates fail: hardware (two), an independent audit, a
-refinement proof, and the fuzz gate, whose campaign found no defect and
-stalled before its budget. Read
+Revision 9 (2026-11-28) is written against implementation commit `d795ee0`
+of <https://github.com/Epiisteme/GarudaNet>, which adds two optional
+mechanisms: certificates certified in a Merkle batch over Ascon-Hash256, and
+generation keys committed in the certificate. Tests, benchmark, probe, the
+classical baseline and a new Tamarin theory were run at that commit. The fuzz
+campaign, the other model-checking logs and the mutation analysis are those
+of commit `a2a192f` and have not been repeated on the two changes made since.
+The whole sensor side, join, pairwise key establishment and aggregation
+rounds, runs in an allocation-free core; every aggregation object travels in
+authenticated fragments; the lifecycle model rejects every seeded fault; the
+primitives reproduce published known-answer vectors; and a faulty dealer is
+named. The article claims sum privacy for the aggregation layer, with a
+written proof. Five of 42 claim gates fail: hardware (two), an independent
+audit, a refinement proof, and the fuzz gate, whose campaign found no defect
+and stalled before its budget. Read
 [`SUBMISSION-READINESS.md`](SUBMISSION-READINESS.md) before submitting; see
-also "What changed in revision 8" and "What changed in revision 7" below.
+also "What changed in revision 9" below.
 
 ## Layout
 
@@ -54,7 +53,7 @@ also "What changed in revision 8" and "What changed in revision 7" below.
 | `data/environment.txt` | Toolchain, dependency versions, tools, machine, commands |
 | `data/host-benchmark.json`, `data/bench/` | `garudanet-bench` report (run 1) and all ten process runs |
 | `data/probe/` | Probe source and manifest (links both crates), and raw timing samples of three process runs |
-| `data/test-summary.txt` | `cargo test --workspace --all-features` (232 tests passing), the run without the `pqc` feature (103), and the linter and formatter exit codes |
+| `data/test-summary.txt` | `cargo test --workspace --all-features` (277 tests passing), the run without the `pqc` feature (118), and the linter and formatter exit codes |
 | `data/baseline/` | The classical baseline: raw samples and sizes of three process runs of `garudanet-baseline`, its test log (31 tests), the timeline of the timing runs and its line count |
 | `data/previous/` | Medians of the aggregator's work before commit `9941544`, taken from revision 7's evidence summary, for the before-and-after statement |
 | `data/kat-summary.txt`, `data/loc.txt` | Tallies of the known-answer tests per algorithm and mode; source line counts per path |
@@ -128,6 +127,44 @@ every reported slow or timed-out input against the fuzz binaries.
 if a reported slow input does not re-execute quickly. It computes whether
 the gate passes (every process to its budget, no timeout) and requires the
 ledger row of G25 to say the same.
+
+## What changed in revision 9
+
+- **Hash-based certificates (G41, new).** The provisioning authority hashes
+  the certificates of a batch into one Merkle tree over Ascon-Hash256; a
+  device holds the 33-byte root in place of the authority's 1,952-byte
+  ML-DSA-65 key, and a certificate carries a 322-byte proof (batch of 1,024)
+  where it carried a 3,309-byte signature. The join is 11,414 bytes against
+  17,351, 34 percent less.
+- **Committed generation keys (G42, new).** A sensor's certificate can commit
+  to its ML-KEM keys for 256 generations, drawn from a one-way chain of
+  seeds. An advertisement is then 1,081 bytes against 3,229. At 32 sensors
+  a sensor receives 94,814 bytes in key establishment against 161,402, 41
+  percent less, sends 12 percent less, and the roster's establishment takes
+  104 ms against 194 ms on the host.
+- **The saving is in bytes more than in time.** The join's time falls by 6
+  percent. A proof is checked about four times faster than the ML-DSA
+  verification it replaces on the host, not orders of magnitude.
+- **What is given up, stated in the article.** A batch is fixed when issued.
+  A sensor with committed keys does not recover from an unnoticed copy of
+  its seed, and an active relay can use up its committed generations.
+- **A defect found by review before any figure was taken.** A committed
+  sensor accepted a bundle replayed from an abandoned attempt and could be
+  made to finish a generation alone. A value drawn per attempt, covered by
+  every bundle signature, closes it. The same review found no forged
+  acceptance and no difference between the two implementations in about
+  25,000 randomised cases, and six smaller defects, all corrected.
+- **A fourth Tamarin theory.** The join under a Merkle anchor: 11 lemmas,
+  against an attacker that owns a certificate of the same batch. Key
+  establishment is in none of the symbolic theories.
+- **Not done.** No fuzz campaign on the new code; no hardware; the
+  corrections after the review were not reviewed a second time.
+- **Evidence.** Tests (277), benchmark, probe and baseline were re-run at
+  `d795ee0` from a fresh clone, on battery power with the host busy
+  (`data/environment.txt`). Timings of quantities that did not change are a
+  few percent to a tenth higher than in revision 8 for that reason; sizes
+  and counts are unaffected. The ledger has 42 gates, 37 passing and 5
+  failing.
 
 ## What changed in revision 8
 
@@ -366,7 +403,7 @@ ledger row of G25 to say the same.
 
 ## Adapting to a journal template
 
-The article body is about 10,700 words, within the range most journals in
+The article body is about 13,300 words as of revision 9 (10,700 in revision 6), near the upper end of the range most journals in
 this area accept, and the supplement carries the rest. Both are written in
 the single-column Springer Nature style (numbered references in citation
 order with DOIs, `Fig.`/`Table` captions, a Declarations section). To port

@@ -1,4 +1,4 @@
-# Submission readiness (revision 8, 2026-11-26)
+# Submission readiness (revision 9, 2026-11-28)
 
 ## Verdict
 
@@ -6,8 +6,8 @@
 venue that accepts host evidence.** Everything else that could be closed
 without hardware and without a second party is closed in this revision:
 
-- the article is a single-column paper of about 10,700 words with a
-  separate supplement;
+- the article is a single-column paper with a separate supplement, about
+  13,300 words and 29 pages as of revision 9 (10,700 words in revision 6);
 - the last gap in the artefact (key establishment outside the sensor core)
   is closed, so the whole sensor side runs without allocation;
 - the lifecycle model rejects every seeded fault;
@@ -27,7 +27,7 @@ revision 5 gave (the switch to battery) is withdrawn in the article. The
 gate was not relaxed. A retry on a schedule that does not oversubscribe the
 cores was started and was lost when the lid was closed and the host slept.
 
-Five of forty gates fail. Four are outside what the authors can do alone on a host:
+Five of forty-two gates fail. Four are outside what the authors can do alone on a host:
 hardware (G26, G27), an independent audit (G28) and a refinement proof
 (G24). The fifth, G25, needs the run described under item 4 below.
 
@@ -155,6 +155,63 @@ Two things about the evidence of this revision to know before submitting:
   repeated, and `data/environment.txt` records all of it. If you would
   rather have timings under the earlier conditions, re-running benchmark,
   probe and baseline takes about two minutes on a quiet, plugged-in machine.
+
+## Revision 9: hash-based certificates and committed generation keys
+
+Implementation commit `d795ee0` adds two optional mechanisms, and the
+article gains a contribution, a protocol subsection, a results subsection
+with a table, and gates G41 and G42. What a referee will read:
+
+| At 32 sensors | Signed | Hash-based | Saved |
+| --- | ---: | ---: | ---: |
+| Join, bytes | 17,351 | 11,414 | 34% |
+| Join, both sides, ms | 1.91 | 1.80 | 6% |
+| Key establishment, sent per sensor, bytes | 18,154 | 16,006 | 12% |
+| Key establishment, received per sensor, bytes | 161,402 | 94,814 | 41% |
+| Key establishment, whole roster, ms | 194 | 104 | 46% |
+| 32 sensor certificates, bytes | 148,352 | 53,952 | 64% |
+
+Things to know before submitting:
+
+- **The idea is not new and the article says so.** Merkle-authenticated
+  public keys in sensor networks go back to Du, Wang and Ning (MobiHoc
+  2005), and Merkle tree certificates are an active IETF draft. The claim is
+  a post-quantum instantiation with the standardised lightweight hash,
+  integrated with the aggregation protocol, in two implementations, measured
+  against the signature form and the classical baseline. A literature review
+  beyond the three searches I made is an author task.
+- **Committed keys cost something real.** A sensor does not recover from an
+  unnoticed copy of its seed. An active relay can use up the committed
+  window by letting some sensors finish a generation and stopping the rest,
+  where with fresh keys it only denies service while it acts. The article
+  states both in the protocol section, the discussion and the limitations.
+  You should decide whether you want this mechanism in the paper or only
+  the certificates; the two are independent.
+- **The review found a real defect in my first version,** corrected before
+  measurement: a relay could replay an abandoned attempt to a committed
+  sensor and make it finish a generation alone. The fix adds a 16-byte value
+  per advertisement. The corrections have not been reviewed a second time,
+  and one of the author tasks below now covers this code too.
+- **Less evidence stands behind this code than behind the rest.** No fuzz
+  campaign; key establishment is in no symbolic theory; no hardware. The
+  limitations section says so, and pitching the paper as lightweight
+  cryptography makes the missing microcontroller measurements weigh more.
+- **The join transcript hash changed for every join,** because the
+  authority's evidence is now framed by its length. No byte on the wire
+  changed. A device at the earlier commit does not interoperate with one at
+  this commit.
+- **The timings of this revision were taken on battery with the host busy**
+  (load averages 8 to 11). Unchanged quantities read a few percent to a
+  tenth higher than in revision 8: the signed join 1.91 ms against 1.74, key
+  establishment 194 ms against 173. Sizes are exact. Re-running benchmark,
+  probe and baseline takes about three minutes on a quiet, plugged-in
+  machine and I recommend it before submission.
+- **The article is longer.** It grew from 26 to 29 pages and to about
+  13,300 words of body. If the venue caps length, the new results
+  subsection and its table are the natural material to move to the
+  supplement.
+- **The fuzz rerun owed for G25** should now be made at `d795ee0`, and
+  would ideally gain a target that feeds structured proofs and paths.
 
 ## What the authors must do before submitting
 

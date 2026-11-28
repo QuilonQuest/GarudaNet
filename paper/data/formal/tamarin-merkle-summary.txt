@@ -1,0 +1,12 @@
+  processing time: 7.76s
+  honest_join_is_executable (exists-trace): verified (20 steps)
+  a_device_of_the_batch_joins_as_itself (exists-trace): verified (22 steps)
+  only_devices_of_the_batch_are_accepted (all-traces): verified (4 steps)
+  accepted_commitment_is_the_certified_one (all-traces): verified (7 steps)
+  gateway_authenticates_sensor (all-traces): verified (6 steps)
+  sensor_authenticates_gateway (all-traces): verified (11 steps)
+  gateway_commit_is_injective (all-traces): verified (12 steps)
+  sensor_commit_is_injective (all-traces): verified (8 steps)
+  ephemeral_key_erased_before_m3 (all-traces): verified (6 steps)
+  sensor_session_keys_are_secret (all-traces): verified (18 steps)
+  gateway_session_keys_are_secret (all-traces): verified (18 steps)

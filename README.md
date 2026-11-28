@@ -7,9 +7,17 @@ ML-KEM-512/ML-DSA joins, Ascon-AEAD128 frames, double-masked secure
 aggregation with sensor-to-sensor ML-KEM key establishment and verifiable
 Shamir recovery, a chained Merkle accumulator, crash-consistent hardware-rooted
 persistence, a formal analysis in Tamarin and TLA+, and a fuzz campaign. The
-article is at revision 8, written against implementation commit `9941544` of
-<https://github.com/Epiisteme/GarudaNet>. The fuzz campaign and the
+article is at revision 9, written against implementation commit `d795ee0` of
+<https://github.com/Epiisteme/GarudaNet>. The fuzz campaign and most of the
 model-checking runs are those of commit `a2a192f`.
+
+Revision 9 adds two optional mechanisms that replace ML-DSA signatures by
+Merkle inclusion proofs over Ascon-Hash256 where the signature certifies
+something fixed before deployment: certificates certified in a batch, and
+generation keys committed in the certificate. The join is 34 percent smaller
+and a sensor receives 41 percent fewer bytes in key establishment at 32
+sensors. A committed sensor gives up recovery after an unnoticed exposure of
+its seed, and no fuzz campaign has run on the new code.
 
 Revision 8 follows a change to the gateway that the comparison below
 prompted: its reconstruction of secrets is about sixty times faster, with no
@@ -29,7 +37,7 @@ implementation: the whole sensor side, including pairwise key establishment,
 now runs in the allocation-free core, the lifecycle model rejects every
 seeded fault, the primitives reproduce published known-answer vectors, and a
 faulty dealer is named. The article defines sum privacy, proves it on paper,
-and model-checks the proof's counting lemmas. Five of 40 claim gates fail: hardware (two), an independent audit, a
+and model-checks the proof's counting lemmas. Five of 42 claim gates fail: hardware (two), an independent audit, a
 refinement proof, and the fuzz gate, whose campaign found no defect and
 stalled before its budget. The proof is
 unreviewed outside the project and nothing has run on hardware, so read
