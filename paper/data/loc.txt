@@ -1,10 +1,10 @@
-# wc -l over tracked source files at d795ee0; see data/environment.txt
-backend_src 16932
-backend_tests_examples 5776
-core 8032
+# wc -l over tracked source files at 1e5830c; see data/environment.txt
+backend_src 17681
+backend_tests_examples 6135
+core 8204
 security_model 1307
 security_tla 1184
-fuzz_targets 1341
-security_docs 1311
+fuzz_targets 1338
+security_docs 1402
 frontend_src 990
 scripts 869

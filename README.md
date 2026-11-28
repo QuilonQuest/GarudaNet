@@ -7,9 +7,15 @@ ML-KEM-512/ML-DSA joins, Ascon-AEAD128 frames, double-masked secure
 aggregation with sensor-to-sensor ML-KEM key establishment and verifiable
 Shamir recovery, a chained Merkle accumulator, crash-consistent hardware-rooted
 persistence, a formal analysis in Tamarin and TLA+, and a fuzz campaign. The
-article is at revision 9, written against implementation commit `d795ee0` of
+article is at revision 10, written against implementation commit `1e5830c` of
 <https://github.com/Epiisteme/GarudaNet>. The fuzz campaign and most of the
 model-checking runs are those of commit `a2a192f`.
+
+Revision 10 lays a batch of hash-based certificates out by cluster: a device
+derives the anchor of its own cluster, a peer's certificate then needs a
+shorter proof or none, and a device of another cluster is refused. The join
+gains two percent; the certificates of a 32-sensor cluster shrink to 43,680
+bytes from 53,952.
 
 Revision 9 adds two optional mechanisms that replace ML-DSA signatures by
 Merkle inclusion proofs over Ascon-Hash256 where the signature certifies
@@ -37,7 +43,7 @@ implementation: the whole sensor side, including pairwise key establishment,
 now runs in the allocation-free core, the lifecycle model rejects every
 seeded fault, the primitives reproduce published known-answer vectors, and a
 faulty dealer is named. The article defines sum privacy, proves it on paper,
-and model-checks the proof's counting lemmas. Five of 42 claim gates fail: hardware (two), an independent audit, a
+and model-checks the proof's counting lemmas. Five of 43 claim gates fail: hardware (two), an independent audit, a
 refinement proof, and the fuzz gate, whose campaign found no defect and
 stalled before its budget. The proof is
 unreviewed outside the project and nothing has run on hardware, so read

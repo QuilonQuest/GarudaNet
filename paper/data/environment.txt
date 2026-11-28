@@ -1,8 +1,9 @@
 Host evidence environment (all host-reference, not MCU evidence)
 ----------------------------------------------------------------
 Source repository : GarudaNet (EPIC-PQ-WSN-2026-DD01 reference implementation), github.com/Epiisteme/GarudaNet
-Git commit        : d795ee0 (2026-11-28), fresh clone of that commit, for tests, benchmark, probe, baseline, line
-                    counts and the Tamarin theory of the join under a Merkle anchor (revision 9, below);
+Git commit        : 1e5830c (2026-11-28), fresh clone of that commit, for tests, benchmark, probe, baseline, the
+                    cluster report, line counts and the Tamarin theory of the join under a Merkle anchor
+                    (revisions 9 and 10, below);
                     a2a192f (2026-11-25) for the fuzz campaign, the other model-checking logs and the mutation analysis
                     (revisions 8 and 9, below, say what changed since and what was not repeated)
 Rust toolchain    : rustc 1.99.1 (58cf8f9c3 2026-10-13), cargo 1.99.1
@@ -40,6 +41,35 @@ Changes to the measurement protocol since the first version of the article
   newer dependency versions under the default release profile), signs a different message on every
   iteration (ML-DSA signing time depends on the number of rejection-sampling iterations), records raw
   samples, and is run as three independent processes. All timings were re-measured.
+
+Revision 10 (2026-11-28): a batch laid out by cluster, at commit 1e5830c
+-----------------------------------------------------------------------
+Implementation commit 1e5830c adds the layout of a batch by cluster (issue_clustered_certificates, cluster anchors,
+cluster proofs, a cluster given whole; backend/src/merkle.rs, mask_keys.rs, join.rs and the core's merkle.rs,
+join.rs) and `garudanet-baseline --cluster`. It also changes the digest of a certificate in the key-establishment
+transcript to cover what the authority certified and not the evidence, which changes no byte on the wire.
+
+Re-run at 1e5830c, from a fresh clone, built and run as committed (cargo --offline --locked): everything listed
+under revision 9 (tests are now 286, 121 without the pqc feature), and the cluster report in three processes
+(data/cluster/run-*.json). The Tamarin theory is unchanged since d795ee0 and was run again; its two mutants are
+those of revision 9. Not repeated: as under revision 9.
+
+Conditions of the timing runs (data/baseline/runs.log is the timeline): the host was on mains power, charging
+from about 20 percent, and busy. One-minute load averages were between 9 and 11 during the benchmark, probe,
+baseline and cluster runs, from a virtual machine of the user's that used about five cores and from a browser. Timings are therefore higher than an
+idle host would give, more so than in revision 9. Sizes, counts and test results do not depend on this. Every
+comparison the article makes between two forms is taken in one process, alternating or rotating the forms
+repetition by repetition, and is asserted per process run or with a margin by scripts/make_evidence.py. The
+first set of three probe runs was discarded and repeated: its median for ML-KEM-512 key generation was 12 percent
+above the baseline program's in the same collection, and the evidence script requires the two programs to agree
+within 10 percent on five primitives. The repeated set, taken six minutes later under a load average of about 19,
+agrees; the limit was not changed. Two
+earlier collections of this revision are not used: one at a first version of the change (448017d), stopped when
+an independent review of that version reported, and its predecessor.
+
+Review (AI-assisted, independent of the author of the change): made of the first version (448017d) and
+summarised in security/merkle-certificates.md of the implementation and in the supplement. Its findings were
+corrected in 1e5830c before this evidence was taken; the corrections were not reviewed a second time.
 
 Revision 9 (2026-11-28): hash-based certificates and committed generation keys, at commit d795ee0
 ---------------------------------------------------------------------------------------------------

@@ -1,8 +1,8 @@
 {
   "profile": "GARUDA-PQ-CRASH-SECAGG-1",
-  "generated_at_ms": 1795882685522,
+  "generated_at_ms": 1795887351547,
   "host_reference": true,
-  "crypto_transaction_ms": 27,
+  "crypto_transaction_ms": 33,
   "crypto_witnesses": 5,
   "security_cases": [
     {
@@ -95,9 +95,9 @@
     {
       "members": 5,
       "pairwise_edges": 10,
-      "median_ns": 10750,
-      "p95_ns": 14084,
-      "worst_ns": 14208,
+      "median_ns": 13125,
+      "p95_ns": 14708,
+      "worst_ns": 15334,
       "aggregate_correct": true,
       "estimated_pairwise_seed_bytes": 320,
       "threshold": 4,
@@ -114,9 +114,9 @@
     {
       "members": 16,
       "pairwise_edges": 120,
-      "median_ns": 82667,
-      "p95_ns": 97500,
-      "worst_ns": 99625,
+      "median_ns": 92625,
+      "p95_ns": 104000,
+      "worst_ns": 104792,
       "aggregate_correct": true,
       "estimated_pairwise_seed_bytes": 3840,
       "threshold": 11,
@@ -133,9 +133,9 @@
     {
       "members": 32,
       "pairwise_edges": 496,
-      "median_ns": 322375,
-      "p95_ns": 360292,
-      "worst_ns": 361125,
+      "median_ns": 316583,
+      "p95_ns": 340625,
+      "worst_ns": 344416,
       "aggregate_correct": true,
       "estimated_pairwise_seed_bytes": 15872,
       "threshold": 22,
@@ -152,9 +152,9 @@
     {
       "members": 64,
       "pairwise_edges": 2016,
-      "median_ns": 1251166,
-      "p95_ns": 1357583,
-      "worst_ns": 1379333,
+      "median_ns": 1275291,
+      "p95_ns": 1383250,
+      "worst_ns": 1457250,
       "aggregate_correct": true,
       "estimated_pairwise_seed_bytes": 64512,
       "threshold": 43,

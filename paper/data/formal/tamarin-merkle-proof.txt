@@ -3807,7 +3807,7 @@ summary of summaries:
 
 analyzed: security/model/garudanet_merkle.spthy
 
-  processing time: 7.76s
+  processing time: 10.36s
   
   honest_join_is_executable (exists-trace): verified (20 steps)
   a_device_of_the_batch_joins_as_itself (exists-trace): verified (22 steps)

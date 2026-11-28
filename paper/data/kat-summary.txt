@@ -1,6 +1,6 @@
-   Compiling garudanet-core v0.1.0 (/private/tmp/claude-501/-Users-gokulalex-Code-QQ-GarudaNet--claude-worktrees-garudanet-research-publication-904f8a/8165591e-b9ed-4b52-9944-0464ea6b7b9f/scratchpad/ev10/src/crates/garudanet-core)
-   Compiling garudanet v0.1.0 (/private/tmp/claude-501/-Users-gokulalex-Code-QQ-GarudaNet--claude-worktrees-garudanet-research-publication-904f8a/8165591e-b9ed-4b52-9944-0464ea6b7b9f/scratchpad/ev10/src/backend)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 7.25s
+   Compiling garudanet-core v0.1.0 (/private/tmp/claude-501/-Users-gokulalex-Code-QQ-GarudaNet--claude-worktrees-garudanet-research-publication-904f8a/8165591e-b9ed-4b52-9944-0464ea6b7b9f/scratchpad/ev12/src/crates/garudanet-core)
+   Compiling garudanet v0.1.0 (/private/tmp/claude-501/-Users-gokulalex-Code-QQ-GarudaNet--claude-worktrees-garudanet-research-publication-904f8a/8165591e-b9ed-4b52-9944-0464ea6b7b9f/scratchpad/ev12/src/backend)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 7.31s
      Running tests/acvp_kat.rs (<target>/debug/deps/acvp_kat-6807f9dc26a8b3cf)
 
 running 12 tests
@@ -28,18 +28,18 @@ acvp-kat | ML-KEM-512 | ML-KEM-encapDecap-FIPS203 | decapsulationKeyCheck | case
 acvp-kat | ML-KEM-512 | ML-KEM-encapDecap-FIPS203 | encapsulation | cases 25 | run 25 | passed 25 | failed 0 | skipped 0 | rejection-path cases run 0
 acvp-kat | ML-KEM-512 | ML-KEM-encapDecap-FIPS203 | encapsulationKeyCheck | cases 10 | run 10 | passed 10 | failed 0 | skipped 0 | rejection-path cases run 5
 test ml_kem_512_encapsulation_and_decapsulation ... ok
-acvp-kat | ML-DSA-44 | ML-DSA-sigVer-FIPS204 | external, preHash | cases 15 | run 0 | passed 0 | failed 0 | skipped 15 | rejection-path cases run 0
-acvp-kat | ML-DSA-44 | ML-DSA-sigVer-FIPS204 | external, preHash | skipped 15: HashML-DSA (preHash) has no API in ml-dsa 0.1.1 and GarudaNet signs pure ML-DSA
-acvp-kat | ML-DSA-44 | ML-DSA-sigVer-FIPS204 | external, pure | cases 15 | run 15 | passed 15 | failed 0 | skipped 0 | rejection-path cases run 12
-acvp-kat | ML-DSA-44 | ML-DSA-sigVer-FIPS204 | internal, externalMu | cases 15 | run 15 | passed 15 | failed 0 | skipped 0 | rejection-path cases run 12
-acvp-kat | ML-DSA-44 | ML-DSA-sigVer-FIPS204 | internal, message | cases 15 | run 15 | passed 15 | failed 0 | skipped 0 | rejection-path cases run 12
-test ml_dsa_44_signature_verification ... ok
 acvp-kat | ML-KEM-512 | ML-KEM-encapDecap-FIPS203-tr1 | decapsulation, expanded key | cases 10 | run 10 | passed 10 | failed 0 | skipped 0 | rejection-path cases run 5
 acvp-kat | ML-KEM-512 | ML-KEM-encapDecap-FIPS203-tr1 | decapsulation, seed key | cases 10 | run 10 | passed 10 | failed 0 | skipped 0 | rejection-path cases run 5
 acvp-kat | ML-KEM-512 | ML-KEM-encapDecap-FIPS203-tr1 | decapsulationKeyCheck | cases 10 | run 10 | passed 10 | failed 0 | skipped 0 | rejection-path cases run 5
 acvp-kat | ML-KEM-512 | ML-KEM-encapDecap-FIPS203-tr1 | encapsulation | cases 25 | run 25 | passed 25 | failed 0 | skipped 0 | rejection-path cases run 0
 acvp-kat | ML-KEM-512 | ML-KEM-encapDecap-FIPS203-tr1 | encapsulationKeyCheck | cases 10 | run 10 | passed 10 | failed 0 | skipped 0 | rejection-path cases run 5
 test ml_kem_512_encapsulation_and_decapsulation_tr1 ... ok
+acvp-kat | ML-DSA-44 | ML-DSA-sigVer-FIPS204 | external, preHash | cases 15 | run 0 | passed 0 | failed 0 | skipped 15 | rejection-path cases run 0
+acvp-kat | ML-DSA-44 | ML-DSA-sigVer-FIPS204 | external, preHash | skipped 15: HashML-DSA (preHash) has no API in ml-dsa 0.1.1 and GarudaNet signs pure ML-DSA
+acvp-kat | ML-DSA-44 | ML-DSA-sigVer-FIPS204 | external, pure | cases 15 | run 15 | passed 15 | failed 0 | skipped 0 | rejection-path cases run 12
+acvp-kat | ML-DSA-44 | ML-DSA-sigVer-FIPS204 | internal, externalMu | cases 15 | run 15 | passed 15 | failed 0 | skipped 0 | rejection-path cases run 12
+acvp-kat | ML-DSA-44 | ML-DSA-sigVer-FIPS204 | internal, message | cases 15 | run 15 | passed 15 | failed 0 | skipped 0 | rejection-path cases run 12
+test ml_dsa_44_signature_verification ... ok
 acvp-kat | ML-DSA-44 | ML-DSA-keyGen-FIPS204 | keyGen | cases 25 | run 25 | passed 25 | failed 0 | skipped 0 | rejection-path cases run 0
 test ml_dsa_44_key_generation ... ok
 acvp-kat | ML-DSA-65 | ML-DSA-sigVer-FIPS204 | external, preHash | cases 15 | run 0 | passed 0 | failed 0 | skipped 15 | rejection-path cases run 0
@@ -73,14 +73,14 @@ acvp-kat | ML-DSA-65 | ML-DSA-sigGen-FIPS204 | internal, message, deterministic 
 acvp-kat | ML-DSA-65 | ML-DSA-sigGen-FIPS204 | internal, message, hedged | cases 15 | run 15 | passed 15 | failed 0 | skipped 0 | rejection-path cases run 0
 test ml_dsa_65_signature_generation ... ok
 
-test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.70s
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.76s
 
      Running tests/ascon_reference_kat.rs (<target>/debug/deps/ascon_reference_kat-5d411b0ef365e2c1)
 
 running 3 tests
 test ascon_aead128_reference_vectors ... ok
-test ascon_hash256_reference_vectors ... ok
 test ascon_xof128_reference_vectors ... ok
+test ascon_hash256_reference_vectors ... ok
 
 test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
 

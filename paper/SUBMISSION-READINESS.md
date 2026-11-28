@@ -1,4 +1,4 @@
-# Submission readiness (revision 9, 2026-11-28)
+# Submission readiness (revision 10, 2026-11-28)
 
 ## Verdict
 
@@ -7,7 +7,7 @@ venue that accepts host evidence.** Everything else that could be closed
 without hardware and without a second party is closed in this revision:
 
 - the article is a single-column paper with a separate supplement, about
-  13,300 words and 29 pages as of revision 9 (10,700 words in revision 6);
+  13,700 words and 30 pages as of revision 10 (10,700 words in revision 6);
 - the last gap in the artefact (key establishment outside the sensor core)
   is closed, so the whole sensor side runs without allocation;
 - the lifecycle model rejects every seeded fault;
@@ -27,7 +27,7 @@ revision 5 gave (the switch to battery) is withdrawn in the article. The
 gate was not relaxed. A retry on a schedule that does not oversubscribe the
 cores was started and was lost when the lid was closed and the host slept.
 
-Five of forty-two gates fail. Four are outside what the authors can do alone on a host:
+Five of forty-three gates fail. Four are outside what the authors can do alone on a host:
 hardware (G26, G27), an independent audit (G28) and a refinement proof
 (G24). The fifth, G25, needs the run described under item 4 below.
 
@@ -165,11 +165,16 @@ with a table, and gates G41 and G42. What a referee will read:
 | At 32 sensors | Signed | Hash-based | Saved |
 | --- | ---: | ---: | ---: |
 | Join, bytes | 17,351 | 11,414 | 34% |
-| Join, both sides, ms | 1.91 | 1.80 | 6% |
+| Join, both sides, ms | 1.95 | 1.85 | 5% |
 | Key establishment, sent per sensor, bytes | 18,154 | 16,006 | 12% |
 | Key establishment, received per sensor, bytes | 161,402 | 94,814 | 41% |
-| Key establishment, whole roster, ms | 194 | 104 | 46% |
+| Key establishment, whole roster, ms | 167 | 103 | 38% |
 | 32 sensor certificates, bytes | 148,352 | 53,952 | 64% |
+
+The timings in this table are those of revision 10's evidence run, which
+replaced revision 9's; in revision 9 they read 1.91 and 1.80 ms for the
+join and 194 and 104 ms for establishment. The difference is the loaded
+host, and it is the reason the rerun on a quiet machine is still owed.
 
 Things to know before submitting:
 
@@ -212,6 +217,32 @@ Things to know before submitting:
   supplement.
 - **The fuzz rerun owed for G25** should now be made at `d795ee0`, and
   would ideally gain a target that feeds structured proofs and paths.
+
+## Revision 10: a batch laid out by cluster
+
+Implementation commit `1e5830c` lays the Merkle batch out by cluster. It is
+a small addition and should be presented as one:
+
+- **The measured gain is modest.** The join is 256 bytes smaller (two
+  percent) and no faster. The certificates of a 32-sensor cluster are
+  43,680 bytes when given whole, 19 percent less than with whole proofs,
+  but how a sensor obtains them is outside the protocol and unmeasured.
+- **The property is the stronger argument.** A device of another cluster of
+  the same batch is refused under a cluster's anchor, which the signature
+  form does not give. If you lead with this mechanism in a paper, lead with
+  the binding and not with the bytes.
+- **Less evidence than the rest.** Tests of two implementations against
+  each other and host measurements. No symbolic model and no fuzz campaign.
+  An independent review of the first version found no way to get an
+  uncertified device accepted; what it did find is corrected, and the
+  corrections were not reviewed again.
+- **Identifiers repeat across clusters.** Each cluster numbers its sensors
+  from 1 to 64. Under a cluster's anchor that is safe. Under the batch's
+  anchor, as under the authority's signature today, two clusters' sensors
+  with one identifier cannot be told apart. The article says so.
+- **Timings of this revision were taken with the host heavily loaded**
+  (a virtual machine of yours on about five cores). The rerun on a quiet machine recommended under revision 9 is
+  still owed and now matters more.
 
 ## What the authors must do before submitting
 

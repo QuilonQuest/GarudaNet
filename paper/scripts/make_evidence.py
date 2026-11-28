@@ -41,7 +41,7 @@ nonzero = [x for x in passed if x]
 # cargo prints the backend library first, then its five integration suites in alphabetical order (the ACVP
 # known answers, the Ascon reference vectors, the core join, core key establishment, the core aggregation
 # rounds), then the core
-assert nonzero == [160, 12, 3, 16, 10, 13, 63] and total_tests == 277, passed
+assert nonzero == [166, 12, 3, 19, 10, 13, 63] and total_tests == 286, passed
 backend_tests, acvp_tests, ascon_tests, join_tests, keys_tests, rounds_tests, core_tests = nonzero
 interop_tests = join_tests + keys_tests + rounds_tests
 for name in ("core_objects_are_byte_identical_to_the_host_objects", "normative_profile_runs_in_the_fixed_buffers",
@@ -84,9 +84,19 @@ for name in ("core_objects_are_byte_identical_to_the_host_objects", "normative_p
              "the_core_accepts_a_signed_anchor_as_the_host_does", "a_sensor_of_a_later_batch_joins_under_a_signed_anchor",
              "core_and_host_sensors_with_committed_keys_establish_and_aggregate",
              "committed_and_signing_sensors_establish_together_on_core_and_host",
-             "the_core_accepts_a_committed_key_for_its_sensor_and_generation_only"):
+             "the_core_accepts_a_committed_key_for_its_sensor_and_generation_only",
+             # revision 10: a batch laid out by cluster
+             "merkle::tests::a_clustered_batch_gives_each_cluster_its_own_anchor",
+             "merkle::tests::a_clustered_batch_is_laid_out_by_position",
+             "mask_keys::tests::a_cluster_given_whole_needs_no_proofs",
+             "mask_keys::tests::a_cluster_given_whole_must_be_given_exactly",
+             "mask_keys::tests::sensors_that_hold_certificates_in_different_forms_agree",
+             "a_core_sensor_joins_under_the_anchor_of_its_cluster",
+             "the_core_computes_a_cluster_root_as_the_host_does",
+             "merkle::tests::clusters_may_reuse_identifiers_and_their_anchors_tell_them_apart",
+             "the_core_judges_a_cluster_given_whole_as_the_host_does"):
     assert f"{name} ... ok" in tests, name
-no_pqc = int(re.search(r"NO_PQC_PASSED=(\d+)", tests).group(1)); assert no_pqc == 118
+no_pqc = int(re.search(r"NO_PQC_PASSED=(\d+)", tests).group(1)); assert no_pqc == 121
 m("TestsTotal", total_tests); m("TestsBackend", backend_tests); m("TestsInterop", interop_tests); m("TestsCore", core_tests)
 m("TestsInteropJoin", join_tests); m("TestsInteropRounds", rounds_tests); m("TestsInteropKeys", keys_tests)
 m("TestsKat", acvp_tests + ascon_tests)
@@ -561,7 +571,7 @@ FUZZ = [("fuzz_frame_open", "Frame open"), ("fuzz_join_decode", "Join and config
         ("fuzz_core_secagg", "Core aggregation rounds against the host sensor"),
         ("fuzz_link", "Framed link, host and core receivers"),
         ("fuzz_core_mask_keys", "Core key establishment against host sensors")]
-COMMIT = "d795ee0"
+COMMIT = "1e5830c"
 m("Commit", COMMIT)
 # The fuzz campaign was run at an earlier commit and has not been repeated. The later commits add the baseline
 # crate and change the aggregator's reconstruction (backend/src/shamir.rs, aggregation.rs, protocol.rs).
@@ -656,7 +666,7 @@ for name in ("join::tests::the_four_messages_have_the_computed_size", "secagg::t
              "suite::tests::x25519_matches_rfc_7748", "garudanet_rounds_run_on_classically_agreed_roots"):
     assert f"{name} ... ok" in bl_tests, name
 m("BlTests", sum(bl_passed))
-bl_lines = int(dict(line.split() for line in open(os.path.join(DATA, "baseline", "loc.txt")))["baseline_lines"]); assert bl_lines == 4298
+bl_lines = int(dict(line.split() for line in open(os.path.join(DATA, "baseline", "loc.txt")))["baseline_lines"]); assert bl_lines == 4546
 m("BlLines", num(bl_lines))
 def bstat(get, scale):
     s = stats([x for r in bl for x in get(r)], scale)
@@ -855,6 +865,53 @@ m("McSummaryRows", "\n".join(mrows))
 assert 33 <= pctv(jm["total_bytes"], jg["total_bytes"]) <= 35, "a third of the join"
 summary["hash_based"] = mc
 
+# ---------------- a batch laid out by cluster ----------------
+# `garudanet-baseline --cluster`, three process runs at COMMIT: the join under the cluster's anchor against the join
+# under the batch's, and the certificates of a 32-sensor cluster in four forms.
+cl = [json.load(open(p)) for p in sorted(glob.glob(os.path.join(DATA, "cluster", "run-*.json")))]
+assert len(cl) == 3 and all(r["cluster_report_version"] == 2 and (r["anchor_height"], r["cluster_height"]) == (H_BATCH, 6) for r in cl)
+assert sizes_only(cl[0]) == sizes_only(cl[1]) == sizes_only(cl[2]), "every size is the same in the three runs"
+c0 = cl[0]; H_CLUSTER = 6
+CL_PROOF = 2 + DIGEST * H_CLUSTER
+assert CL_PROOF == 194
+cj, bjn = c0["join"]["cluster_anchor"], c0["join"]["batch_anchor"]
+# under the batch's anchor this is the join measured above; under the cluster's, each certificate's proof is four siblings shorter
+assert bjn["messages"] == jm["messages"] and bjn["total_bytes"] == jm["total_bytes"]
+assert cj["messages"] == [bjn["messages"][0] - (PROOF - CL_PROOF), bjn["messages"][1] - (PROOF - CL_PROOF), bjn["messages"][2], bjn["messages"][3]]
+assert cj["total_bytes"] == jm["total_bytes"] - 2 * (PROOF - CL_PROOF) == 11158
+assert (cj["sensor_certificate_bytes"], cj["gateway_certificate_bytes"]) == (1686 - 128, 2289 - 128)
+def cstat(get, scale):
+    s = stats([x for r in cl for x in get(r)], scale)
+    s["run_medians"] = [st.median(get(r)) / scale for r in cl]
+    return s
+cjt, cbt = cstat(lambda r: r["join"]["cluster_anchor"]["ns"], 1e6), cstat(lambda r: r["join"]["batch_anchor"]["ns"], 1e6)
+# the join is no faster: four node hashes fewer on each side beside five ML-DSA operations
+assert abs(cjt["median"] / cbt["median"] - 1) < 0.05, cjt["median"] / cbt["median"]
+m("ClHeight", H_CLUSTER); m("ClDevices", 1 << H_CLUSTER); m("ClProofBytes", CL_PROOF)
+m("ClJoinBytes", num(cj["total_bytes"])); m("ClJoinSavedBytes", jm["total_bytes"] - cj["total_bytes"])
+m("ClJoinSavedPercent", num(pctv(cj["total_bytes"], jm["total_bytes"]), 0))
+m("ClJoinMs", num(cjt["median"], 2)); m("ClJoinBatchMs", num(cbt["median"], 2))
+cd = c0["directory"]; assert cd["members"] == 32
+SENSOR_BODY = 15 + 1312 + COMMITMENT   # a sensor certificate with a commitment and no evidence
+assert cd["signed"]["bytes"] == 32 * (SENSOR_BODY + PA_SIG) and cd["whole_proofs"]["bytes"] == 32 * (SENSOR_BODY + PROOF) == e["committed_certificates"]
+assert cd["cluster_proofs"]["bytes"] == 32 * (SENSOR_BODY + CL_PROOF) and cd["given_whole"]["bytes"] == 32 * SENSOR_BODY + DIGEST == 43680
+ct = {k: cstat(lambda r: r["directory"][k]["verify_ns"], 1e6) for k in ("signed", "whole_proofs", "cluster_proofs", "given_whole")}
+# in every run each form is checked faster than the one before it
+for i in range(3):
+    order = [ct[k]["run_medians"][i] for k in ("signed", "whole_proofs", "cluster_proofs", "given_whole")]
+    assert order[0] > order[1] > order[2] > order[3], order
+m("ClDirSignedBytes", num(cd["signed"]["bytes"])); m("ClDirWholeBytes", num(cd["whole_proofs"]["bytes"]))
+m("ClDirClusterBytes", num(cd["cluster_proofs"]["bytes"])); m("ClDirGivenBytes", num(cd["given_whole"]["bytes"]))
+m("ClDirGivenSavedPercent", num(pctv(cd["given_whole"]["bytes"], cd["whole_proofs"]["bytes"]), 0))
+m("ClDirGivenSignedSavedPercent", num(pctv(cd["given_whole"]["bytes"], cd["signed"]["bytes"]), 0))
+m("ClDirSignedMs", num(ct["signed"]["median"], 2)); m("ClDirWholeMs", num(ct["whole_proofs"]["median"], 2))
+m("ClDirClusterMs", num(ct["cluster_proofs"]["median"], 2)); m("ClDirGivenMs", num(ct["given_whole"]["median"], 2))
+m("ClDirRows", "\n".join(f"{label} & {num(cd[k]['bytes'])} & {num(ct[k]['median'], 2)} \\\\" for k, label in (
+    ("signed", "ML-DSA-65 signatures of the PA"), ("whole_proofs", "Proofs under the batch's anchor"),
+    ("cluster_proofs", "Proofs under the cluster's anchor"), ("given_whole", "Cluster given whole, no proofs"))))
+summary["cluster_layout"] = {"join_bytes": cj["total_bytes"], "join_ms": cjt, "join_batch_ms": cbt,
+                             "directory_bytes": {k: cd[k]["bytes"] for k in ct}, "directory_ms": ct}
+
 # an aggregation epoch
 bepoch, rows, srows, steps_rows = {}, [], [], []
 for n in (8, 16, 32):
@@ -965,9 +1022,9 @@ baseline["epoch"] = {f"n{n}_d{d}_{side}": v for (n, d, side), v in bepoch.items(
 summary["baseline"] = baseline
 
 # ---------------- claim ledger totals ----------------
-WORDS = {42: "forty-two", 38: "thirty-eight", 37: "thirty-seven", 4: "four", 5: "five"}
+WORDS = {43: "forty-three", 39: "thirty-nine", 38: "thirty-eight", 4: "four", 5: "five"}
 ledger = re.findall(r"^G(\d+) & .*? & (Pass|Fail)[^&]*& [^&]*\\\\$", open(os.path.join(HERE, "..", "sections", "07-results.tex")).read(), re.M)
-assert [int(g) for g, _ in ledger] == list(range(1, 43)), ledger
+assert [int(g) for g, _ in ledger] == list(range(1, 44)), ledger
 n_pass = sum(1 for _, st in ledger if st == "Pass"); n_fail = len(ledger) - n_pass
 assert dict(ledger)["25"] == ("Pass" if fuzz_gate else "Fail"), "the ledger row of the fuzz gate must state the computed outcome"
 failing = sorted(int(g) for g, st in ledger if st == "Fail")

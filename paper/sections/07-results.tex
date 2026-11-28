@@ -70,6 +70,7 @@ G39 & A dealer that seals unusable share pairs to more holders than may be fault
 G40 & Join, key establishment and an epoch measured against their classical counterparts, X25519 and Ed25519 and the protocol of Bonawitz et al., in one process & Pass (host; the authors' implementation of the baseline) & \hostmeasured \\
 G41 & Certificates certified in a Merkle batch: a core sensor joins the reference gateway under an anchor on one transcript, a device accepts only the evidence its trust anchor calls for, and the join's symbolic lemmas hold under an anchor & Pass (host adapters; hash assumed collision resistant; no fuzz campaign) & \hostverified \\
 G42 & Generation keys committed in the certificate: core and reference sensors establish roots and aggregate on them, a committed sensor cannot advertise a signed key, and the key of a finished generation cannot be rebuilt & Pass (tests; not in the symbolic theories; no fuzz campaign) & \hostverified \\
+G43 & A batch laid out by cluster: a core sensor joins the reference gateway under the anchor of its cluster on one transcript, a certificate of another cluster of the batch is refused under it, and a cluster given whole is verified without a proof, the core computing the subtree's root as the reference does & Pass (host adapters; not in the symbolic theories; no fuzz campaign) & \hostverified \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -536,6 +537,22 @@ $n$ & signed & committed & saved & signed & committed & saved & signed & committ
 \end{table}
 
 \paragraph{The certificates of a cluster.} The certificates of \num{32} sensors are \evMcDirBytes{} bytes against \evMcDirSignedBytes{}, \SI{\evMcDirSavedPercent}{\percent} less, and a device checks them in \SI{\evMcDirMs}{\milli\second} against \SI{\evMcDirSignedMs}{\milli\second}. How a device obtains its peers' certificates is outside the protocol, so these bytes are in neither column of \cref{tab:mcsetup}.
+
+\paragraph{A batch laid out by cluster.} The same program measures, apart and in the same way, a batch of \evMcBatchDevices{} laid out in subtrees of \evClDevices{} (\cref{sec:design:merkle}). Under the cluster's anchor a certificate's proof is \evClProofBytes{} bytes against \evMcProofBytes{}, and the join \evClJoinBytes{} bytes against \evMcJoinBytes{}; it takes \SI{\evClJoinMs}{\milli\second} against \SI{\evClJoinBatchMs}{\milli\second} in the same process, which is no difference. \Cref{tab:cldir} gives what a sensor holds and checks to know the certificates of its \num{32}-sensor cluster. Given whole, the cluster costs one leaf hash per certificate and \num{63} node hashes, and \num{32} bytes for the leaf of the gateway, which is in the subtree and not in the roster. The layout is tested between the two implementations: a core sensor derives the anchor the reference derives, joins the reference gateway under it on one transcript, and refuses a gateway of another cluster that it accepts under the batch's anchor; the core computes a subtree's root as the reference does for every height up to six and every number of leaves; and sensors that hold their peers' certificates with whole proofs, with cluster proofs and with none establish the same roots. Cluster anchors are not in the symbolic theory. An independent AI-assisted review of the first version of the layout found no input that makes a cluster's anchor or a cluster given whole accept what the PA did not certify, and no difference between the two implementations in \num{180} derived anchors, \num{518} subtree roots and \num{140} digests and leaves, apart from a subtree with no leaf, which the reference refused and now accepts as the core does. Its most useful finding was a contradiction and not a flaw in a check: identifiers had to be unique in the whole batch while members of a roster are numbered 1 to 64, so a batch of several clusters could not have been used for key establishment. Identifiers are now unique per cluster, which is safe under a cluster's anchor and, as the design section says, is not told apart under the batch's. It also found three checks of a cluster given whole with no test, that the core lacked the policy check the reference applies to a certificate accepted without evidence, statements that held only for a correctly configured subtree height, and timers that included copying the certificates. All are corrected, and the corrections have not been reviewed a second time.
+
+\begin{table}[htbp]
+\centering
+\caption{The certificates of a cluster of 32 sensors, each with a key commitment, in four forms (\hostmeasured{}, one process, medians over three process runs; sizes are exact). How they reach a sensor is outside the protocol.}
+\label{tab:cldir}
+\small
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Form & Bytes & Checking, ms \\
+\midrule
+\evClDirRows
+\bottomrule
+\end{tabular}
+\end{table}
 
 \paragraph{The checks.} On the host a certificate's proof is verified in \SI{\evMcCertVerifyUs}{\micro\second}, where the ML-DSA-65 verification it replaces takes \SI{\evMcDsaSixFiveVerifyUs}{\micro\second}, and a committed key in \SI{\evMcKeyVerifyUs}{\micro\second}, where an ML-DSA-44 verification takes \SI{\evMcDsaFourFourVerifyUs}{\micro\second}. The factors, \evMcCertVerifyRatio{} and \evMcKeyVerifyRatio{}, are small because Ascon-Hash256 absorbs eight bytes per permutation and a certificate is over a kilobyte. A sensor's \evMcGenerations{} keys and their tree take \SI{\evMcKeysGenerateMs}{\milli\second} to compute.
 

@@ -3,8 +3,8 @@
    Compiling unicode-ident v1.0.24
    Compiling libc v0.2.186
    Compiling cmov v0.5.4
-   Compiling cfg-if v1.0.4
    Compiling typenum v1.20.1
+   Compiling cfg-if v1.0.4
    Compiling getrandom v0.4.3
    Compiling rand_core v0.10.1
    Compiling pin-project-lite v0.2.17
@@ -13,68 +13,68 @@
    Compiling futures-core v0.3.33
    Compiling once_cell v1.21.4
    Compiling ctutils v0.4.2
-   Compiling serde_core v1.0.229
    Compiling log v0.4.33
+   Compiling serde_core v1.0.229
    Compiling autocfg v1.5.1
    Compiling tracing-core v0.1.36
    Compiling httparse v1.10.1
    Compiling tower-service v0.3.3
-   Compiling unicase v2.9.0
    Compiling http v1.5.0
    Compiling httpdate v1.0.3
-   Compiling zmij v1.0.23
-   Compiling num-traits v0.2.19
    Compiling slab v0.4.12
    Compiling tower-layer v0.3.3
-   Compiling smallvec v1.15.2
-   Compiling serde v1.0.229
    Compiling mime v0.3.17
+   Compiling serde v1.0.229
+   Compiling num-traits v0.2.19
+   Compiling smallvec v1.15.2
+   Compiling subtle v2.6.1
+   Compiling unicase v2.9.0
    Compiling futures-task v0.3.33
    Compiling percent-encoding v2.3.2
-   Compiling subtle v2.6.1
+   Compiling zmij v1.0.23
    Compiling http-body v1.1.0
    Compiling futures-util v0.3.33
    Compiling mime_guess v2.0.5
-   Compiling futures-channel v0.3.33
    Compiling http-body-util v0.1.4
-   Compiling regex-syntax v0.8.11
+   Compiling futures-channel v0.3.33
    Compiling atomic-waker v1.1.2
-   Compiling sync_wrapper v1.0.2
    Compiling serde_json v1.0.151
+   Compiling regex-syntax v0.8.11
    Compiling errno v0.3.14
    Compiling mio v1.2.2
    Compiling socket2 v0.6.5
    Compiling cpufeatures v0.3.0
    Compiling signal-hook-registry v1.4.8
+   Compiling sync_wrapper v1.0.2
    Compiling keccak v0.2.0
-   Compiling form_urlencoded v1.2.2
-   Compiling lazy_static v1.5.0
    Compiling syn v2.0.119
    Compiling syn v3.0.3
-   Compiling memchr v2.8.3
+   Compiling form_urlencoded v1.2.2
    Compiling futures-sink v0.3.33
-   Compiling ryu v1.0.23
    Compiling thiserror v2.0.18
-   Compiling regex-automata v0.4.18
+   Compiling ryu v1.0.23
+   Compiling lazy_static v1.5.0
+   Compiling memchr v2.8.3
    Compiling sponge-cursor v0.1.0
+   Compiling regex-automata v0.4.18
    Compiling sharded-slab v0.1.7
    Compiling tracing-log v0.2.0
    Compiling thread_local v1.1.10
-   Compiling bitflags v2.13.1
    Compiling nu-ansi-term v0.50.3
+   Compiling serde_path_to_error v0.1.20
    Compiling matchit v0.8.4
    Compiling http-range-header v0.4.2
+   Compiling bitflags v2.13.1
    Compiling hex v0.4.3
-   Compiling serde_path_to_error v0.1.20
    Compiling matchers v0.2.0
    Compiling tokio-macros v2.7.2
    Compiling serde_derive v1.0.229
+   Compiling tokio v1.53.1
    Compiling zeroize_derive v1.5.0
    Compiling tracing-attributes v0.1.31
    Compiling thiserror-impl v2.0.18
    Compiling zeroize v1.9.0
    Compiling tracing v0.1.44
-   Compiling tokio v1.53.1
    Compiling hybrid-array v0.4.13
    Compiling ascon-core v0.5.1
    Compiling axum-core v0.5.6
@@ -89,69 +89,69 @@
    Compiling kem v0.3.0
    Compiling ascon-aead v0.6.0
    Compiling ascon-hash v0.4.0
-   Compiling sha3 v0.11.0
    Compiling shake v0.1.0
    Compiling signature v3.0.0
+   Compiling sha3 v0.11.0
    Compiling ml-dsa v0.1.1
-   Compiling garudanet-core v0.1.0 (/private/tmp/claude-501/-Users-gokulalex-Code-QQ-GarudaNet--claude-worktrees-garudanet-research-publication-904f8a/8165591e-b9ed-4b52-9944-0464ea6b7b9f/scratchpad/ev10/src/crates/garudanet-core)
+   Compiling garudanet-core v0.1.0 (/private/tmp/claude-501/-Users-gokulalex-Code-QQ-GarudaNet--claude-worktrees-garudanet-research-publication-904f8a/8165591e-b9ed-4b52-9944-0464ea6b7b9f/scratchpad/ev12/src/crates/garudanet-core)
    Compiling ml-kem v0.3.2
    Compiling hyper v1.11.0
-   Compiling tokio-util v0.7.19
    Compiling tower v0.5.3
+   Compiling tokio-util v0.7.19
    Compiling tower-http v0.7.0
    Compiling hyper-util v0.1.20
    Compiling axum v0.8.9
-   Compiling garudanet v0.1.0 (/private/tmp/claude-501/-Users-gokulalex-Code-QQ-GarudaNet--claude-worktrees-garudanet-research-publication-904f8a/8165591e-b9ed-4b52-9944-0464ea6b7b9f/scratchpad/ev10/src/backend)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 15.28s
+   Compiling garudanet v0.1.0 (/private/tmp/claude-501/-Users-gokulalex-Code-QQ-GarudaNet--claude-worktrees-garudanet-research-publication-904f8a/8165591e-b9ed-4b52-9944-0464ea6b7b9f/scratchpad/ev12/src/backend)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 16.46s
      Running unittests src/lib.rs (<target>/debug/deps/garudanet-24d74a3c946d1468)
 
-running 160 tests
-test accumulator::tests::membership_witness_binds_node_and_commitment ... ok
+running 166 tests
 test accumulator::tests::adjacency_proof_verifies_non_membership ... ok
+test accumulator::tests::membership_witness_binds_node_and_commitment ... ok
 test aggregation::tests::member_identifiers_are_bounded ... ok
 test aggregation::tests::mask_requires_a_threshold_sized_participant_set ... ok
 test aggregation::tests::masked_vectors_do_not_equal_readings ... ok
-test aggregation::tests::masks_cancel_without_dropout ... ok
 test aggregation::tests::hints_reveal_pair_seeds_only_with_the_recovery_seed ... ok
-test aggregation::tests::epoch_secrets_are_fresh_in_every_epoch ... ok
-test aggregation::tests::per_epoch_wire_cost_at_the_default_profile ... ok
-test aggregation::tests::node_that_has_not_masked_does_not_echo ... ok
 test aggregation::tests::a_released_share_at_an_abscissa_without_a_commitment_is_rejected ... ok
-test aggregation::tests::echo_for_one_roster_does_not_count_for_another ... ok
-test aggregation::tests::forged_released_share_is_rejected ... ok
+test aggregation::tests::masks_cancel_without_dropout ... ok
+test aggregation::tests::epoch_secrets_are_fresh_in_every_epoch ... ok
+test aggregation::tests::node_that_has_not_masked_does_not_echo ... ok
 test aggregation::tests::dropouts_are_recovered_from_verified_shares ... ok
-test aggregation::tests::missing_edge_fails_closed ... ok
-test aggregation::tests::release_never_contains_both_secrets_of_one_participant ... ok
+test aggregation::tests::forged_released_share_is_rejected ... ok
+test aggregation::tests::echo_for_one_roster_does_not_count_for_another ... ok
+test aggregation::tests::per_epoch_wire_cost_at_the_default_profile ... ok
 test aggregation::tests::node_refuses_a_second_roster_for_one_epoch ... ok
-test aggregation::tests::mixed_roster_attack_is_stopped_by_the_echo_quorum ... ok
-test aggregation::tests::release_wire_format_cannot_carry_both_secrets_of_one_dealer ... ok
+test aggregation::tests::missing_edge_fails_closed ... ok
+test aggregation::tests::share_delivery_is_bound_to_dealer_holder_and_commitments ... ok
+test aggregation::tests::release_requires_threshold_echoes_and_ignores_forgeries ... ok
 test aggregation::tests::replayed_epoch_and_second_mask_are_refused ... ok
 test aggregation::tests::threshold_and_collusion_bounds ... ok
-test aggregation::tests::share_delivery_is_bound_to_dealer_holder_and_commitments ... ok
 test aggregation::tests::share_of_one_kind_cannot_pass_as_the_other ... ok
-test aggregation::tests::tampered_submission_is_rejected_by_integrity_check ... ok
-test aggregation::tests::release_requires_threshold_echoes_and_ignores_forgeries ... ok
+test aggregation::tests::mixed_roster_attack_is_stopped_by_the_echo_quorum ... ok
+test aggregation::tests::release_wire_format_cannot_carry_both_secrets_of_one_dealer ... ok
+test aggregation::tests::release_never_contains_both_secrets_of_one_participant ... ok
 test aggregation::tests::roster_must_match_the_set_the_node_masked_against ... ok
-test api::tests::health_and_overview_are_available ... ok
+test aggregation::tests::tampered_submission_is_rejected_by_integrity_check ... ok
+test aggregation::tests::split_participant_views_cannot_isolate_a_node ... ok
 test config::tests::normative_profile_is_valid ... ok
-test crypto::tests::aead_rejects_header_tampering ... ok
-test crypto::tests::kdf_and_mac_separate_labels_and_contexts ... ok
-test api::tests::out_of_range_reading_is_rejected_before_crypto_work ... ok
-test api::tests::transaction_requires_exactly_five_witnesses ... ok
+test api::tests::health_and_overview_are_available ... ok
 test config::tests::privacy_threshold_is_enforced ... ok
 test config::tests::quantization_clamps_untrusted_inputs ... ok
-test crypto::tests::os_entropy_is_available_and_not_constant ... ok
-test crypto::tests::ratchet_changes_key ... ok
+test crypto::tests::aead_rejects_header_tampering ... ok
 test aggregation::tests::wire_objects_round_trip_and_match_the_size_model ... ok
+test crypto::tests::os_entropy_is_available_and_not_constant ... ok
+test crypto::tests::kdf_and_mac_separate_labels_and_contexts ... ok
 test aggregation::tests::returning_dropout_is_not_exposed_by_earlier_recovery ... ok
-test aggregation::tests::split_participant_views_cannot_isolate_a_node ... ok
+test api::tests::transaction_requires_exactly_five_witnesses ... ok
+test crypto::tests::ratchet_changes_key ... ok
+test api::tests::out_of_range_reading_is_rejected_before_crypto_work ... ok
+test frame::tests::aead_fail_means_no_replay_commit ... ok
 test api::tests::network_scale_updates_backend_topology_with_bounded_capacity ... ok
 test fragment::tests::selective_repeat_accepts_out_of_order_fragments ... ok
-test frame::tests::aead_fail_means_no_replay_commit ... ok
 test frame::tests::replay_window_accepts_reordering_once ... ok
-test frame::tests::switching_epochs_does_not_reset_previous_epoch_replay_state ... ok
 test frame::tests::unauthenticated_precheck_cannot_poison_replay_state ... ok
 test join::tests::make_before_break_keeps_active_key_until_commit ... ok
+test frame::tests::switching_epochs_does_not_reset_previous_epoch_replay_state ... ok
 test join::tests::revocation_and_role_are_enforced ... ok
 test join::tests::wire_messages_round_trip_and_downgrade_is_rejected ... ok
 test join::tests::transcript_binds_parameters_and_direction_separates_keys ... ok
@@ -159,115 +159,121 @@ test aggregation::tests::equivocating_aggregator_cannot_obtain_both_secrets ... 
 test mask_keys::tests::a_certificate_with_a_commitment_round_trips_and_binds_it ... ok
 test mask_keys::tests::a_chain_resumes_from_its_current_seed_and_its_leaves ... ok
 test mask_keys::tests::a_bundle_of_an_abandoned_attempt_is_refused_by_a_committed_sensor ... ok
-test mask_keys::tests::a_failed_establishment_keeps_the_key_and_a_finished_one_destroys_it ... ok
 test mask_keys::tests::a_committed_sensor_cannot_advertise_a_signed_key ... ok
+test mask_keys::tests::a_cluster_given_whole_must_be_given_exactly ... ok
+test mask_keys::tests::a_failed_establishment_keeps_the_key_and_a_finished_one_destroys_it ... ok
 test mask_keys::tests::a_retired_generation_key_cannot_be_rebuilt ... ok
-test mask_keys::tests::a_complete_establishment_finishes_only_the_way_it_began ... ok
-test mask_keys::tests::a_new_generation_yields_unrelated_roots ... ok
+test mask_keys::tests::a_cluster_given_whole_needs_no_proofs ... ok
 test mask_keys::tests::committed_keys_follow_their_seed_and_verify_under_their_commitment ... ok
+test mask_keys::tests::a_complete_establishment_finishes_only_the_way_it_began ... ok
+test mask_keys::tests::a_committed_key_is_accepted_for_its_own_sensor_and_generation_only ... ok
 test mask_keys::tests::committed_keys_must_be_the_ones_the_certificate_names ... ok
 test mask_keys::tests::a_committed_cluster_establishes_roots_without_signing_an_advertisement ... ok
-test mask_keys::tests::directory_rejects_revoked_wrong_role_forged_and_duplicate_certificates ... ok
-test mask_keys::tests::a_committed_key_is_accepted_for_its_own_sensor_and_generation_only ... ok
+test mask_keys::tests::a_new_generation_yields_unrelated_roots ... ok
 test mask_keys::tests::establishment_cannot_finish_without_every_root_and_confirmation ... ok
-test mask_keys::tests::relay_cannot_substitute_an_advertised_key ... ok
-test mask_keys::tests::established_roots_drive_a_private_aggregation_epoch ... ok
+test mask_keys::tests::directory_rejects_revoked_wrong_role_forged_and_duplicate_certificates ... ok
+test demo::tests::two_node_transaction_is_secure_and_releases_only_the_sum ... ok
 test mask_keys::tests::finish_is_bound_to_the_chain_and_to_one_establishment ... ok
+test mask_keys::tests::every_pair_establishes_one_shared_root ... ok
+test mask_keys::tests::committed_and_signing_sensors_establish_roots_together ... ok
+test mask_keys::tests::established_roots_drive_a_private_aggregation_epoch ... ok
+test mask_keys::tests::relay_cannot_substitute_an_advertised_key ... ok
+test mask_keys::tests::relay_cannot_substitute_a_ciphertext ... ok
 test merkle::tests::a_batch_is_not_issued_over_a_commitment_nobody_accepts ... ok
 test merkle::tests::a_batch_names_a_device_once ... ok
 test merkle::tests::a_batch_of_certificates_verifies_against_its_anchor ... ok
 test merkle::tests::a_changed_certificate_or_proof_is_refused ... ok
+test mask_keys::tests::inconsistent_advert_views_are_detected ... ok
+test merkle::tests::a_clustered_batch_is_laid_out_by_position ... ok
 test merkle::tests::a_commitment_of_an_impossible_height_accepts_nothing ... ok
 test merkle::tests::a_key_commitment_accepts_a_key_for_its_own_sensor_and_generation_only ... ok
+test merkle::tests::a_clustered_batch_gives_each_cluster_its_own_anchor ... ok
 test merkle::tests::a_path_must_be_whole_and_fit_its_index ... ok
 test merkle::tests::a_signed_anchor_is_bound_to_its_batch_and_its_authority ... ok
 test merkle::tests::a_tree_of_two_leaves_is_the_hash_of_its_leaves ... ok
 test merkle::tests::an_interior_node_does_not_pass_for_a_leaf ... ok
 test merkle::tests::anchors_round_trip_and_bound_their_height ... ok
-test mask_keys::tests::relay_cannot_substitute_a_ciphertext ... ok
+test mask_keys::tests::relay_cannot_withhold_or_duplicate_an_advertisement ... ok
+test merkle::tests::clusters_may_reuse_identifiers_and_their_anchors_tell_them_apart ... ok
 test merkle::tests::heights_and_leaf_counts_are_bounded ... ok
 test merkle::tests::several_anchors_accept_the_certificates_of_their_batches ... ok
 test merkle::tests::the_tree_is_built_from_these_labels ... ok
-test mask_keys::tests::inconsistent_advert_views_are_detected ... ok
-test persistence::tests::atomic_slots_reject_rollback_and_prove_boot_key_erasure ... ok
 test persistence::tests::signed_update_manifest_enforces_signature_measurement_and_versions ... ok
-test persistence::tests::authenticated_chain_recovers_torn_tail_and_rejects_rewrite ... ok
-test mask_keys::tests::committed_and_signing_sensors_establish_roots_together ... ok
 test pqc_join::tests::cancelled_join_erases_ephemeral_ml_kem_key ... ok
-test mask_keys::tests::every_pair_establishes_one_shared_root ... ok
+test persistence::tests::authenticated_chain_recovers_torn_tail_and_rejects_rewrite ... ok
 test pqc_join::tests::crypto_standard_provenance_is_packaged_with_the_binary ... ok
-test pqc_join::tests::malformed_ml_kem_ciphertext_length_is_rejected ... ok
 test merkle::tests::every_leaf_reaches_the_root_and_only_from_its_own_position ... ok
-test protocol::tests::an_inconsistent_dealing_fails_the_epoch_at_finalization ... ok
-test protocol::tests::dealers_with_different_holder_sets_reconstruct_exactly ... ok
-test pqc_join::tests::complete_wire_join_authenticates_both_parties_and_confirms_keys ... ok
+test persistence::tests::atomic_slots_reject_rollback_and_prove_boot_key_erasure ... ok
+test pqc_join::tests::malformed_ml_kem_ciphertext_length_is_rejected ... ok
+test mask_keys::tests::wire_objects_round_trip ... ok
 test protocol::tests::deals_are_bound_to_epoch_roster_and_dealer ... ok
-test mask_keys::tests::relay_cannot_withhold_or_duplicate_an_advertisement ... ok
+test protocol::tests::dealers_with_different_holder_sets_reconstruct_exactly ... ok
 test protocol::tests::dropout_finalization_requires_threshold_releases ... ok
-test demo::tests::two_node_transaction_is_secure_and_releases_only_the_sum ... ok
-test protocol::tests::epoch_fails_closed_below_threshold ... ok
-test pqc_join::tests::corrupted_certificate_and_revoked_sensor_are_rejected ... ok
+test protocol::tests::an_inconsistent_dealing_fails_the_epoch_at_finalization ... ok
+test pqc_join::tests::complete_wire_join_authenticates_both_parties_and_confirms_keys ... ok
 test protocol::tests::echo_relay_accepts_only_survivor_to_survivor_tags ... ok
-test pqc_join::tests::suite_downgrade_is_rejected_before_encapsulation ... ok
+test protocol::tests::epoch_fails_closed_below_threshold ... ok
 test protocol::tests::release_for_the_wrong_roster_or_secret_is_refused ... ok
-test protocol::tests::verified_shares_finalize_and_gateway_rejects_replay ... ok
+test protocol::tests::forged_share_is_rejected_attributed_and_survivable ... ok
+test mask_keys::tests::sensors_that_hold_certificates_in_different_forms_agree ... ok
 test research::tests::adaptive_policy_never_crosses_security_floor ... ok
 test research::tests::compact_profile_is_canonical_and_protected ... ok
-test research::tests::ratchet_recovery_changes_keys_and_rejects_downgrade ... ok
+test protocol::tests::verified_shares_finalize_and_gateway_rejects_replay ... ok
 test research::tests::range_proof_and_fragment_manifest_fail_closed ... ok
-test protocol::tests::forged_share_is_rejected_attributed_and_survivable ... ok
+test research::tests::ratchet_recovery_changes_keys_and_rejects_downgrade ... ok
 test research::tests::tvla_detects_large_synthetic_leakage ... ok
-test mask_keys::tests::wire_objects_round_trip ... ok
+test pqc_join::tests::suite_downgrade_is_rejected_before_encapsulation ... ok
+test pqc_join::tests::corrupted_certificate_and_revoked_sensor_are_rejected ... ok
 test rounds::tests::a_masked_input_with_an_invalid_complaint_is_not_recorded ... ok
-test rounds::tests::a_restarted_gateway_cannot_work_in_an_epoch_it_already_used ... ok
 test rounds::tests::a_holder_that_reports_too_many_dealers_is_set_aside ... ok
-test rounds::tests::a_dealer_that_seals_garbage_is_named_and_can_be_quarantined ... ok
+test pqc_join::tests::corrupted_ciphertext_and_confirmation_fail_closed ... ok
+test rounds::tests::a_restarted_gateway_cannot_work_in_an_epoch_it_already_used ... ok
 test rounds::tests::a_restarted_host_sensor_refuses_the_epoch_it_already_dealt ... ok
+test rounds::tests::a_dealer_that_seals_garbage_is_named_and_can_be_quarantined ... ok
 test rounds::tests::an_advertisement_with_a_foreign_threshold_is_refused ... ok
-test rounds::tests::a_sensor_cannot_submit_an_object_in_another_sensors_name ... ok
 test rounds::tests::delivery_and_echo_bundles_round_trip ... ok
 test rounds::tests::complaints_below_the_collusion_bound_do_not_name_a_dealer ... ok
-test rounds::tests::every_round_object_travels_in_frames_and_the_sum_is_exact ... ok
-test rounds::tests::frames_of_another_epoch_cluster_or_sensor_are_refused ... ok
 test rounds::tests::echoes_and_releases_are_bound_to_the_sensor_that_sent_them ... ok
+test rounds::tests::a_sensor_cannot_submit_an_object_in_another_sensors_name ... ok
+test rounds::tests::frames_of_another_epoch_cluster_or_sensor_are_refused ... ok
+test rounds::tests::every_round_object_travels_in_frames_and_the_sum_is_exact ... ok
 test rounds::tests::objects_of_an_epoch_the_sensor_did_not_deal_in_are_refused ... ok
-test rounds::tests::dropout_and_return_over_frames ... ok
-test rounds::tests::links_keep_working_after_a_rekey ... ok
-test rounds::tests::one_survivor_cannot_flood_or_repeat_its_echoes ... ok
 test rounds::tests::the_complaint_bitmap_has_one_encoding ... ok
 test shamir::tests::a_plan_accepts_only_its_own_abscissae_in_its_own_order ... ok
-test shamir::tests::a_plan_enforces_threshold_and_distinct_abscissae ... ok
 test rounds::tests::quarantine_keeps_a_quorum_of_dealers ... ok
+test shamir::tests::a_plan_enforces_threshold_and_distinct_abscissae ... ok
 test shamir::tests::a_plan_refuses_a_wrong_share_in_any_position ... ok
+test shamir::tests::a_plan_refuses_an_inconsistent_dealing ... ok
 test shamir::tests::a_plan_refuses_its_own_abscissae_in_another_order ... ok
 test shamir::tests::any_threshold_subset_recovers_seed ... ok
+test rounds::tests::one_survivor_cannot_flood_or_repeat_its_echoes ... ok
 test shamir::tests::a_plan_returns_the_committed_secret_and_does_not_vouch_for_each_share ... ok
 test shamir::tests::explicit_abscissae_match_member_identifiers ... ok
+test rounds::tests::links_keep_working_after_a_rekey ... ok
+test rounds::tests::dropout_and_return_over_frames ... ok
 test shamir::tests::forged_share_is_rejected_by_verified_reconstruction ... ok
 test shamir::tests::inconsistent_dealing_is_rejected ... ok
 test shamir::tests::share_moved_to_another_abscissa_or_context_is_rejected ... ok
 test shamir::tests::verified_reconstruction_enforces_threshold_and_distinct_shares ... ok
 test transport::tests::a_stale_frame_with_an_unknown_message_type_is_a_replay ... ok
+test shamir::tests::verified_reconstruction_accepts_every_honest_subset ... ok
 test transport::tests::epochs_only_move_forward_and_a_reset_does_not_reopen_one ... ok
 test transport::tests::frame_sizes_and_kinds_follow_the_wire_format ... ok
 test transport::tests::kinds_advance_in_round_order_within_an_epoch ... ok
 test transport::tests::lost_fragment_is_retransmitted_under_a_fresh_sequence_number ... ok
-test shamir::tests::verified_reconstruction_accepts_every_honest_subset ... ok
-test transport::tests::sender_and_receiver_refuse_misuse ... ok
+test shamir::tests::one_plan_serves_many_secrets ... ok
 test transport::tests::object_is_reassembled_out_of_order_and_reported_once ... ok
 test transport::tests::tampering_wrong_key_and_wrong_link_fail_before_any_state_changes ... ok
-test shamir::tests::a_plan_refuses_an_inconsistent_dealing ... ok
-test shamir::tests::one_plan_serves_many_secrets ... ok
-test pqc_join::tests::corrupted_ciphertext_and_confirmation_fail_closed ... ok
+test transport::tests::sender_and_receiver_refuse_misuse ... ok
+test api::tests::demo_endpoint_executes_real_transaction_and_records_history ... ok
 test demo::tests::pairwise_roots_are_established_and_dropout_recovery_is_exact ... ok
 test shamir::tests::a_plan_reconstructs_what_verified_reconstruction_does ... ok
-test api::tests::demo_endpoint_executes_real_transaction_and_records_history ... ok
 test demo::tests::five_witness_transaction_authenticates_every_sensor_and_releases_sum ... ok
 test protocol::tests::the_normative_profile_reconstructs_exactly_with_surplus_and_without ... ok
 test api::tests::research_endpoint_runs_security_and_scale_matrix ... ok
 test research::tests::research_benchmark_covers_required_scale_matrix ... ok
 
-test result: ok. 160 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.99s
+test result: ok. 166 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.21s
 
      Running unittests src/main.rs (<target>/debug/deps/garudanet-796e864bc6d41eb3)
 
@@ -303,54 +309,57 @@ test ml_dsa_65_key_generation ... ok
 test ml_dsa_44_signature_generation ... ok
 test ml_dsa_65_signature_generation ... ok
 
-test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.09s
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.74s
 
      Running tests/ascon_reference_kat.rs (<target>/debug/deps/ascon_reference_kat-c88aa8d38446a84d)
 
 running 3 tests
 test ascon_aead128_reference_vectors ... ok
-test ascon_xof128_reference_vectors ... ok
 test ascon_hash256_reference_vectors ... ok
+test ascon_xof128_reference_vectors ... ok
 
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
 
      Running tests/core_join.rs (<target>/debug/deps/core_join-fa738711cf87bf49)
 
-running 16 tests
+running 19 tests
 test oversized_object_is_refused_before_any_fragment_is_stored ... ok
 test only_a_sensor_certificate_can_start_a_join ... ok
-test aborted_join_erases_the_ephemeral_key ... ok
-test tampered_ciphertext_breaks_the_transcript_signature ... ok
 test core_sensor_joins_the_host_gateway_under_a_merkle_anchor ... ok
-test gateway_rejects_a_confirmation_the_core_did_not_produce ... ok
-test tampered_transcript_signature_is_rejected_and_the_key_erased ... ok
+test tampered_ciphertext_breaks_the_transcript_signature ... ok
+test aborted_join_erases_the_ephemeral_key ... ok
 test core_sensor_completes_a_join_with_the_host_gateway ... ok
-test forged_roster_ack_is_rejected_and_link_keys_are_erased ... ok
-test a_sensor_of_a_later_batch_joins_under_a_signed_anchor ... ok
+test tampered_transcript_signature_is_rejected_and_the_key_erased ... ok
+test gateway_rejects_a_confirmation_the_core_did_not_produce ... ok
+test the_core_judges_a_cluster_given_whole_as_the_host_does ... ok
+test a_core_sensor_joins_under_the_anchor_of_its_cluster ... ok
+test the_core_computes_a_cluster_root_as_the_host_does ... ok
 test response_for_another_session_is_rejected ... ok
+test a_sensor_of_a_later_batch_joins_under_a_signed_anchor ... ok
+test forged_roster_ack_is_rejected_and_link_keys_are_erased ... ok
 test non_normative_suite_and_malformed_objects_are_rejected ... ok
-test the_core_accepts_a_signed_anchor_as_the_host_does ... ok
 test revoked_expired_or_substituted_gateway_is_rejected ... ok
+test the_core_accepts_a_signed_anchor_as_the_host_does ... ok
 test the_core_refuses_a_gateway_certificate_its_anchor_does_not_cover ... ok
 test the_core_judges_a_committed_certificate_as_the_host_does ... ok
 
-test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.73s
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.78s
 
      Running tests/core_mask_keys.rs (<target>/debug/deps/core_mask_keys-57b798142dc86243)
 
 running 10 tests
 test establishment_fits_fixed_memory_at_the_normative_profile ... ok
 test a_core_sensor_advertises_only_the_keys_its_certificate_commits ... ok
-test the_core_rejects_what_a_relay_or_another_sensor_forges ... ok
 test the_core_accepts_a_committed_key_for_its_sensor_and_generation_only ... ok
 test the_core_rejects_an_advertisement_signed_by_the_wrong_sensor ... ok
 test host_sensors_reject_a_tampered_core_bundle_and_the_core_a_tampered_confirmation ... ok
-test committed_and_signing_sensors_establish_together_on_core_and_host ... ok
-test a_cluster_of_core_sensors_establishes_and_aggregates ... ok
+test the_core_rejects_what_a_relay_or_another_sensor_forges ... ok
 test core_and_host_sensors_with_committed_keys_establish_and_aggregate ... ok
+test a_cluster_of_core_sensors_establishes_and_aggregates ... ok
+test committed_and_signing_sensors_establish_together_on_core_and_host ... ok
 test core_and_host_sensors_establish_roots_and_aggregate_on_them ... ok
 
-test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.44s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.60s
 
      Running tests/core_secagg.rs (<target>/debug/deps/core_secagg-d1c248e96cfba825)
 
@@ -359,13 +368,13 @@ test both_links_call_a_stale_frame_with_an_unknown_message_type_a_replay ... ok
 test core_objects_are_byte_identical_to_the_host_objects ... ok
 test a_roster_signed_by_another_key_gets_no_echo_from_a_core_sensor ... ok
 test an_equivocating_gateway_gets_no_release_for_a_second_roster ... ok
-test core_uplink_survives_lost_and_reordered_fragments ... ok
 test host_and_core_links_agree_under_loss_reordering_replay_and_tampering ... ok
-test a_restarted_core_sensor_refuses_the_epoch_it_already_dealt ... ok
-test core_objects_match_the_host_at_the_highest_member_identifiers ... ok
+test core_uplink_survives_lost_and_reordered_fragments ... ok
 test a_forged_share_delivery_is_skipped_and_the_epoch_still_completes ... ok
-test mixed_cluster_of_core_and_host_sensors_aggregates_over_frames ... ok
+test core_objects_match_the_host_at_the_highest_member_identifiers ... ok
+test a_restarted_core_sensor_refuses_the_epoch_it_already_dealt ... ok
 test core_links_keep_working_after_a_rekey ... ok
+test mixed_cluster_of_core_and_host_sensors_aggregates_over_frames ... ok
 test core_sensors_run_on_roots_from_the_ml_kem_establishment ... ok
 test normative_profile_runs_in_the_fixed_buffers ... ok
 
@@ -376,69 +385,69 @@ test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fin
 running 63 tests
 test join::tests::join_objects_fit_the_fixed_buffers ... ok
 test join::tests::join_parameters_follow_the_host_validation_rules ... ok
-test link::tests::frame_sizes_and_kinds_follow_the_wire_format ... ok
 test join::tests::object_buffer_rejects_inconsistent_fragments ... ok
+test link::tests::frame_sizes_and_kinds_follow_the_wire_format ... ok
+test link::tests::sender_refuses_the_wrong_direction_an_unstarted_epoch_and_bad_indices ... ok
+test link::tests::tampering_wrong_key_and_wrong_link_fail_before_any_state_changes ... ok
+test link::tests::kinds_advance_in_round_order_within_an_epoch ... ok
+test join::tests::certificate_and_response_views_parse_in_place ... ok
 test join::tests::object_buffer_reassembles_out_of_order_and_checks_the_digest ... ok
 test link::tests::epochs_only_move_forward_and_a_reset_does_not_reopen_one ... ok
-test join::tests::certificate_and_response_views_parse_in_place ... ok
-test link::tests::sender_refuses_the_wrong_direction_an_unstarted_epoch_and_bad_indices ... ok
-test link::tests::kinds_advance_in_round_order_within_an_epoch ... ok
-test link::tests::lost_fragment_is_retransmitted_under_a_fresh_sequence_number ... ok
-test link::tests::tampering_wrong_key_and_wrong_link_fail_before_any_state_changes ... ok
-test mask_keys::tests::a_failed_advertisement_signature_leaves_no_generation_key ... ok
 test link::tests::object_is_reassembled_out_of_order_and_reported_once ... ok
+test mask_keys::tests::a_failed_advertisement_signature_leaves_no_generation_key ... ok
+test link::tests::lost_fragment_is_retransmitted_under_a_fresh_sequence_number ... ok
 test mask_keys::tests::a_failed_key_generation_leaves_no_generation_key ... ok
-test mask_keys::tests::configuration_and_buffers_are_validated ... ok
 test mask_keys::tests::adverts_are_checked_one_by_one_and_the_set_must_be_complete ... ok
-test mask_keys::tests::a_relay_cannot_substitute_redirect_or_replay_a_ciphertext ... ok
-test mask_keys::tests::a_reset_mid_establishment_leaves_no_usable_root ... ok
-test mask_keys::tests::establishment_covers_identifiers_up_to_sixty_four ... ok
-test mask_keys::tests::object_sizes_match_the_host_size_model ... ok
+test mask_keys::tests::configuration_and_buffers_are_validated ... ok
 test mask_keys::tests::a_fault_while_completing_the_bundle_is_fatal_and_abort_recovers ... ok
+test mask_keys::tests::a_reset_mid_establishment_leaves_no_usable_root ... ok
+test mask_keys::tests::a_relay_cannot_substitute_redirect_or_replay_a_ciphertext ... ok
+test mask_keys::tests::a_transient_store_fault_on_a_delivery_can_be_retried ... ok
+test mask_keys::tests::object_sizes_match_the_host_size_model ... ok
+test mask_keys::tests::establishment_covers_identifiers_up_to_sixty_four ... ok
 test mask_keys::tests::a_committed_sensor_refuses_a_bundle_of_an_earlier_attempt ... ok
 test mask_keys::tests::a_state_machine_acts_only_on_its_own_attempt ... ok
 test mask_keys::tests::confirmation_is_required_bound_to_the_pair_and_cannot_be_forged ... ok
-test mask_keys::tests::a_committed_key_is_advertised_and_accepted_by_its_path ... ok
-test mask_keys::tests::a_transient_store_fault_on_a_delivery_can_be_retried ... ok
 test mask_keys::tests::roots_are_invisible_to_aggregation_until_every_pair_is_confirmed ... ok
 test merkle::tests::a_leaf_is_hashed_under_its_label ... ok
-test merkle::tests::a_leaf_reaches_the_root_from_its_own_position_only ... ok
-test merkle::tests::anchors_and_commitments_bound_their_height ... ok
-test mask_keys::tests::finish_retires_a_committed_key_between_erasing_it_and_committing_the_roots ... ok
-test mask_keys::tests::sensors_with_different_views_of_the_adverts_do_not_agree_on_a_root ... ok
-test rounds::tests::the_epoch_is_committed_to_storage_before_the_deal ... ok
-test secagg::tests::configuration_is_validated ... ok
 test merkle::tests::a_commitment_accepts_a_key_for_its_sensor_and_generation_only ... ok
+test merkle::tests::anchors_and_commitments_bound_their_height ... ok
+test merkle::tests::a_leaf_reaches_the_root_from_its_own_position_only ... ok
+test mask_keys::tests::a_committed_key_is_advertised_and_accepted_by_its_path ... ok
+test mask_keys::tests::finish_exposes_all_roots_or_none ... ok
 test rounds::tests::a_foreign_context_an_unsigned_roster_and_a_replayed_epoch_are_refused ... ok
+test secagg::tests::configuration_is_validated ... ok
 test rounds::tests::objects_of_an_epoch_the_sensor_did_not_deal_in_are_refused ... ok
 test secagg::tests::deal_is_refused_for_a_replayed_epoch_and_a_short_buffer_costs_nothing ... ok
-test secagg::tests::epoch_secrets_are_fresh_and_a_failed_deal_leaves_nothing_behind ... ok
-test mask_keys::tests::the_generation_key_must_be_attested_erased ... ok
-test rounds::tests::an_epoch_runs_over_frames_from_advert_to_release ... ok
-test secagg::tests::echo_for_one_roster_does_not_count_for_another ... ok
+test rounds::tests::the_epoch_is_committed_to_storage_before_the_deal ... ok
+test mask_keys::tests::every_pair_establishes_one_shared_root_and_the_key_is_erased ... ok
 test secagg::tests::dropout_recovery_shares_reconstruct_the_recovery_seed_only ... ok
+test mask_keys::tests::finish_retires_a_committed_key_between_erasing_it_and_committing_the_roots ... ok
+test mask_keys::tests::sensors_with_different_views_of_the_adverts_do_not_agree_on_a_root ... ok
+test secagg::tests::epoch_secrets_are_fresh_and_a_failed_deal_leaves_nothing_behind ... ok
 test secagg::tests::object_sizes_match_the_host_size_model ... ok
-test mask_keys::tests::finish_exposes_all_roots_or_none ... ok
+test rounds::tests::an_epoch_runs_over_frames_from_advert_to_release ... ok
 test tests::frame_header_encode_decode_roundtrip ... ok
 test tests::join_object_size_constants_match_host ... ok
+test mask_keys::tests::the_generation_key_must_be_attested_erased ... ok
 test tests::limits_and_buffers_are_fixed_capacity ... ok
-test tests::protected_kem_erases_before_returning_link_handles ... ok
-test secagg::tests::mask_is_one_time_and_needs_a_threshold_sized_participant_set ... ok
 test tests::nonce_matches_host_format ... ok
 test tests::protected_kem_erases_after_decapsulation_failure ... ok
+test tests::protected_kem_erases_before_returning_link_handles ... ok
 test tests::protected_kem_fails_closed_when_erasure_is_not_attested ... ok
 test tests::redundant_security_check_fails_closed_on_disagreement ... ok
 test tests::replay_precheck_does_not_mutate_embedded_state ... ok
-test mask_keys::tests::every_pair_establishes_one_shared_root_and_the_key_is_erased ... ok
 test tests::trng_repetition_health_test_fails_closed ... ok
 test secagg::tests::share_delivery_is_bound_to_dealer_holder_context_and_commitments ... ok
-test secagg::tests::roster_must_be_signed_and_must_match_what_the_node_masked_against ... ok
-test secagg::tests::node_refuses_a_second_roster_and_never_releases_for_it ... ok
-test secagg::tests::release_needs_a_quorum_of_valid_echoes_and_happens_once ... ok
+test secagg::tests::echo_for_one_roster_does_not_count_for_another ... ok
 test merkle::tests::an_anchor_accepts_its_leaves_and_a_proof_of_its_own_height ... ok
+test secagg::tests::node_refuses_a_second_roster_and_never_releases_for_it ... ok
+test secagg::tests::roster_must_be_signed_and_must_match_what_the_node_masked_against ... ok
+test secagg::tests::mask_is_one_time_and_needs_a_threshold_sized_participant_set ... ok
 test secagg::tests::full_round_releases_shares_that_reconstruct_the_self_masks ... ok
+test secagg::tests::release_needs_a_quorum_of_valid_echoes_and_happens_once ... ok
 
-test result: ok. 63 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+test result: ok. 63 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
 
    Doc-tests garudanet
 
@@ -453,6 +462,6 @@ running 0 tests
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
 TEST_EXIT=0
-NO_PQC_PASSED=118
+NO_PQC_PASSED=121
 CLIPPY_EXIT=0
 FMT_EXIT=0

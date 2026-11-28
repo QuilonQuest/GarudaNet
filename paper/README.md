@@ -9,19 +9,20 @@ by Gokul Alex and Vishnu Vasudev, written from an end-to-end study of the
 GarudaNet reference implementation (EPIC-PQ-WSN-2026-DD01). There are two
 compiled documents in this directory:
 
-- `GarudaNet-PQ-WSN-SecAgg.pdf`, the article (29 pages, about 13,300 words
+- `GarudaNet-PQ-WSN-SecAgg.pdf`, the article (30 pages, about 13,700 words
   of body);
 - `GarudaNet-PQ-WSN-SecAgg-supplement.pdf`, the supplementary material
-  (78 pages: the full design, the methodology, every result table, the
+  (80 pages: the full design, the methodology, every result table, the
   complete claim ledger, the limitations in detail, and appendices with the
   lemma tables, the mutants, the negative cases, the privacy definition and
   proof, and three design extensions).
 
-Revision 9 (2026-11-28) is written against implementation commit `d795ee0`
-of <https://github.com/Epiisteme/GarudaNet>, which adds two optional
-mechanisms: certificates certified in a Merkle batch over Ascon-Hash256, and
-generation keys committed in the certificate. Tests, benchmark, probe, the
-classical baseline and a new Tamarin theory were run at that commit. The fuzz
+Revision 10 (2026-11-28) is written against implementation commit `1e5830c`
+of <https://github.com/Epiisteme/GarudaNet>. Revision 9 added two optional
+mechanisms, certificates certified in a Merkle batch over Ascon-Hash256 and
+generation keys committed in the certificate; revision 10 lays the batch out
+by cluster. Tests, benchmark, probe, the classical baseline and the Tamarin
+theory of the join under an anchor were run at that commit. The fuzz
 campaign, the other model-checking logs and the mutation analysis are those
 of commit `a2a192f` and have not been repeated on the two changes made since.
 The whole sensor side, join, pairwise key establishment and aggregation
@@ -29,11 +30,11 @@ rounds, runs in an allocation-free core; every aggregation object travels in
 authenticated fragments; the lifecycle model rejects every seeded fault; the
 primitives reproduce published known-answer vectors; and a faulty dealer is
 named. The article claims sum privacy for the aggregation layer, with a
-written proof. Five of 42 claim gates fail: hardware (two), an independent
+written proof. Five of 43 claim gates fail: hardware (two), an independent
 audit, a refinement proof, and the fuzz gate, whose campaign found no defect
 and stalled before its budget. Read
 [`SUBMISSION-READINESS.md`](SUBMISSION-READINESS.md) before submitting; see
-also "What changed in revision 9" below.
+also "What changed in revision 10" and "What changed in revision 9" below.
 
 ## Layout
 
@@ -53,7 +54,7 @@ also "What changed in revision 9" below.
 | `data/environment.txt` | Toolchain, dependency versions, tools, machine, commands |
 | `data/host-benchmark.json`, `data/bench/` | `garudanet-bench` report (run 1) and all ten process runs |
 | `data/probe/` | Probe source and manifest (links both crates), and raw timing samples of three process runs |
-| `data/test-summary.txt` | `cargo test --workspace --all-features` (277 tests passing), the run without the `pqc` feature (118), and the linter and formatter exit codes |
+| `data/test-summary.txt` | `cargo test --workspace --all-features` (286 tests passing), the run without the `pqc` feature (121), and the linter and formatter exit codes |
 | `data/baseline/` | The classical baseline: raw samples and sizes of three process runs of `garudanet-baseline`, its test log (31 tests), the timeline of the timing runs and its line count |
 | `data/previous/` | Medians of the aggregator's work before commit `9941544`, taken from revision 7's evidence summary, for the before-and-after statement |
 | `data/kat-summary.txt`, `data/loc.txt` | Tallies of the known-answer tests per algorithm and mode; source line counts per path |
@@ -127,6 +128,42 @@ every reported slow or timed-out input against the fuzz binaries.
 if a reported slow input does not re-execute quickly. It computes whether
 the gate passes (every process to its budget, no timeout) and requires the
 ledger row of G25 to say the same.
+
+## What changed in revision 10
+
+- **A batch laid out by cluster (G43, new).** The authority places each
+  cluster, its sensors and their gateway, in one aligned subtree of the
+  batch's tree. A device derives the anchor of its cluster from its own
+  certificate and proof.
+- **What it saves.** Under the cluster's anchor a proof is 194 bytes
+  against 322, so the join is 11,158 bytes against 11,414: two percent,
+  and no faster. The certificates of a 32-sensor cluster are 43,680 bytes
+  when a sensor is given the cluster whole and needs no proofs, against
+  53,952 with whole proofs and 149,536 with signatures. How a sensor
+  obtains them is outside the protocol, so that saving is in what a
+  deployment delivers and not in a measured exchange.
+- **What it adds that is not a saving.** A certificate of another cluster
+  of the same batch does not verify under a cluster's anchor. Certificates
+  have no cluster field, so the signature form and the batch's root accept
+  any device of the batch with the right role.
+- **A transcript change.** The digest of a certificate in the
+  key-establishment transcript now covers what the authority certified and
+  not the evidence, so that sensors holding a certificate in different
+  forms agree. No byte on the wire changed.
+- **Reviewed before measuring.** An independent AI-assisted review of the
+  first version found no way to get an uncertified device accepted. It
+  found that device identifiers had to be unique in the whole batch, which
+  made a batch of several clusters unusable for key establishment, and
+  smaller gaps in tests, in the core and in the measurement. All are
+  corrected; the corrections were not reviewed again.
+- **Not done.** No symbolic model of cluster anchors and no fuzz campaign.
+- **Evidence.** Everything was re-run at `1e5830c` from a fresh clone, on
+  mains power with the host heavily loaded (`data/environment.txt`), so
+  timings differ from revision 9's by up to a seventh (key establishment
+  with signatures reads 167 ms where revision 9 read 194). One probe set
+  disagreed with the baseline program beyond the script's limit and was
+  repeated. The ledger has 43 gates,
+  38 passing and 5 failing.
 
 ## What changed in revision 9
 
@@ -403,7 +440,7 @@ ledger row of G25 to say the same.
 
 ## Adapting to a journal template
 
-The article body is about 13,300 words as of revision 9 (10,700 in revision 6), near the upper end of the range most journals in
+The article body is about 13,700 words as of revision 10 (10,700 in revision 6), near the upper end of the range most journals in
 this area accept, and the supplement carries the rest. Both are written in
 the single-column Springer Nature style (numbered references in citation
 order with DOIs, `Fig.`/`Table` captions, a Declarations section). To port
