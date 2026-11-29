@@ -1,0 +1,42 @@
+% Committed generation keys: seed chain, key tree and what an advertisement carries
+\begin{tikzpicture}[font=\scriptsize, x=2.55cm, y=1.0cm,
+  sd/.style={draw=black!70, fill=red!10, rounded corners=1.5pt, minimum width=11mm, minimum height=4.6mm, inner sep=1.5pt},
+  ky/.style={draw=black!70, fill=green!10, rounded corners=1.5pt, minimum width=17mm, minimum height=4.6mm, inner sep=1.5pt},
+  lf/.style={draw=black!70, fill=blue!8, rounded corners=1.5pt, minimum width=11mm, minimum height=4.6mm, inner sep=1.5pt},
+  bx/.style={draw=black!70, rounded corners=2pt, align=left, inner sep=4pt},
+  arr/.style={-{Latex[length=1.8mm]}, black!70},
+  lbl/.style={font=\scriptsize\itshape, text=black!75, align=left}]
+\foreach \i/\g/\s in {0/g_0/s_0, 1/g_0{+}1/s_1, 2/g_0{+}2/s_2} {
+  \node[sd] (s\i) at (\i,0) {$\s$};
+  \node[ky] (k\i) at (\i,-1.15) {$(dk_{\g},\,ek_{\g})$};
+  \node[lf] (l\i) at (\i,-2.3) {$L_{\i}$};
+  \draw[arr] (s\i) -- node[lbl, right] {KeyGen} (k\i);
+  \draw[arr] (k\i) -- (l\i);
+}
+\node (sd) at (3,0) {$\cdots$};
+\node (kd) at (3,-1.15) {$\cdots$};
+\node (ld) at (3,-2.3) {$\cdots$};
+\node[sd] (s3) at (4,0) {$s_{2^{k}-1}$};
+\node[ky] (k3) at (4,-1.15) {$(dk,\,ek)$};
+\node[lf] (l3) at (4,-2.3) {$L_{2^{k}-1}$};
+\draw[arr] (s3) -- node[lbl, right] {KeyGen} (k3);
+\draw[arr] (k3) -- (l3);
+\draw[arr] (s0) -- node[lbl, above] {KDF} (s1);
+\draw[arr] (s1) -- node[lbl, above] {KDF} (s2);
+\draw[arr] (s2) -- (sd);
+\draw[arr] (sd) -- (s3);
+\node[lbl, anchor=east] at (-0.33,0) {seeds:\\ one is kept};
+\node[lbl, anchor=east] at (-0.42,-1.15) {ML-KEM-512\\ key pairs};
+\node[lbl, anchor=east] at (-0.33,-2.3) {leaves};
+% tree
+\node[draw=black!70, fill=yellow!35, thick, rounded corners=1.5pt, minimum width=9mm, minimum height=4.6mm] (root) at (2,-3.75) {$K$};
+\foreach \i in {0,1,2,3} {\draw[black!60] (l\i.south) -- (root);}
+\draw[black!60] (ld.south) -- (root);
+\node[lbl, anchor=east] at (1.6,-3.75) {Merkle tree of height $k$};
+\node[bx, fill=yellow!14, anchor=west] (cert) at (2.55,-3.75) {\textbf{certificate of sensor $i$}\\ identity key, validity, $(g_0,\,k,\,K)$\\ certified by the PA};
+\draw[arr] (root) -- (cert);
+\node[font=\scriptsize, anchor=west] at (4.55,-2.3) {$L_j=\Hash(\text{leaf}\,\|\,i\,\|\,g_0{+}j\,\|\,ek)$};
+% what travels and what is erased
+\node[bx, fill=blue!6, anchor=north west, text width=6.1cm] (adv) at (-0.9,-4.75) {\textbf{advertisement in generation $g$}\\ $\langle\, i,\; g,\; ek_g,\; \nu,\; \mathit{path}_g \,\rangle$ \quad \evMcAdvertBytes{} B at $k=\evMcKeyHeight$\\ $\nu$: 16 bytes drawn for the attempt; $\mathit{path}_g$: $k$ siblings\\ in place of an ML-DSA-44 signature (\evMcAdvertSignedBytes{} B)};
+\node[bx, fill=red!6, anchor=north west, text width=5.9cm] (ret) at (2.05,-4.75) {\textbf{when generation $g$ finishes}\\ $dk_g$ is erased and the seed is replaced by its successor before the roots become usable: the key of a finished generation cannot be rebuilt};
+\end{tikzpicture}

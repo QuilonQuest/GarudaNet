@@ -909,6 +909,31 @@ m("ClDirClusterMs", num(ct["cluster_proofs"]["median"], 2)); m("ClDirGivenMs", n
 m("ClDirRows", "\n".join(f"{label} & {num(cd[k]['bytes'])} & {num(ct[k]['median'], 2)} \\\\" for k, label in (
     ("signed", "ML-DSA-65 signatures of the PA"), ("whole_proofs", "Proofs under the batch's anchor"),
     ("cluster_proofs", "Proofs under the cluster's anchor"), ("given_whole", "Cluster given whole, no proofs"))))
+# the parameter table of the article: every size is one the script has asserted above against an encoded object
+assert sizes["sensor_cert"] == 15 + 1312 + PA_SIG and sizes["join_total"] == jg["total_bytes"]
+assert b0["key_setup"]["32"]["garudanet"]["adverts"] == 32 * (809 + DSA44_SIG) and 809 == 2 + 5 + 800 + 2
+prow = lambda group, label, value: f"{group} & {label} & {value} \\\\"
+m("ParamRows", "\n".join([
+    prow("Cluster", "sensors $n$, threshold $t$, dimensions $d$", f"32, {e32['threshold']}, 4"),
+    prow("", "epoch; rekey interval", "\\SI{300}{\\second}; \\num{1024} epochs"),
+    prow("", "colluding sensors tolerated, $c<2t-n$", f"up to {e32['collusion_bound']}"),
+    "\\midrule",
+    prow("ML-KEM-512", "encapsulation key; ciphertext", "800; 768"),
+    prow("ML-DSA-44 (sensor)", "verifying key; signature", f"{num(1312)}; {num(DSA44_SIG)}"),
+    prow("ML-DSA-65 (PA, gateway)", "verifying key; signature", f"{num(1952)}; {num(PA_SIG)}"),
+    prow("Ascon", "digest; AEAD tag; link key", "32; 16; 16"),
+    "\\midrule",
+    prow("Certificate batch", f"height $h$; devices; anchor", f"{H_BATCH}; {num(1 << H_BATCH)}; {1 + DIGEST}"),
+    prow("", "proof under the batch's anchor", str(PROOF)),
+    prow("Cluster subtree", "height $c$; devices; proof under its anchor", f"{H_CLUSTER}; {1 << H_CLUSTER}; {CL_PROOF}"),
+    prow("Committed keys", "height $k$; generations; commitment", f"{H_KEYS}; {1 << H_KEYS}; {COMMITMENT}"),
+    prow("", "drawn value and path in an advertisement", f"{NONCE} + {DIGEST * H_KEYS}"),
+    "\\midrule",
+    prow("Sensor certificate", "signed; with proof and commitment", f"{num(jg['sensor_certificate_bytes'])}; {num(jm['sensor_certificate_bytes'])}"),
+    prow("Join, four messages", "signed; proofs; cluster proofs", f"{num(jg['total_bytes'])}; {num(jm['total_bytes'])}; {num(cj['total_bytes'])}"),
+    prow("Advertisement", "signed key; committed key", f"{num(809 + DSA44_SIG)}; {num(809 + PATH)}"),
+    prow("Epoch, per sensor", "sent on the air; frames", f"{num(e32['up_air'])}; {e32['up_frames']}"),
+]))
 summary["cluster_layout"] = {"join_bytes": cj["total_bytes"], "join_ms": cjt, "join_batch_ms": cbt,
                              "directory_bytes": {k: cd[k]["bytes"] for k in ct}, "directory_ms": ct}
 

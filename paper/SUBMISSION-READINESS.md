@@ -1,4 +1,4 @@
-# Submission readiness (revision 10, 2026-11-28)
+# Submission readiness (revision 11, 2026-11-29)
 
 ## Verdict
 
@@ -7,7 +7,7 @@ venue that accepts host evidence.** Everything else that could be closed
 without hardware and without a second party is closed in this revision:
 
 - the article is a single-column paper with a separate supplement, about
-  13,700 words and 30 pages as of revision 10 (10,700 words in revision 6);
+  14,300 words and 32 pages as of revision 11 (10,700 words in revision 6);
 - the last gap in the artefact (key establishment outside the sensor core)
   is closed, so the whole sensor side runs without allocation;
 - the lifecycle model rejects every seeded fault;
@@ -217,6 +217,32 @@ Things to know before submitting:
   supplement.
 - **The fuzz rerun owed for G25** should now be made at `d795ee0`, and
   would ideally gain a target that feeds structured proofs and paths.
+
+## Revision 11: one article, with diagrams, a parameter table and more references
+
+You asked to keep one article. Revision 11 makes it easier to read as one:
+a corrected system overview, a figure of the sensor's life that maps the
+sections, figures of the certificate tree and of the committed keys, a
+parameter table, and seven verified references. Nothing in the
+implementation or the evidence changed.
+
+Things to know:
+
+- **Length is now the main risk of the single-article choice.** The article
+  is 32 pages and about 14,300 words. Many journals in this area cap at
+  10,000 to 12,000 words or 20 to 25 pages; check the venue before
+  formatting. If it must shrink, the claims summary table, the timing and
+  memory tables and the second half of the results on hash-based
+  mechanisms can move to the supplement without losing an argument.
+- **Two competing proposals are cited and not compared against.** SecAgg++
+  (AISec 2026) and the scheme of Azimi et al. (ePrint 2026/2394) address
+  post-quantum secure aggregation for federated learning. I read their
+  abstracts only. A referee may ask for a comparison; reading both papers
+  and adding two rows to the positioning table is an author task or one I
+  can do if you obtain the full texts.
+- **I did not verify FIPS 205 against a source in this session and did not
+  cite it.** If you want stateless hash-based signatures mentioned, add it
+  from NIST's page.
 
 ## Revision 10: a batch laid out by cluster
 

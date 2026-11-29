@@ -1,0 +1,44 @@
+% A batch of certificates laid out by cluster: anchors and proofs
+\begin{tikzpicture}[font=\scriptsize, x=1.32cm, y=1.05cm,
+  nd/.style={draw=black!70, fill=white, rounded corners=1.5pt, minimum width=7.5mm, minimum height=4.6mm, inner sep=1pt},
+  leaf/.style={nd, fill=blue!6},
+  void/.style={nd, dashed, draw=black!45, text=black!55},
+  own/.style={nd, fill=green!22, thick},
+  inproof/.style={nd, fill=blue!22},
+  upper/.style={nd, fill=orange!30},
+  anc/.style={nd, fill=yellow!35, thick},
+  lbl/.style={font=\scriptsize\itshape, text=black!75, align=left},
+  ed/.style={draw=black!60}]
+% leaves
+\node[inproof] (l0) at (0,0) {$L_0$};
+\node[own]     (l1) at (1,0) {$L_1$};
+\node[leaf]    (l2) at (2,0) {$L_2$};
+\node[void]    (l3) at (3,0) {void};
+\node[leaf]    (l4) at (4,0) {$L_4$};
+\node[leaf]    (l5) at (5,0) {$L_5$};
+\node[void]    (l6) at (6,0) {void};
+\node[void]    (l7) at (7,0) {void};
+% level 1
+\node[nd]      (a0) at (0.5,1) {};
+\node[inproof] (a1) at (2.5,1) {$N_{23}$};
+\node[nd]      (a2) at (4.5,1) {};
+\node[nd]      (a3) at (6.5,1) {};
+% cluster roots
+\node[anc]  (c0) at (1.5,2) {$C_0$};
+\node[upper]   (c1) at (5.5,2) {$C_1$};
+% root
+\node[anc]  (r) at (3.5,3) {$R$};
+\foreach \a/\b in {l0/a0, l1/a0, l2/a1, l3/a1, l4/a2, l5/a2, l6/a3, l7/a3, a0/c0, a1/c0, a2/c1, a3/c1, c0/r, c1/r} {\draw[ed] (\a) -- (\b);}
+\draw[very thick, green!45!black] (l1) -- (a0) -- (c0) -- (r);
+% clusters
+\draw[decorate, decoration={brace, mirror, amplitude=4pt}] (-0.35,-0.42) -- (3.35,-0.42) node[midway, below=5pt, font=\scriptsize] {cluster 0: its sensors and their gateway};
+\draw[decorate, decoration={brace, mirror, amplitude=4pt}] (3.65,-0.42) -- (7.35,-0.42) node[midway, below=5pt, font=\scriptsize] {cluster 1};
+% annotations
+\node[lbl, anchor=west] at (4.15,3) {anchor of the batch $(h,R)$:\\ provisioned, \evMcAnchorBytes{} bytes};
+\node[lbl, anchor=east] at (0.95,2) {anchor of the cluster $(c,C_0)$:\\ derived from the device's own proof};
+\node[lbl, anchor=west] at (7.55,2.55) {$L_i=\Hash(\text{leaf}\,\|\,\mathit{certificate}_i)$\\ $N=\Hash(\text{node}\,\|\,\mathit{left}\,\|\,\mathit{right})$};
+\node[own,     anchor=west] (k1) at (7.55,1.55) {$L_1$};  \node[lbl, anchor=west] at (k1.east) {the certificate being proved};
+\node[inproof, anchor=west] (k2) at (7.55,1.05) {};       \node[lbl, anchor=west] at (k2.east) {cluster proof: $c$ siblings};
+\node[upper,   anchor=west] (k3) at (7.55,0.55) {};       \node[lbl, anchor=west] at (k3.east) {with these, the whole proof: $h$ siblings};
+\node[void,    anchor=west] (k4) at (7.55,0.05) {void};   \node[lbl, anchor=west] at (k4.east) {unused position};
+\end{tikzpicture}

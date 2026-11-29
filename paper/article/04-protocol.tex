@@ -1,6 +1,27 @@
 \section{The \gn{} Protocol}\label{sec:protocol}
 
-\gn{} uses three standardised primitives and no classical fallback: ML-KEM-512 for key establishment, ML-DSA-44 and ML-DSA-65 for identity, and the Ascon family for everything symmetric (Ascon-AEAD128 for frames and sealed shares, Ascon-Hash256 for digests and commitments, Ascon-XOF128 for key derivation and mask expansion). Keys are derived by extract-then-expand over a transcript hash, with a domain label and a context in every derivation. This section describes the protocol in the order a sensor meets it: the join, the pairwise roots, an aggregation epoch, the link that carries it, and what the gateway and the node persist. \supp{sec:design} gives every message format and derivation.
+\gn{} uses three standardised primitives and no classical fallback: ML-KEM-512 for key establishment, ML-DSA-44 and ML-DSA-65 for identity, and the Ascon family for everything symmetric (Ascon-AEAD128 for frames and sealed shares, Ascon-Hash256 for digests and commitments, Ascon-XOF128 for key derivation and mask expansion). Keys are derived by extract-then-expand over a transcript hash, with a domain label and a context in every derivation. This section describes the protocol in the order a sensor meets it (\cref{fig:lifetime}): the join, the pairwise roots, the hash-based forms of the two, an aggregation epoch, the link that carries it, and what the gateway and the node persist. \Cref{tab:params} collects the parameters and the sizes that the rest of the article refers to. \supp{sec:design} gives every message format and derivation.
+
+\begin{figure}[htbp]
+\centering
+\resizebox{\textwidth}{!}{\input{figures/fig-lifetime}}
+\caption{The life of a sensor in four phases, with what each yields and what it costs at $n=32$. Phases 2 and 3 are where the post-quantum suite costs bytes, and where the hash-based mechanisms of \cref{sec:protocol:merkle} apply; phase 4 is where privacy against the gateway is paid for, in every epoch.}
+\label{fig:lifetime}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\caption{Parameters of the normative profile and the sizes of what is exchanged, in bytes. Sizes of primitives are those of FIPS 203 and 204; the others are measured on the encoded objects (\hostverified{}).}
+\label{tab:params}
+\small
+\begin{tabular}{@{}llr@{}}
+\toprule
+ & Quantity & Value \\
+\midrule
+\evParamRows
+\bottomrule
+\end{tabular}
+\end{table}
 
 \subsection{Authenticated join}\label{sec:protocol:join}
 A sensor joins in four messages. M1 carries its certificate, a fresh ML-KEM-512 encapsulation key and a nonce. M2 carries the gateway's ciphertext, certificate and parameters, with an ML-DSA-65 signature over the hash of everything exchanged so far. The sensor verifies the gateway's certificate against the PA key and the signature against the transcript \emph{before} it touches its decapsulation key; it then decapsulates, derives a direction-separated pair of link keys bound to the transcript, and destroys the ephemeral key. Only after the key store has attested that erasure may the sensor build M3, its own signature over the transcript with a key-confirmation ciphertext. M4 is the gateway's confirmation. A suite other than the one requested is a downgrade error, and a revoked, expired or wrong-role certificate ends the join. The whole exchange is \num{17351} bytes, \SI{90}{\percent} of it ML-DSA keys and signatures, and it is repeated in full at every rekey, so new link keys never depend on old ones.
@@ -17,9 +38,23 @@ Two of the signatures above certify something that is fixed before the network i
 
 \emph{Certificates.} The PA hashes the certificates of a batch into one tree of height $h$ and provisions each device with the root and the height, \evMcAnchorBytes{} bytes, in place of its \evMcAuthKeyBytes-byte ML-DSA-65 key. A certificate then carries the position of its leaf and $h$ siblings, \evMcProofBytes{} bytes for a batch of \evMcBatchDevices{} devices, where it carried a \evMcAuthSigBytes-byte signature. Leaves and interior nodes are hashed under different labels and a proof must have exactly $h$ levels, so an interior node cannot pass for a certificate. A device that holds a root accepts a proof and nothing else, and one that holds the PA key accepts a signature and nothing else; no message selects between them. Validity, role and revocation are judged as before. A batch is fixed: a device added later belongs to a later batch, whose root reaches the devices under one ML-DSA-65 signature of the PA.
 
-\emph{Layout by cluster.} A cluster's devices talk to each other and to no other device of the batch, and the PA can lay the tree out accordingly: each cluster, its sensors and their gateway, fills one aligned subtree of height $c<h$. The first $c$ siblings of a device's own proof lead to the root of that subtree, so a device that has verified its own certificate holds a second, smaller anchor, that of its cluster, at no cost in provisioning. Under it a certificate needs $c$ siblings and not $h$, \evClProofBytes{} bytes for a cluster of up to \evClDevices{} devices. A sensor that is given every leaf of its cluster, its peers' certificates and the bare leaf digests of the rest, recomputes the subtree's root and needs no proof for any of them. And a certificate of another cluster does not verify under a cluster's anchor: certificates carry no cluster field, so this is a binding that neither the PA's signature nor the batch's root gives.
+\begin{figure}[htbp]
+\centering
+\resizebox{\textwidth}{!}{\input{figures/fig-merkle}}
+\caption{A batch of certificates laid out by cluster, here with $h=3$ and $c=2$. A device is provisioned with the batch's anchor. The first $c$ siblings of its own proof lead to the root of its cluster's subtree, which it keeps as a second anchor; under that anchor a peer's certificate needs $c$ siblings, a cluster given whole needs none, and a certificate of cluster 1 does not verify.}
+\label{fig:merkle}
+\end{figure}
 
-\emph{Generation keys.} A sensor can also fix its ML-KEM keys for $2^{k}$ generations when it is provisioned. They come from a chain of seeds, $s_{g+1}=\mathrm{KDF}(s_g)$: the key of generation $g$ is ML-KEM key generation on a value derived from $s_g$, and the sensor's certificate carries the root of a Merkle tree over the $2^{k}$ public keys, each leaf bound to the sensor and its generation. The advertisement of a generation then carries a 16-byte value drawn for the attempt and the key's path, $16+32k$ bytes, in place of a \evMcAdvertSigBytes-byte ML-DSA-44 signature, and a peer applies whichever check the certificate it holds for the sender calls for, so no message can make a committed sensor fall back to a signed key. The drawn value does what a fresh key did: it enters the digest of the advertised set, which every bundle signature covers, so a bundle from an abandoned attempt is refused although the key is the same. When a generation's roots are established the sensor replaces $s_g$ by $s_{g+1}$ before the roots become usable; the key of a finished generation cannot be rebuilt, as before. The signature over the ciphertext digests remains: it authenticates the encapsulating sensor, which a commitment to a key that sensor does not use in the pair cannot do. Two things are given up (\cref{sec:discussion}). Whoever copies $s_g$ once can compute every later key of the window, where a fresh key per generation would have shut a passive intruder out again. And the window is finite: a relay that lets some sensors finish a generation and stops the rest costs the cluster that generation.
+\emph{Layout by cluster.} A cluster's devices talk to each other and to no other device of the batch, and the PA can lay the tree out accordingly: each cluster, its sensors and their gateway, fills one aligned subtree of height $c<h$. The first $c$ siblings of a device's own proof lead to the root of that subtree, so a device that has verified its own certificate holds a second, smaller anchor, that of its cluster, at no cost in provisioning. Under it a certificate needs $c$ siblings and not $h$, \evClProofBytes{} bytes for a cluster of up to \evClDevices{} devices (\cref{fig:merkle}). A sensor that is given every leaf of its cluster, its peers' certificates and the bare leaf digests of the rest, recomputes the subtree's root and needs no proof for any of them. And a certificate of another cluster does not verify under a cluster's anchor: certificates carry no cluster field, so this is a binding that neither the PA's signature nor the batch's root gives.
+
+\emph{Generation keys.} A sensor can also fix its ML-KEM keys for $2^{k}$ generations when it is provisioned. They come from a chain of seeds, $s_{g+1}=\mathrm{KDF}(s_g)$: the key of generation $g$ is ML-KEM key generation on a value derived from $s_g$, and the sensor's certificate carries the root of a Merkle tree over the $2^{k}$ public keys, each leaf bound to the sensor and its generation (\cref{fig:keychain}). The advertisement of a generation then carries a 16-byte value drawn for the attempt and the key's path, $16+32k$ bytes, in place of a \evMcAdvertSigBytes-byte ML-DSA-44 signature, and a peer applies whichever check the certificate it holds for the sender calls for, so no message can make a committed sensor fall back to a signed key. The drawn value does what a fresh key did: it enters the digest of the advertised set, which every bundle signature covers, so a bundle from an abandoned attempt is refused although the key is the same. When a generation's roots are established the sensor replaces $s_g$ by $s_{g+1}$ before the roots become usable; the key of a finished generation cannot be rebuilt, as before. The signature over the ciphertext digests remains: it authenticates the encapsulating sensor, which a commitment to a key that sensor does not use in the pair cannot do. Two things are given up (\cref{sec:discussion}). Whoever copies $s_g$ once can compute every later key of the window, where a fresh key per generation would have shut a passive intruder out again. And the window is finite: a relay that lets some sensors finish a generation and stops the rest costs the cluster that generation.
+
+\begin{figure}[htbp]
+\centering
+\resizebox{\textwidth}{!}{\input{figures/fig-keychain}}
+\caption{Committed generation keys. A sensor derives its ML-KEM-512 keys for $2^{k}$ generations from a one-way chain of seeds and commits to them with one Merkle root in its certificate. An advertisement then carries a path under that root where it carried a signature.}
+\label{fig:keychain}
+\end{figure}
 
 \subsection{An aggregation epoch}\label{sec:protocol:epoch}
 Let $\mathcal{N}$ be the roster and $E$ the epoch. Both ends of a pair derive an epoch-scoped pairwise seed $k_{ij}=\XOF(r_{ij}\,\|\,\text{pair-mask}\,\|\,E)$; $\mask(\cdot)$ expands a seed to a vector in $\Zmod^{d}$. An epoch has four rounds (\cref{fig:epoch}).

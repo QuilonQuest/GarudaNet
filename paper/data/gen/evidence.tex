@@ -498,6 +498,25 @@ Checking them, ms & 1.52 & 0.40 & \SI{74}{\percent} & -- \\}
 Proofs under the batch's anchor & 53\,952 & 0.40 \\
 Proofs under the cluster's anchor & 49\,856 & 0.33 \\
 Cluster given whole, no proofs & 43\,680 & 0.27 \\}
+\newcommand{\evParamRows}{Cluster & sensors $n$, threshold $t$, dimensions $d$ & 32, 22, 4 \\
+ & epoch; rekey interval & \SI{300}{\second}; \num{1024} epochs \\
+ & colluding sensors tolerated, $c<2t-n$ & up to 11 \\
+\midrule
+ML-KEM-512 & encapsulation key; ciphertext & 800; 768 \\
+ML-DSA-44 (sensor) & verifying key; signature & 1\,312; 2\,420 \\
+ML-DSA-65 (PA, gateway) & verifying key; signature & 1\,952; 3\,309 \\
+Ascon & digest; AEAD tag; link key & 32; 16; 16 \\
+\midrule
+Certificate batch & height $h$; devices; anchor & 10; 1\,024; 33 \\
+ & proof under the batch's anchor & 322 \\
+Cluster subtree & height $c$; devices; proof under its anchor & 6; 64; 194 \\
+Committed keys & height $k$; generations; commitment & 8; 256; 37 \\
+ & drawn value and path in an advertisement & 16 + 256 \\
+\midrule
+Sensor certificate & signed; with proof and commitment & 4\,636; 1\,686 \\
+Join, four messages & signed; proofs; cluster proofs & 17\,351; 11\,414; 11\,158 \\
+Advertisement & signed key; committed key & 3\,229; 1\,081 \\
+Epoch, per sensor & sent on the air; frames & 11\,517; 120 \\}
 \newcommand{\evBlEpochRows}{8 & 6 & 21 & 1\,784 & 32 & 2\,973 & 1.67 & 34 & 3\,099 & 75 & 7\,062 & 2.28 \\
 16 & 11 & 35 & 3\,174 & 61 & 5\,810 & 1.83 & 68 & 6\,445 & 96 & 9\,163 & 1.42 \\
 32 & 22 & 64 & 5\,987 & 120 & 11\,517 & 1.92 & 138 & 13\,203 & 140 & 13\,431 & 1.02 \\}

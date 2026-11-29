@@ -1,0 +1,30 @@
+% The life of a sensor: what happens once, per generation and per epoch
+\begin{tikzpicture}[font=\scriptsize,
+  ph/.style={draw=black!70, rounded corners=2pt, align=left, inner sep=4pt, text width=3.72cm, minimum height=5.1cm, anchor=north west},
+  arr/.style={-{Latex[length=2mm]}, thick, black!70},
+  lbl/.style={font=\scriptsize\itshape, text=black!70}]
+\node[ph, fill=yellow!14] (p) at (0,0) {{\footnotesize\textbf{1. Provisioning}}\\ \emph{once, offline}\\[3pt]
+The PA certifies every device: by an ML-DSA-65 signature, or in one Merkle batch laid out by cluster.\\[3pt]
+\textbf{The device holds} its identity key; the PA key, or the batch root (\evMcAnchorBytes{} B); optionally a seed and a commitment to $2^{k}$ generation keys.\\[3pt]
+\cref{sec:protocol:merkle}};
+\node[ph, fill=blue!6, right=3.2mm of p.north east, anchor=north west] (j) {{\footnotesize\textbf{2. Join}}\\ \emph{at start and at every rekey}\\[3pt]
+Four messages with the gateway: ephemeral ML-KEM-512, both certificates, ML-DSA signatures over the transcript.\\[3pt]
+\textbf{Yields} two link keys.\\[3pt]
+\textbf{Bytes:} \evMcJoinSignedBytes{} with signed certificates, \evMcJoinBytes{} with proofs, \evClJoinBytes{} with cluster proofs.\\[3pt]
+\cref{sec:protocol:join}};
+\node[ph, fill=green!8, right=3.2mm of j.north east, anchor=north west] (k) {{\footnotesize\textbf{3. Key establishment}}\\ \emph{once per generation}\\[3pt]
+Sensor to sensor through the gateway: advertised ML-KEM keys, signed bundles of ciphertexts, key confirmation.\\[3pt]
+\textbf{Yields} $n-1$ pairwise roots the gateway does not know.\\[3pt]
+\textbf{Bytes received:} \evMcSetupRecvSigned{} with signed keys, \evMcSetupRecv{} with committed keys.\\[3pt]
+\cref{sec:protocol:roots}};
+\node[ph, fill=orange!12, right=3.2mm of k.north east, anchor=north west] (e) {{\footnotesize\textbf{4. Aggregation epoch}}\\ \emph{every 300 seconds}\\[3pt]
+Deal, mask, echo, release, in authenticated fragments.\\[3pt]
+\textbf{Yields} the sum of the survivors' readings, signed, and nothing else.\\[3pt]
+\textbf{Bytes sent:} \evEpochUpAirBytes{} in \evEpochUpFrames{} frames; one signature verification, no other public-key operation.\\[3pt]
+\cref{sec:protocol:epoch,sec:protocol:link}};
+\draw[arr] ([yshift=-3mm]p.north east) -- ([yshift=-3mm]j.north west);
+\draw[arr] ([yshift=-3mm]j.north east) -- ([yshift=-3mm]k.north west);
+\draw[arr] ([yshift=-3mm]k.north east) -- ([yshift=-3mm]e.north west);
+\draw[arr, rounded corners=3pt] (e.south) -- ++(0,-5mm) -| node[lbl, pos=0.25, below] {next generation, after \num{1024} epochs or a change of roster} (k.south);
+\draw[arr, rounded corners=3pt] ([xshift=6mm]e.south) -- ++(0,-10mm) -| node[lbl, pos=0.25, below] {rekey of the link: a complete new join} (j.south);
+\end{tikzpicture}
