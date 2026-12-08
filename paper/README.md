@@ -9,17 +9,18 @@ by Minsha Mansoor, Shamna H R, Vishnu Vasudev and Gokul Alex, written from an en
 GarudaNet reference implementation (EPIC-PQ-WSN-2026-DD01). There are two
 compiled documents in this directory:
 
-- `GarudaNet-PQ-WSN-SecAgg.pdf`, the article (34 pages, about 15,300 words
-  of body);
+- `GarudaNet-PQ-WSN-SecAgg.pdf`, the article (28 pages, about 13,000 words
+  with captions, tables and declarations);
 - `GarudaNet-PQ-WSN-SecAgg-combined.pdf`, the article followed by the
-  supplement in one file (116 pages, with bookmarks and working links);
+  supplement in one file (110 pages, with bookmarks and working links);
 - `GarudaNet-PQ-WSN-SecAgg-supplement.pdf`, the supplementary material
   (82 pages: the full design, the methodology, every result table, the
   complete claim ledger, the limitations in detail, and appendices with the
   lemma tables, the mutants, the negative cases, the privacy definition and
   proof, and three design extensions).
 
-Revision 12 (2026-12-08) is written against implementation commit `1e5830c`
+Revision 13 (2026-12-08) condenses the article from 34 pages to 28 and
+changes no result. Revision 12 is written against implementation commit `1e5830c`
 of <https://github.com/Epiisteme/GarudaNet>, the commit of every measurement,
 and reports a later commit, `1787b41`, that closes what a second review
 found and at which only the tests were run. Revision 9 added two optional
@@ -38,7 +39,7 @@ written proof. Five of 43 claim gates fail: hardware (two), an independent
 audit, a refinement proof, and the fuzz gate, whose campaign found no defect
 and stalled before its budget. Read
 [`SUBMISSION-READINESS.md`](SUBMISSION-READINESS.md) before submitting; see
-also "What changed in revision 12" and the sections after it below.
+also "What changed in revision 13" and the sections after it below.
 
 ## Layout
 
@@ -137,6 +138,28 @@ every reported slow or timed-out input against the fuzz binaries.
 if a reported slow input does not re-execute quickly. It computes whether
 the gate passes (every process to its budget, no timeout) and requires the
 ledger row of G25 to say the same.
+
+## What changed in revision 13
+
+The article is condensed: 28 pages where it was 34, about 13,000 words
+where it was about 15,300. No result, caveat or reference was removed from
+the work; what left the article is in the supplement and the article points
+to it.
+
+- **Moved to the supplement by reference.** The figure of committed
+  generation keys, the table of an epoch's objects and frames, the table of
+  host timings and the table of the core's memory. The article keeps their
+  key figures in the text.
+- **Merged.** The claims table has 12 grouped rows in place of 20. The
+  subsection "What the analyses found" is one paragraph of the discussion,
+  and the supplement's synthesis now names every finding it lists.
+- **Tightened.** Every section, most of all the protocol, the results and
+  the discussion, where the same limits were stated more than once.
+- **Unchanged.** The abstract, the four remaining figures, the parameter
+  table, the positioning table, the theorem and proof sketch, all 58
+  references and every number.
+- `SUBMISSION-READINESS.md` says what would go next for a journal with a
+  tighter limit, and what that would cost.
 
 ## What changed in revision 12
 

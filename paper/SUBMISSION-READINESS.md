@@ -1,4 +1,4 @@
-# Submission readiness (revision 12, 2026-12-08)
+# Submission readiness (revision 13, 2026-12-08)
 
 ## Verdict
 
@@ -13,7 +13,8 @@ at revision 6 and are kept for the record. Everything that could be closed
 without hardware and without a second party was closed then:
 
 - the article is a single-column paper with a separate supplement, about
-  15,300 words and 34 pages as of revision 12 (10,700 words in revision 6);
+  13,000 words and 28 pages as of revision 13 (15,300 words and 34 pages
+  in revision 12; 10,700 words in revision 6);
 - the last gap in the artefact (key establishment outside the sensor core)
   is closed, so the whole sensor side runs without allocation;
 - the lifecycle model rejects every seeded fault;
@@ -225,6 +226,55 @@ Things to know before submitting:
 - **The fuzz rerun owed for G25** should now be made at `d795ee0`, and
   would ideally gain a target that feeds structured proofs and paths.
 
+## Revision 13: the article condensed
+
+You asked whether the article can be condensed to stay inside journal
+limits without losing technical quality. It can, to a point, because the
+supplement already carries the full detail. No result, caveat or reference
+was removed from the work as a whole; what left the article is in the
+supplement, and the article points to it.
+
+| | Revision 12 | Revision 13 |
+| --- | --- | --- |
+| Pages, whole article | 34 | 28 |
+| Pages, introduction to conclusion | 27 | 23 |
+| Words, with abstract, captions, tables and declarations | about 15,300 | about 13,000 |
+| Words of source text, introduction to conclusion | about 13,800 | about 11,600 |
+| Figures and tables | 5 and 9 | 4 and 6 |
+| References | 58 | 58 |
+
+What moved, and where it is now:
+
+| Left the article | Where it is |
+| --- | --- |
+| Fig. 4, committed generation keys | Supplementary Fig. S5 |
+| Table of the objects of an epoch and their frames | Supplementary Table S4 |
+| Table of host timings | Supplementary Table S13; the article keeps the figures in a sentence |
+| Table of the core's static memory | Supplementary Tables S18 and S19; the article keeps the figures in a paragraph |
+| Subsection "What the analyses found" | One paragraph in the discussion; in full in the supplement's synthesis, which gained the findings it did not yet name |
+| Claims table of 20 rows | 12 grouped rows; the full ledger is Supplementary Table S7 |
+| Enumeration of known-answer cases, details of the cluster directory, firmware manifest, complaint rule | Supplementary results and design sections |
+
+Also in this revision: the reference list is set in a smaller face, the
+data and code availability statements are shorter, the implementation
+section said "three Tamarin theories" (now gone with that sentence), and
+the AI declaration no longer calls the reviews "independent".
+
+**I set out for 25 pages and stopped at 28.** The remaining pages are four
+figures, six tables, the proof sketch, the limitations and the reference
+list. Cutting further means choosing what a reader loses, and that depends
+on the journal:
+
+| If the journal needs | What would go next | Saves about |
+| --- | --- | --- |
+| 25 pages or 12,000 words | Table 2 (parameters) and the epoch figure, both in the supplement or derivable from the text | 1 page |
+| the same | The cluster layout reduced to two sentences (it saves two percent of the join) | half a page |
+| the same | Author lists in references cut to three names, which the journal's style usually decides | half a page |
+| 10,000 words or 14 two-column pages | The symbolic and lifecycle analysis reduced to a paragraph with the rest in the supplement, or the hash-based mechanisms as a separate short paper | 2 to 3 pages |
+
+The last row is where technical quality starts to be traded. Name the
+journal and I will fit its template and limit exactly.
+
 ## Revision 12: a referee-style read, and what it leaves to the authors
 
 A separate AI-assisted session read the article as a journal referee would,
@@ -304,11 +354,9 @@ These are left to you, because only you can decide or supply them:
    the society that releases the software has no competing interest;
    confirm both repositories are public, and note that their addresses
    break anonymity under double-blind review.
-7. **Length.** The article is now 34 pages. The referee's suggested cuts,
-   in order of least loss: the cluster layout (it saves two percent of the
-   join), the section "What the analyses found" (it repeats earlier
-   sections), the claims table reduced to groups, the known-answer
-   enumeration, and Fig. 4 or Table 2.
+7. **Length.** The article was 34 pages in revision 12. Revision 13 brings
+   it to 28 by the referee's suggested cuts and others (see the revision 13
+   section above); what remains depends on the journal's limit.
 
 Not corrected, and why: different programs report slightly different
 timings for the same quantity (the join is 2.07 ms in one table and 1.95 ms
@@ -330,7 +378,7 @@ implementation or the evidence changed.
 Things to know:
 
 - **Length is now the main risk of the single-article choice.** The article
-  is 34 pages and about 15,300 words as of revision 12. Many journals in this area cap at
+  is 28 pages and about 13,000 words as of revision 13. Many journals in this area cap at
   10,000 to 12,000 words or 20 to 25 pages; check the venue before
   formatting. If it must shrink, the claims summary table, the timing and
   memory tables and the second half of the results on hash-based

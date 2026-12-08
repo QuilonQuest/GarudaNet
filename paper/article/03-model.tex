@@ -4,7 +4,7 @@
 
 \begin{figure}[htbp]
 \centering
-\resizebox{0.95\textwidth}{!}{\input{figures/fig-architecture}}
+\resizebox{0.9\textwidth}{!}{\input{figures/fig-architecture}}
 \caption{System overview. Sensors join the gateway over ML-KEM-512 and ML-DSA, establish pairwise mask roots with each other through it, and in every epoch run the four aggregation rounds over Ascon-protected frames. The evidence plane on the right labels each result by the kind of evidence behind it.}
 \label{fig:arch}
 \end{figure}
@@ -21,6 +21,6 @@
   \item \emph{Crash consistency.} After an interruption at any point a node resumes in the last committed state or the complete next one, never below the epoch, firmware or configuration its hardware counters record, and never reusing a one-time mask or a nonce.
 \end{itemize}
 
-\paragraph{Non-goals.} A sensor can report a false reading within bounds, and so bias the sum; bounding that needs a range proof, which the design does not have. The protocol does not hide traffic patterns, and it does not keep an epoch alive against a gateway that withholds messages. Side-channel resistance of the primitives on a microcontroller is outside the evidence of this article.
+\paragraph{Non-goals.} A sensor can report a false reading within bounds and so bias the sum; bounding that needs a range proof, which the design does not have. The protocol does not hide traffic patterns or keep an epoch alive against a gateway that withholds messages, and side-channel resistance on a microcontroller is outside the evidence of this article.
 
-\paragraph{Evidence classes and gates.} Every quantity in this article carries one of seven evidence classes: \hostverified{} (a test that executes the real code path), \hostmeasured{}, \hostmodelled{}, \symbolicproof{} (Tamarin), \modelchecked{} (TLC or Apalache, for a stated finite instance or bound), \writtenproof{} (given in full, checked by no tool), and \pendinghw{}. A \emph{claim gate} is a named sub-claim with a pass criterion and the classes that may satisfy it; a host result cannot close a hardware gate. \supp{sec:model:classes} defines the classes, and \supptab{tab:ledger} and its continuation give the ledger of all \GatesTotal{} gates.
+\paragraph{Evidence classes and gates.} Every quantity in this article carries one of seven evidence classes: \hostverified{} (a test that executes the real code path), \hostmeasured{}, \hostmodelled{}, \symbolicproof{} (Tamarin), \modelchecked{} (TLC or Apalache, for a stated finite instance or bound), \writtenproof{} (given in full, checked by no tool), and \pendinghw{}. A \emph{claim gate} is a named sub-claim with a pass criterion and the classes that may satisfy it; a host result cannot close a hardware gate. \supp{sec:model:classes} defines the classes and \supptab{tab:ledger} gives the ledger of all \GatesTotal{} gates.
