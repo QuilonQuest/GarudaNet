@@ -842,6 +842,23 @@ assert len(lem) == 11 and "falsified" not in text and "incomplete" not in text
 assert {n for n, _, _, _ in lem} >= {"only_devices_of_the_batch_are_accepted", "accepted_commitment_is_the_certified_one", "a_device_of_the_batch_joins_as_itself",
                                      "gateway_authenticates_sensor", "sensor_authenticates_gateway", "sensor_session_keys_are_secret", "gateway_session_keys_are_secret"}
 assert "All wellformedness checks were successful" in open(os.path.join(DATA, "formal", "tamarin-merkle-proof.txt")).read()
+MERKLE_LEMMA_TEXT = {
+ "honest_join_is_executable": "An honest M1--M4 run under the anchor reaches gateway commit and then sensor commit on one transcript and key pair",
+ "a_device_of_the_batch_joins_as_itself": "The sensor whose signing key the adversary holds, and whose certificate is a leaf of the batch, completes a join as itself",
+ "only_devices_of_the_batch_are_accepted": "Every sensor identity for which the gateway commits is one of the two sensors certified in the batch",
+ "accepted_commitment_is_the_certified_one": "The key commitment the gateway reads from the honest sensor's certificate is the one certified at setup",
+ "gateway_authenticates_sensor": "Gateway commit for the honest sensor implies an earlier sensor M3 on the same transcript and keys, unless that sensor's signing key was revealed before; no exception for the PA",
+ "sensor_authenticates_gateway": "Sensor commit implies an earlier gateway commit on the same transcript and keys, unless the gateway signing key or the ephemeral KEM key was revealed before; no exception for the PA",
+ "gateway_commit_is_injective": "At most one gateway commit per transcript and key pair",
+ "sensor_commit_is_injective": "At most one sensor commit per transcript and key pair",
+ "ephemeral_key_erased_before_m3": "The transition that emits M3 records erasure of the ephemeral KEM key",
+ "sensor_session_keys_are_secret": "After sensor commit the adversary knows neither link key, unless the gateway key was revealed before the commit or the ephemeral key was revealed",
+ "gateway_session_keys_are_secret": "The same at gateway commit for the honest sensor, with the sensor signing key in place of the gateway key",
+}
+assert {n for n, _, _, _ in lem} == set(MERKLE_LEMMA_TEXT)
+m("LemmaMerkleRows", "\n".join(f"\\emph{{{n.replace('_', chr(92) + '_' + chr(92) + 'allowbreak ')}}} & {MERKLE_LEMMA_TEXT[n]} & {'E' if k == 'exists-trace' else 'A'} & {s} \\\\" for n, k, _, s in lem))
+m("TamarinTotalLemmas", total_lemmas + len(lem)); m("TamarinJoinLemmas", total_lemmas - 9)
+assert total_lemmas - 9 == 11 + 13
 m("McTamarinLemmas", len(lem)); m("McTamarinSeconds", num(float(re.search(r"processing time: ([\d.]+)s", text).group(1)), 0))
 mut = open(os.path.join(DATA, "formal", "tamarin-merkle-mutants.txt")).read()
 assert mut.count("falsified") == 5
@@ -863,6 +880,20 @@ mrows = ["\\multicolumn{5}{@{}l}{\\emph{Join}} \\\\",
          mrow("Checking them, ms", e["signed_directory_ms"]["median"], e["committed_directory_ms"]["median"], "--", 2)]
 m("McSummaryRows", "\n".join(mrows))
 assert 33 <= pctv(jm["total_bytes"], jg["total_bytes"]) <= 35, "a third of the join"
+# a later commit closes what a second review of the corrections found; it changes no encoded object and no
+# measurement was repeated at it. Its test log is archived apart.
+HARDENING_COMMIT = "1787b41"
+ht = open(os.path.join(DATA, "hardening", "test-summary.txt")).read()
+hp = [int(x) for x in re.findall(r"test result: ok\. (\d+) passed; 0 failed", ht) if int(x)]
+assert "TEST_EXIT=0" in ht and "FAILED" not in ht and "CLIPPY_EXIT=0" in ht and "FMT_EXIT=0" in ht
+assert hp == [168, 12, 3, 19, 10, 13, 65] and "NO_PQC_PASSED=122" in ht, hp
+for name in ("mask_keys::tests::a_stale_establishment_cannot_use_its_key", "mask_keys::tests::finish_is_bound_to_the_chain_and_to_one_establishment",
+             "join::tests::the_transcript_frames_the_evidence_of_each_certificate",
+             "mask_keys::tests::a_store_out_of_step_with_the_certificate_does_not_begin",
+             "mask_keys::tests::the_defaults_of_a_key_store_refuse_committed_keys"):
+    assert f"{name} ... ok" in ht, name
+assert HARDENING_COMMIT in open(os.path.join(DATA, "environment.txt")).read()
+m("HardeningCommit", HARDENING_COMMIT); m("HardeningTests", sum(hp))
 summary["hash_based"] = mc
 
 # ---------------- a batch laid out by cluster ----------------
@@ -925,14 +956,14 @@ m("ParamRows", "\n".join([
     "\\midrule",
     prow("Certificate batch", f"height $h$; devices; anchor", f"{H_BATCH}; {num(1 << H_BATCH)}; {1 + DIGEST}"),
     prow("", "proof under the batch's anchor", str(PROOF)),
-    prow("Cluster subtree", "height $c$; devices; proof under its anchor", f"{H_CLUSTER}; {1 << H_CLUSTER}; {CL_PROOF}"),
-    prow("Committed keys", "height $k$; generations; commitment", f"{H_KEYS}; {1 << H_KEYS}; {COMMITMENT}"),
+    prow("Cluster subtree", "height $\\ell$; devices; proof under its anchor", f"{H_CLUSTER}; {1 << H_CLUSTER}; {CL_PROOF}"),
+    prow("Committed keys", "height $m$; generations; commitment", f"{H_KEYS}; {1 << H_KEYS}; {COMMITMENT}"),
     prow("", "drawn value and path in an advertisement", f"{NONCE} + {DIGEST * H_KEYS}"),
     "\\midrule",
     prow("Sensor certificate", "signed; with proof and commitment", f"{num(jg['sensor_certificate_bytes'])}; {num(jm['sensor_certificate_bytes'])}"),
-    prow("Join, four messages", "signed; proofs; cluster proofs", f"{num(jg['total_bytes'])}; {num(jm['total_bytes'])}; {num(cj['total_bytes'])}"),
+    prow("Join, four messages (objects)", "signed; proofs; cluster proofs", f"{num(jg['total_bytes'])}; {num(jm['total_bytes'])}; {num(cj['total_bytes'])}"),
     prow("Advertisement", "signed key; committed key", f"{num(809 + DSA44_SIG)}; {num(809 + PATH)}"),
-    prow("Epoch, per sensor", "sent on the air; frames", f"{num(e32['up_air'])}; {e32['up_frames']}"),
+    prow("Epoch, per sensor (on the air)", "sent; frames", f"{num(e32['up_air'])}; {e32['up_frames']}"),
 ]))
 summary["cluster_layout"] = {"join_bytes": cj["total_bytes"], "join_ms": cjt, "join_batch_ms": cbt,
                              "directory_bytes": {k: cd[k]["bytes"] for k in ct}, "directory_ms": ct}

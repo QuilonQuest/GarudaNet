@@ -1,13 +1,19 @@
-# Submission readiness (revision 11, 2026-11-29)
+# Submission readiness (revision 12, 2026-12-08)
 
 ## Verdict
 
-**One two-hour machine run and three author tasks away from submission to a
-venue that accepts host evidence.** Everything else that could be closed
-without hardware and without a second party is closed in this revision:
+**Not ready to submit as it stands.** The text and the code are in the best
+state they have been in, and a referee-style read in revision 12 removed
+the statements a reviewer would have caught first. What still stands
+between this article and a journal is listed under "Left to the authors" in
+the revision 12 section below: seven items that only the authors can decide
+or supply, and two machine runs (clean timings and the fuzz campaign) that
+need a quiet host. The paragraphs that follow are the verdict as it stood
+at revision 6 and are kept for the record. Everything that could be closed
+without hardware and without a second party was closed then:
 
 - the article is a single-column paper with a separate supplement, about
-  14,300 words and 32 pages as of revision 11 (10,700 words in revision 6);
+  15,300 words and 34 pages as of revision 12 (10,700 words in revision 6);
 - the last gap in the artefact (key establishment outside the sensor core)
   is closed, so the whole sensor side runs without allocation;
 - the lifecycle model rejects every seeded fault;
@@ -195,8 +201,9 @@ Things to know before submitting:
 - **The review found a real defect in my first version,** corrected before
   measurement: a relay could replay an abandoned attempt to a committed
   sensor and make it finish a generation alone. The fix adds a 16-byte value
-  per advertisement. The corrections have not been reviewed a second time,
-  and one of the author tasks below now covers this code too.
+  per advertisement. The corrections were reviewed a second time in
+  revision 12 (see that section); what that review led to has not been
+  reviewed, and one of the author tasks below covers this code too.
 - **Less evidence stands behind this code than behind the rest.** No fuzz
   campaign; key establishment is in no symbolic theory; no hardware. The
   limitations section says so, and pitching the paper as lightweight
@@ -218,6 +225,100 @@ Things to know before submitting:
 - **The fuzz rerun owed for G25** should now be made at `d795ee0`, and
   would ideally gain a target that feeds structured proofs and paths.
 
+## Revision 12: a referee-style read, and what it leaves to the authors
+
+A separate AI-assisted session read the article as a journal referee would,
+without my conclusions, and returned 18 items it called must-fix and 9 it
+called should-fix. Revision 12 corrects those that are a matter of text.
+
+Corrected in the text:
+
+| What was wrong | Where |
+| --- | --- |
+| The article said the fuzzed and model-checked code was identical to the measured code. It has not been since revision 9 | Implementation section, supplement, declarations |
+| "Three Tamarin theories, 33 lemmas" in four places while the results and Fig. 1 had four theories and 44 | Abstract, introduction, security section |
+| The fourth theory first appeared in the results; its lemmas were not tabulated | Security section; supplement appendix |
+| "Prove" for a proof that is written, not machine-checked, in the classical random-oracle model, and covers the signed form only | Abstract, introduction, theorem, claims table, conclusion |
+| Reviews by separate sessions of the same AI assistant were called "independent", the word the paper uses for the audit it lacks | Results, security section, supplement |
+| No assumptions were stated for the hash-based mechanisms; "in place of the PA key" contradicted later batches needing that key; KDF undefined; no security level | New paragraph in the protocol section |
+| The symbol c meant both colluding sensors and a subtree height; k both a chain exponent and a seed | Subtree height is now l, chain exponent m, in text, figures and tables |
+| "Generation" and "rekey" were never related; "anchor" was used before it was defined | Model and protocol sections |
+| Join and key-establishment sizes are object bytes, not bytes on the air, and were not labelled | Link subsection, Fig. 2, Table 2 |
+| "Fits a sensor", "computation is negligible", and only the smallest memory figure quoted | Conclusion, introduction |
+| "Six rule-removal mutants" for four rule removals and two threshold violations | Introduction, security section |
+| The fail-closed goal contradicted a stated limitation | Model section |
+| No platform assumptions (key store, monotonic counter, randomness, hardware key) | New paragraph in the model section |
+| "No number is typed by hand" was false | Implementation section |
+| The declarations did not mention the AI-assisted work on the newest mechanisms | Declarations |
+| The abstract was about 385 words | Now about 250 |
+
+### A second review of the newest code, and implementation commit `1787b41`
+
+A second AI-assisted session, again without my conclusions, read the
+hash-based certificates, the committed generation keys and the cluster
+layout at commit `1e5830c`, the commit the evidence is from. It found no
+forged acceptance and no disagreement between the two implementations. It
+found the following, corrected in commit `1787b41`.
+
+| Finding | Severity | What was changed |
+| --- | --- | --- |
+| In the reference an establishment kept its own copy of the generation key: one begun earlier could still decapsulate after a later one had retired the generation, and a chain restored from the same state passed for the original | Medium (caller misuse, not reachable from the network) | An establishment works only while it is the last begun on its chain, and finishes only with the chain instance it was begun on |
+| The core read from the peer directory alone whether its own keys were committed; a store with committed keys under a directory that reported none signed its committed key and never retired it | Medium (integration fault) | The store says whether it holds committed keys; the core refuses a store and certificate that disagree |
+| A chain restored from storage was not checked against its tree | Low | Checked on restore |
+| Replay protection is as good as the freshness of the 16-byte value, which nothing tested | Low, and inherent | A value of zeros is refused; the dependence on the random source is stated in the article |
+| Three corrections had no test that could tell them from their absence | Test gaps | Tests added |
+| Revocation by identifier where clusters number sensors alike; a device that judges by the batch's anchor does not refuse a sensor revoked in another cluster | Limitation | Stated in the article and the design note; not changed |
+
+`1787b41` changes no encoded object. Its tests pass (290, and 122 without
+the post-quantum feature; log in `data/hardening/test-summary.txt`). **No
+measurement was repeated at it**, so every figure in the article is still
+that of `1e5830c`, and the article says so. The corrections of this second
+review have not themselves been reviewed.
+
+When this file was written `1787b41` was a local commit only. It has to be
+pushed to the implementation repository before the article that cites it is
+circulated.
+
+### Left to the authors
+
+These are left to you, because only you can decide or supply them:
+
+1. **The target journal's policy on AI use.** The declaration says an AI
+   assistant designed and implemented mechanisms, drafted the proof and
+   carried out reviews. That goes well beyond language help, and some
+   journals do not accept it. Check before choosing the venue.
+2. **Author contributions.** The paragraph is absent. With the AI
+   declaration as it is, an editor will ask what each of the four authors
+   did.
+3. **The two competing proposals** (SecAgg++ and Azimi et al.) are known to
+   me from their abstracts only. The novelty statement now says so and makes
+   no claim against them. Read both, describe how their dropout recovery
+   differs, and add them to the positioning table.
+4. **The proof.** It covers the signed form in the classical random-oracle
+   model. Extending it to the hash-based form, and saying something about
+   the quantum random-oracle model, is new analysis.
+5. **Hardware.** The title says wireless sensor networks and nothing has
+   run on a microcontroller or a radio. A Q1 referee in this area will ask.
+6. **Byline details.** "Dr." in two author names; "Founder of EPIC Knowledge
+   Society" is a role and not an affiliation; confirm that the founder of
+   the society that releases the software has no competing interest;
+   confirm both repositories are public, and note that their addresses
+   break anonymity under double-blind review.
+7. **Length.** The article is now 34 pages. The referee's suggested cuts,
+   in order of least loss: the cluster layout (it saves two percent of the
+   join), the section "What the analyses found" (it repeats earlier
+   sections), the claims table reduced to groups, the known-answer
+   enumeration, and Fig. 4 or Table 2.
+
+Not corrected, and why: different programs report slightly different
+timings for the same quantity (the join is 2.07 ms in one table and 1.95 ms
+in another). The text now says which program each table comes from; one
+clean run on a quiet machine is what removes the difference. All timings
+since revision 8 were taken on a busy host, and the fuzz campaign has not
+been run on any code written since commit `a2a192f`; neither could be done
+in this revision (the host was busy, and the nightly toolchain the fuzzer
+needs is no longer installed).
+
 ## Revision 11: one article, with diagrams, a parameter table and more references
 
 You asked to keep one article. Revision 11 makes it easier to read as one:
@@ -229,7 +330,7 @@ implementation or the evidence changed.
 Things to know:
 
 - **Length is now the main risk of the single-article choice.** The article
-  is 32 pages and about 14,300 words. Many journals in this area cap at
+  is 34 pages and about 15,300 words as of revision 12. Many journals in this area cap at
   10,000 to 12,000 words or 20 to 25 pages; check the venue before
   formatting. If it must shrink, the claims summary table, the timing and
   memory tables and the second half of the results on hash-based
@@ -260,8 +361,8 @@ a small addition and should be presented as one:
 - **Less evidence than the rest.** Tests of two implementations against
   each other and host measurements. No symbolic model and no fuzz campaign.
   An independent review of the first version found no way to get an
-  uncertified device accepted; what it did find is corrected, and the
-  corrections were not reviewed again.
+  uncertified device accepted; what it did find is corrected. A second
+  review in revision 12 covered these corrections.
 - **Identifiers repeat across clusters.** Each cluster numbers its sensors
   from 1 to 64. Under a cluster's anchor that is safe. Under the batch's
   anchor, as under the authority's signature today, two clusters' sensors

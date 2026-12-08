@@ -460,6 +460,19 @@ ML-DSA-65 verify & 43.96 & 43.46--44.42 & 40.71--46.96 \\}
 \newcommand{\evMcCertVerifyRatio}{4.0}
 \newcommand{\evMcKeyVerifyRatio}{4.1}
 \newcommand{\evMcKeysGenerateMs}{5.9}
+\newcommand{\evLemmaMerkleRows}{\emph{honest\_\allowbreak join\_\allowbreak is\_\allowbreak executable} & An honest M1--M4 run under the anchor reaches gateway commit and then sensor commit on one transcript and key pair & E & 20 \\
+\emph{a\_\allowbreak device\_\allowbreak of\_\allowbreak the\_\allowbreak batch\_\allowbreak joins\_\allowbreak as\_\allowbreak itself} & The sensor whose signing key the adversary holds, and whose certificate is a leaf of the batch, completes a join as itself & E & 22 \\
+\emph{only\_\allowbreak devices\_\allowbreak of\_\allowbreak the\_\allowbreak batch\_\allowbreak are\_\allowbreak accepted} & Every sensor identity for which the gateway commits is one of the two sensors certified in the batch & A & 4 \\
+\emph{accepted\_\allowbreak commitment\_\allowbreak is\_\allowbreak the\_\allowbreak certified\_\allowbreak one} & The key commitment the gateway reads from the honest sensor's certificate is the one certified at setup & A & 7 \\
+\emph{gateway\_\allowbreak authenticates\_\allowbreak sensor} & Gateway commit for the honest sensor implies an earlier sensor M3 on the same transcript and keys, unless that sensor's signing key was revealed before; no exception for the PA & A & 6 \\
+\emph{sensor\_\allowbreak authenticates\_\allowbreak gateway} & Sensor commit implies an earlier gateway commit on the same transcript and keys, unless the gateway signing key or the ephemeral KEM key was revealed before; no exception for the PA & A & 11 \\
+\emph{gateway\_\allowbreak commit\_\allowbreak is\_\allowbreak injective} & At most one gateway commit per transcript and key pair & A & 12 \\
+\emph{sensor\_\allowbreak commit\_\allowbreak is\_\allowbreak injective} & At most one sensor commit per transcript and key pair & A & 8 \\
+\emph{ephemeral\_\allowbreak key\_\allowbreak erased\_\allowbreak before\_\allowbreak m3} & The transition that emits M3 records erasure of the ephemeral KEM key & A & 6 \\
+\emph{sensor\_\allowbreak session\_\allowbreak keys\_\allowbreak are\_\allowbreak secret} & After sensor commit the adversary knows neither link key, unless the gateway key was revealed before the commit or the ephemeral key was revealed & A & 18 \\
+\emph{gateway\_\allowbreak session\_\allowbreak keys\_\allowbreak are\_\allowbreak secret} & The same at gateway commit for the honest sensor, with the sensor signing key in place of the gateway key & A & 18 \\}
+\newcommand{\evTamarinTotalLemmas}{44}
+\newcommand{\evTamarinJoinLemmas}{24}
 \newcommand{\evMcTamarinLemmas}{11}
 \newcommand{\evMcTamarinSeconds}{10}
 \newcommand{\evMcTamarinMutantLemmas}{5}
@@ -476,6 +489,8 @@ Whole roster, ms & 167 & 103 & \SI{38}{\percent} & 38 \\
 \multicolumn{5}{@{}l}{\emph{Certificates of the cluster}} \\
 32 sensor certificates, bytes & 148\,352 & 53\,952 & \SI{64}{\percent} & 3\,552 \\
 Checking them, ms & 1.52 & 0.40 & \SI{74}{\percent} & -- \\}
+\newcommand{\evHardeningCommit}{1787b41}
+\newcommand{\evHardeningTests}{290}
 \newcommand{\evClHeight}{6}
 \newcommand{\evClDevices}{64}
 \newcommand{\evClProofBytes}{194}
@@ -509,14 +524,14 @@ Ascon & digest; AEAD tag; link key & 32; 16; 16 \\
 \midrule
 Certificate batch & height $h$; devices; anchor & 10; 1\,024; 33 \\
  & proof under the batch's anchor & 322 \\
-Cluster subtree & height $c$; devices; proof under its anchor & 6; 64; 194 \\
-Committed keys & height $k$; generations; commitment & 8; 256; 37 \\
+Cluster subtree & height $\ell$; devices; proof under its anchor & 6; 64; 194 \\
+Committed keys & height $m$; generations; commitment & 8; 256; 37 \\
  & drawn value and path in an advertisement & 16 + 256 \\
 \midrule
 Sensor certificate & signed; with proof and commitment & 4\,636; 1\,686 \\
-Join, four messages & signed; proofs; cluster proofs & 17\,351; 11\,414; 11\,158 \\
+Join, four messages (objects) & signed; proofs; cluster proofs & 17\,351; 11\,414; 11\,158 \\
 Advertisement & signed key; committed key & 3\,229; 1\,081 \\
-Epoch, per sensor & sent on the air; frames & 11\,517; 120 \\}
+Epoch, per sensor (on the air) & sent; frames & 11\,517; 120 \\}
 \newcommand{\evBlEpochRows}{8 & 6 & 21 & 1\,784 & 32 & 2\,973 & 1.67 & 34 & 3\,099 & 75 & 7\,062 & 2.28 \\
 16 & 11 & 35 & 3\,174 & 61 & 5\,810 & 1.83 & 68 & 6\,445 & 96 & 9\,163 & 1.42 \\
 32 & 22 & 64 & 5\,987 & 120 & 11\,517 & 1.92 & 138 & 13\,203 & 140 & 13\,431 & 1.02 \\}

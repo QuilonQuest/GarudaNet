@@ -13,7 +13,7 @@
 % ---- Protocol plane ----
 \node[box, fill=yellow!14] (pa) {\textbf{Provisioning authority}\\certifies devices by ML-DSA-65 signature\\or in one Merkle batch over Ascon-Hash256};
 \node[core, below=9mm of pa] (sensor) {\textbf{Sensor node} (\code{garudanet-core})\\\code{no\_std}, fixed capacity: 64 members, 8 dims\\join $\cdot$ key establishment $\cdot$ rounds $\cdot$ link\\certificate and key-path verification\\opaque key handles, protected KEM\\store, health-tested TRNG};
-\node[box, below=16mm of sensor] (gw) {\textbf{Gateway} (AGN/ACC co-located)\\join FSM $\cdot$ replay window $\cdot$ epoch\\aggregator $\cdot$ Merkle accumulator\\gateway policy $\cdot$ authenticated journal\\and A/B slots $\cdot$ rekey state};
+\node[box, below=16mm of sensor] (gw) {\textbf{Gateway} (aggregator and accumulator)\\join FSM $\cdot$ replay window $\cdot$ epoch\\aggregator $\cdot$ Merkle accumulator\\gateway policy $\cdot$ authenticated journal\\and A/B slots $\cdot$ rekey state};
 \node[box, below=9mm of gw] (api) {\textbf{Axum/Tokio control plane}\\JSON \code{/api/v1}: overview, topology,\\security, config, runs, demo, benchmark};
 \node[box, below=5mm of api, fill=blue!3] (ui) {\textbf{React operations console}\\all runtime data from the API};
 \draw[arr] (pa) -- node[lbl, right, xshift=1mm, align=left] {certificates; PA key or\\batch root (offline)} (sensor);
@@ -26,7 +26,7 @@
 \node[ev, below=of tests] (bench) {\textbf{Benchmark, probe and baseline}\\\evBenchCases{} security cases; scale to 64 members;\\epochs with dropouts; classical counterparts};
 \node[fm, below=of bench] (tam) {\textbf{Tamarin: 4 theories, \evTamarinLemmas{}+\evMcTamarinLemmas{} lemmas}\\join, policy, rekey, join under a Merkle\\anchor; \symbolicproof{}};
 \node[fm, below=of tam] (tla) {\textbf{TLA\textsuperscript{+}: lifecycle and release rules}\\TLC exhaustive on 3 and 6 profiles;\\Apalache to length \evApalacheLength{}; \modelchecked{}};
-\node[fm, below=of tla] (mut) {\textbf{Mutation analysis}\\\evMutantsTotal{}+6 seeded faults, \evMutantsKilled{}+6 rejected};
+\node[fm, below=of tla] (mut) {\textbf{Mutation analysis}\\\evMutantsTotal{}+6+2 seeded model faults,\\\evMutantsKilled{}+6+2 rejected};
 \node[ev, below=of mut] (fuzz) {\textbf{Fuzz campaign, ten targets}\\no crash; gate fails on timeouts};
 \node[pend, below=of fuzz] (hw) {\textbf{pqm4 / power analyser / TVLA}\\\pendinghw{}; fields stay null};
 \node[ev, below=of hw, fill=orange!25] (ledger) {\textbf{Claim ledger}: \GatesTotal{} gates\\one evidence class per quantity;\\\GatesFail{} fail and name their blockers};

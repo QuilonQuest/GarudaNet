@@ -7,9 +7,16 @@ ML-KEM-512/ML-DSA joins, Ascon-AEAD128 frames, double-masked secure
 aggregation with sensor-to-sensor ML-KEM key establishment and verifiable
 Shamir recovery, a chained Merkle accumulator, crash-consistent hardware-rooted
 persistence, a formal analysis in Tamarin and TLA+, and a fuzz campaign. The
-article is at revision 11, written against implementation commit `1e5830c` of
+article is at revision 12, written against implementation commit `1e5830c` of
 <https://github.com/Epiisteme/GarudaNet>. The fuzz campaign and most of the
 model-checking runs are those of commit `a2a192f`.
+
+Revision 12 takes no measurement. It corrects what a referee-style read
+found in the text (stale counts, claims worded more strongly than their
+evidence, missing assumptions, colliding symbols, an over-long abstract)
+and reports a second review of the hash-based mechanisms, whose findings
+implementation commit `1787b41` closes. `paper/SUBMISSION-READINESS.md`
+lists what is left to the authors before submission.
 
 Revision 11 changes no result. It corrects the system overview figure, adds
 figures of a sensor's life, of the certificate tree and of the committed

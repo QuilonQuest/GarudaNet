@@ -9,16 +9,20 @@ by Minsha Mansoor, Shamna H R, Vishnu Vasudev and Gokul Alex, written from an en
 GarudaNet reference implementation (EPIC-PQ-WSN-2026-DD01). There are two
 compiled documents in this directory:
 
-- `GarudaNet-PQ-WSN-SecAgg.pdf`, the article (32 pages, about 14,300 words
+- `GarudaNet-PQ-WSN-SecAgg.pdf`, the article (34 pages, about 15,300 words
   of body);
+- `GarudaNet-PQ-WSN-SecAgg-combined.pdf`, the article followed by the
+  supplement in one file (116 pages, with bookmarks and working links);
 - `GarudaNet-PQ-WSN-SecAgg-supplement.pdf`, the supplementary material
-  (80 pages: the full design, the methodology, every result table, the
+  (82 pages: the full design, the methodology, every result table, the
   complete claim ledger, the limitations in detail, and appendices with the
   lemma tables, the mutants, the negative cases, the privacy definition and
   proof, and three design extensions).
 
-Revision 10 (2026-11-28) is written against implementation commit `1e5830c`
-of <https://github.com/Epiisteme/GarudaNet>. Revision 9 added two optional
+Revision 12 (2026-12-08) is written against implementation commit `1e5830c`
+of <https://github.com/Epiisteme/GarudaNet>, the commit of every measurement,
+and reports a later commit, `1787b41`, that closes what a second review
+found and at which only the tests were run. Revision 9 added two optional
 mechanisms, certificates certified in a Merkle batch over Ascon-Hash256 and
 generation keys committed in the certificate; revision 10 lays the batch out
 by cluster. Tests, benchmark, probe, the classical baseline and the Tamarin
@@ -34,7 +38,7 @@ written proof. Five of 43 claim gates fail: hardware (two), an independent
 audit, a refinement proof, and the fuzz gate, whose campaign found no defect
 and stalled before its budget. Read
 [`SUBMISSION-READINESS.md`](SUBMISSION-READINESS.md) before submitting; see
-also "What changed in revision 10" and "What changed in revision 9" below.
+also "What changed in revision 12" and the sections after it below.
 
 ## Layout
 
@@ -49,6 +53,8 @@ also "What changed in revision 10" and "What changed in revision 9" below.
 | `figures/*.tex` | TikZ and pgfplots sources: architecture, join sequence, epoch state machine, lifecycle model, scaling, aggregation epoch, wire costs |
 | `references.bib` | 71 references; every DOI was checked against Crossref before inclusion |
 | `scripts/make_evidence.py` | Regenerates every evidence-derived number, table body and plot table from `data/`, and asserts the exact quantities quoted in the text |
+| `scripts/make_combined.py` | Joins the article and the supplement into `GarudaNet-PQ-WSN-SecAgg-combined.pdf`, keeping bookmarks and every link (needs PyMuPDF) |
+| `data/hardening/test-summary.txt` | Test log of implementation commit `1787b41`, which closes what the second review found; no measurement was taken at it |
 | `scripts/mutation_analysis.py` | Builds 21 single-guard mutants of the TLA+ and Tamarin models in a scratch directory and runs them; reads the list of invariants from the specification |
 | `scripts/run_fuzz_campaign.sh`, `scripts/fuzz_summary.py` | Run the fuzz campaign on a scratch clone and reduce its output to the archived summary |
 | `data/environment.txt` | Toolchain, dependency versions, tools, machine, commands |
@@ -83,6 +89,9 @@ backend of `biblatex`; a residual "rerun BibTeX" notice from that backend is
 benign (all references resolve in citation order). `make` builds
 `supplement.tex` first, because the article reads `supplement.aux` for its
 cross-references into the supplement.
+
+The combined file is not built by `make`. After `make`, run
+`python3 scripts/make_combined.py`.
 
 ## Reproducing the evidence
 
@@ -128,6 +137,42 @@ every reported slow or timed-out input against the fuzz binaries.
 if a reported slow input does not re-execute quickly. It computes whether
 the gate passes (every process to its budget, no timeout) and requires the
 ledger row of G25 to say the same.
+
+## What changed in revision 12
+
+No measurement was taken. Two separate AI-assisted sessions, neither given
+the authors' conclusions, read the work: one read the article as a journal
+referee would, the other read the newest code a second time.
+
+- **Statements that were wrong or stale are corrected.** The article said
+  the fuzzed and model-checked code was identical to the measured code,
+  which has not held since revision 9. The abstract, introduction and
+  security section said three Tamarin theories and 33 lemmas where the
+  results had four and 44. The lemmas of the fourth theory are now
+  tabulated in the supplement.
+- **Claims are worded as what they are.** The privacy proof is "a written
+  proof, not machine-checked", in the classical random-oracle model, of the
+  signed form. Reviews by separate sessions of an AI assistant are no
+  longer called independent. Sizes of the join and of key establishment are
+  labelled as object bytes, not bytes on the air.
+- **Missing definitions and assumptions are added.** What the hash-based
+  forms assume and what security level they give; what the platform must
+  provide (key store, monotonic counter, health-tested randomness, hardware
+  key); how a generation relates to a rekey; the key derivation function;
+  the anchor before its first use.
+- **Symbols no longer collide.** Subtree height is l and the chain exponent
+  m, in text, figures and tables.
+- **The abstract** is about 250 words, down from about 385.
+- **A second review of the hash-based mechanisms** found no forged
+  acceptance and no disagreement between the two implementations, and five
+  weaknesses that implementation commit `1787b41` closes without changing
+  an encoded object. Its test log (290 tests) is in `data/hardening/`. The
+  benchmark, probe and baseline were not repeated at it, so every figure is
+  still that of `1e5830c`. The corrections of this second review are not
+  themselves reviewed.
+- **Not done.** No clean timing run (the host was busy), no fuzz campaign
+  on any code since `a2a192f`, no hardware. `SUBMISSION-READINESS.md` lists
+  what is left to the authors.
 
 ## What changed in revision 11
 
@@ -179,7 +224,7 @@ article reads.
   found that device identifiers had to be unique in the whole batch, which
   made a batch of several clusters unusable for key establishment, and
   smaller gaps in tests, in the core and in the measurement. All are
-  corrected; the corrections were not reviewed again.
+  corrected. A second review, in revision 12, covered the corrections.
 - **Not done.** No symbolic model of cluster anchors and no fuzz campaign.
 - **Evidence.** Everything was re-run at `1e5830c` from a fresh clone, on
   mains power with the host heavily loaded (`data/environment.txt`), so
@@ -219,7 +264,8 @@ article reads.
   against an attacker that owns a certificate of the same batch. Key
   establishment is in none of the symbolic theories.
 - **Not done.** No fuzz campaign on the new code; no hardware; the
-  corrections after the review were not reviewed a second time.
+  corrections after the review were reviewed a second time only in
+  revision 12.
 - **Evidence.** Tests (277), benchmark, probe and baseline were re-run at
   `d795ee0` from a fresh clone, on battery power with the host busy
   (`data/environment.txt`). Timings of quantities that did not change are a

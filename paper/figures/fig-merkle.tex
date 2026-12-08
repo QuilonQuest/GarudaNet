@@ -35,10 +35,10 @@
 \draw[decorate, decoration={brace, mirror, amplitude=4pt}] (3.65,-0.42) -- (7.35,-0.42) node[midway, below=5pt, font=\scriptsize] {cluster 1};
 % annotations
 \node[lbl, anchor=west] at (4.15,3) {anchor of the batch $(h,R)$:\\ provisioned, \evMcAnchorBytes{} bytes};
-\node[lbl, anchor=east] at (0.95,2) {anchor of the cluster $(c,C_0)$:\\ derived from the device's own proof};
+\node[lbl, anchor=east] at (0.95,2) {anchor of the cluster $(\ell,C_0)$:\\ derived from the device's own proof};
 \node[lbl, anchor=west] at (7.55,2.55) {$L_i=\Hash(\text{leaf}\,\|\,\mathit{certificate}_i)$\\ $N=\Hash(\text{node}\,\|\,\mathit{left}\,\|\,\mathit{right})$};
 \node[own,     anchor=west] (k1) at (7.55,1.55) {$L_1$};  \node[lbl, anchor=west] at (k1.east) {the certificate being proved};
-\node[inproof, anchor=west] (k2) at (7.55,1.05) {};       \node[lbl, anchor=west] at (k2.east) {cluster proof: $c$ siblings};
+\node[inproof, anchor=west] (k2) at (7.55,1.05) {};       \node[lbl, anchor=west] at (k2.east) {cluster proof: $\ell$ siblings};
 \node[upper,   anchor=west] (k3) at (7.55,0.55) {};       \node[lbl, anchor=west] at (k3.east) {with these, the whole proof: $h$ siblings};
 \node[void,    anchor=west] (k4) at (7.55,0.05) {void};   \node[lbl, anchor=west] at (k4.east) {unused position};
 \end{tikzpicture}

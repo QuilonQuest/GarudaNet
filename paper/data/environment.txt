@@ -42,6 +42,19 @@ Changes to the measurement protocol since the first version of the article
   iteration (ML-DSA signing time depends on the number of rejection-sampling iterations), records raw
   samples, and is run as three independent processes. All timings were re-measured.
 
+Revision 12 (2026-12-08): a second review of the corrections, and commit 1787b41
+-------------------------------------------------------------------------------
+No measurement was taken for revision 12. The article's evidence remains that of commit 1e5830c (below).
+Implementation commit 1787b41, the child of 1e5830c, closes what a second AI-assisted review of the corrections
+found (security/merkle-certificates.md, "Second review of the corrections"). `git diff 1e5830c 1787b41` touches
+five files: backend/src/mask_keys.rs, backend/src/join.rs (a test), crates/garudanet-core/src/mask_keys.rs,
+backend/tests/core_mask_keys.rs and security/merkle-certificates.md. It changes no encoded object.
+Archived for it: data/hardening/test-summary.txt, from a fresh clone of 1787b41 (cargo --offline --locked):
+290 tests passing, 122 without the pqc feature, clippy and fmt clean. Benchmark, probe, baseline and cluster
+report were not re-run at 1787b41; the host was again busy (a virtual machine of the user's on about five cores),
+and a rerun of all timings on a quiet machine remains recommended.
+When this was written 1787b41 existed only in a local clone and had not been pushed.
+
 Revision 10 (2026-11-28): a batch laid out by cluster, at commit 1e5830c
 -----------------------------------------------------------------------
 Implementation commit 1e5830c adds the layout of a batch by cluster (issue_clustered_certificates, cluster anchors,
@@ -69,7 +82,8 @@ an independent review of that version reported, and its predecessor.
 
 Review (AI-assisted, independent of the author of the change): made of the first version (448017d) and
 summarised in security/merkle-certificates.md of the implementation and in the supplement. Its findings were
-corrected in 1e5830c before this evidence was taken; the corrections were not reviewed a second time.
+corrected in 1e5830c before this evidence was taken. The corrections were reviewed a second time in revision 12
+(above), after this evidence was taken.
 
 Revision 9 (2026-11-28): hash-based certificates and committed generation keys, at commit d795ee0
 ---------------------------------------------------------------------------------------------------
@@ -104,7 +118,7 @@ Conditions of the timing runs (data/baseline/runs.log is the timeline):
 
 Review (AI-assisted, independent of the author of the change, before any figure was taken): summarised in
   security/merkle-certificates.md of the implementation and in the supplement, section "Hash-based certificates and
-  committed generation keys". Its corrections were not reviewed a second time.
+  committed generation keys". Its corrections were reviewed a second time in revision 12 (above).
 
 Revision 8 (2026-11-26): the aggregator's reconstruction, at commit 9941544
 ---------------------------------------------------------------------------

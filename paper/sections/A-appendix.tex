@@ -1,7 +1,7 @@
 \appendix
 
 \section{Lemmas of the symbolic theories}\label{app:lemmas}
-\Cref{tab:lemmas-main,tab:lemmas-adv,tab:lemmas-rekey} list every lemma of the three Tamarin theories with its kind, the number of proof steps and the mechanism it abstracts. \Cref{tab:rules} gives the correspondence between the rules of the join theory and the Rust functions they abstract.
+\Cref{tab:lemmas-main,tab:lemmas-adv,tab:lemmas-rekey,tab:lemmas-merkle} list every lemma of the four Tamarin theories with its kind, the number of proof steps and the mechanism it abstracts. \Cref{tab:rules} gives the correspondence between the rules of the join theory and the Rust functions they abstract.
 
 \begin{table}[!htbp]
 \centering
@@ -41,6 +41,20 @@ Lemma & Statement & Q & Steps \\
 Lemma & Statement & Q & Steps \\
 \midrule
 \evLemmaRekeyRows
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[!htbp]
+\centering
+\caption{Theory of the join under a Merkle anchor: \evMcTamarinLemmas{} lemmas, all verified in \SI{\evMcTamarinSeconds}{\second} (\symbolicproof{}). The provisioning authority has no key in this theory, and the adversary owns a certificate of the batch (\cref{sec:formal:tamarin}).}
+\label{tab:lemmas-merkle}
+\scriptsize
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{4.4cm}Xcr@{}}
+\toprule
+Lemma & Statement & Q & Steps \\
+\midrule
+\evLemmaMerkleRows
 \bottomrule
 \end{tabularx}
 \end{table}
