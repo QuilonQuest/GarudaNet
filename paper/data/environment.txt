@@ -53,7 +53,7 @@ Archived for it: data/hardening/test-summary.txt, from a fresh clone of 1787b41 
 290 tests passing, 122 without the pqc feature, clippy and fmt clean. Benchmark, probe, baseline and cluster
 report were not re-run at 1787b41; the host was again busy (a virtual machine of the user's on about five cores),
 and a rerun of all timings on a quiet machine remains recommended.
-When this was written 1787b41 existed only in a local clone and had not been pushed.
+1787b41 was pushed to the implementation repository (main) on 2026-12-09.
 
 Revision 10 (2026-11-28): a batch laid out by cluster, at commit 1e5830c
 -----------------------------------------------------------------------

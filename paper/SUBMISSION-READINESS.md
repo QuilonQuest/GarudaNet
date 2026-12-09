@@ -325,9 +325,8 @@ measurement was repeated at it**, so every figure in the article is still
 that of `1e5830c`, and the article says so. The corrections of this second
 review have not themselves been reviewed.
 
-When this file was written `1787b41` was a local commit only. It has to be
-pushed to the implementation repository before the article that cites it is
-circulated.
+`1787b41` was pushed to the implementation repository on 2026-12-09, so the
+commit the article cites can be fetched.
 
 ### Left to the authors
 
