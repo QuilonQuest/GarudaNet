@@ -68,7 +68,7 @@ submitting.
 | Item | Location |
 | --- | --- |
 | Compiled article (PDF) | [`paper/GarudaNet-PQ-WSN-SecAgg.pdf`](paper/GarudaNet-PQ-WSN-SecAgg.pdf) |
-| Compiled supplementary material (PDF) | [`paper/GarudaNet-PQ-WSN-SecAgg-supplement.pdf`](paper/GarudaNet-PQ-WSN-SecAgg-supplement.pdf) |
+| Supplementary material (PDF) | Not tracked; the article is the only PDF in this repository. Build it with `make` in [`paper/`](paper/) |
 | LaTeX source | [`paper/main.tex`](paper/main.tex) with [`paper/article/`](paper/article/); [`paper/supplement.tex`](paper/supplement.tex) with [`paper/sections/`](paper/sections/) |
 | Figures (TikZ/pgfplots) | [`paper/figures/`](paper/figures/) |
 | Bibliography | [`paper/references.bib`](paper/references.bib) |

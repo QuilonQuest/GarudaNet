@@ -15,3 +15,8 @@ main.pdf
 !data/**/*.log
 main-blx.bib
 supplement.pdf
+
+# Only the article PDF is tracked. The supplement and the combined file are
+# built locally (make; scripts/make_combined.py) and kept outside the repository.
+GarudaNet-PQ-WSN-SecAgg-supplement.pdf
+GarudaNet-PQ-WSN-SecAgg-combined.pdf

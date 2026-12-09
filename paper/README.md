@@ -6,14 +6,21 @@ LaTeX source of the manuscript
 > Networks with Crash-Consistent Recovery and Evidence-Bounded Verification**
 
 by Minsha Mansoor, Shamna H R, Vishnu Vasudev and Gokul Alex, written from an end-to-end study of the
-GarudaNet reference implementation (EPIC-PQ-WSN-2026-DD01). There are two
-compiled documents in this directory:
+GarudaNet reference implementation (EPIC-PQ-WSN-2026-DD01). One compiled
+document is tracked in this directory, and it is the only PDF in the
+repository:
 
 - `GarudaNet-PQ-WSN-SecAgg.pdf`, the article (28 pages, about 13,000 words
-  with captions, tables and declarations);
+  with captions, tables and declarations).
+
+Two more are built from the sources here and are not tracked (since
+2026-12-09; `.gitignore` keeps rebuilt copies out):
+
 - `GarudaNet-PQ-WSN-SecAgg-combined.pdf`, the article followed by the
-  supplement in one file (110 pages, with bookmarks and working links);
-- `GarudaNet-PQ-WSN-SecAgg-supplement.pdf`, the supplementary material
+  supplement in one file (110 pages, with bookmarks and working links),
+  built by `python3 scripts/make_combined.py` after `make`;
+- `GarudaNet-PQ-WSN-SecAgg-supplement.pdf`, the supplementary material,
+  built by `make`
   (82 pages: the full design, the methodology, every result table, the
   complete claim ledger, the limitations in detail, and appendices with the
   lemma tables, the mutants, the negative cases, the privacy definition and
