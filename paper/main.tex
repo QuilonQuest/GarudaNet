@@ -4,7 +4,9 @@
 \input{preamble}
 % Cross-references into the supplementary material, which is a separate PDF.
 \usepackage{xr}
-\externaldocument[S-]{supplement}
+% supplement-labels.aux holds the labels of the supplement and is kept in the
+% repository, so the article compiles on its own (make refreshes the file).
+\externaldocument[S-]{supplement-labels}
 \newcommand{\supp}[1]{Supplementary Section~\ref*{S-#1}}
 \newcommand{\supptab}[1]{Supplementary Table~\ref*{S-#1}}
 \newcommand{\suppfig}[1]{Supplementary Fig.~\ref*{S-#1}}

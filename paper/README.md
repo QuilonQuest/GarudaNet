@@ -94,9 +94,11 @@ Requirements: TeX Live 2023 or later with `biblatex`, `pgfplots`, `siunitx`,
 `booktabs`, `tabularx`, `authblk`, `cleveref` and `microtype`, and `python3`
 with `numpy` for the evidence generator. The bibliography uses the `bibtex`
 backend of `biblatex`; a residual "rerun BibTeX" notice from that backend is
-benign (all references resolve in citation order). `make` builds
-`supplement.tex` first, because the article reads `supplement.aux` for its
-cross-references into the supplement.
+benign (all references resolve in citation order). The article reads
+`supplement-labels.aux` for its cross-references into the supplement. That
+file is tracked, so `main.tex` compiles on its own in any LaTeX engine
+(pdflatex, bibtex, pdflatex twice). `make` builds `supplement.tex` first and
+refreshes the labels file from `supplement.aux`; commit it when it changes.
 
 The combined file is not built by `make`. After `make`, run
 `python3 scripts/make_combined.py`.
