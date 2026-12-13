@@ -20,6 +20,3 @@ supplement.pdf
 # built locally (make; scripts/make_combined.py) and kept outside the repository.
 GarudaNet-PQ-WSN-SecAgg-supplement.pdf
 GarudaNet-PQ-WSN-SecAgg-combined.pdf
-
-# The supplement's labels, read by main.tex through xr; tracked on purpose.
-!supplement-labels.aux

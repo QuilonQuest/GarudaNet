@@ -1,0 +1,59 @@
+% Supplementary section S2: protocol design in detail (condensed).
+\section{Protocol Design in Detail}\label{S-sec:design}
+\ssub{Suite and key schedule}{sec:design:suite}
+The single normative suite has identifier 0x01; a second identifier is reserved in the validator and rejected by the wire state machine, so a negotiated downgrade has nowhere to go. Signing uses the deterministic variant of ML-DSA, not the hedged one that hardens the signer against fault injection~\cite{bruinderink2018faults}. Every hash input begins with an ASCII label, and key derivation is extract-then-expand,
+\begin{equation}\label{S-eq:kdf}
+\mathit{prk}=\XOF\big(ss\,\|\,\text{``EPICWSN-v1/extract''}\,\|\,T\big),\qquad
+K=\XOF\big(\mathit{prk}\,\|\,\text{``EPICWSN-v1/expand''}\,\|\,\ell\,\|\,\mathit{ctx}\big),
+\end{equation}
+with $ss$ the ML-KEM shared secret, $T$ the transcript hash, $\ell$ a label and $\mathit{ctx}$ a context. Uplink and downlink keys use different labels, so a frame cannot be reflected, and every structure holding key material zeroises on drop.
+
+\ssub{Authenticated join}{sec:design:join}
+Role, validity window, revocation list and PA signature are checked in that order before any ML-KEM operation. A forged M1 still costs the gateway one ML-DSA-65 signature and three verifications, and no rate limit is implemented. The transcript binds both certificates, the ephemeral key, the nonce, the suite, the ciphertext and the 13-byte parameter block. \emph{The ephemeral decapsulation key is single-use:} the adapter exposes one operation, decapsulate-and-erase, and checks that the slot is empty before it returns the secret, on the failure path as well. On a sensor a protected store keeps the key in the secure world, and M3 must not be sent unless the store attests erasure.
+
+\ssub{Frames, nonces and replay}{sec:design:data}
+A frame is a 12-byte header (version and type, cluster, 16-bit source, 32-bit epoch, 32-bit sequence) and an Ascon-AEAD128 ciphertext with a 16-byte tag. The whole header is the associated data, and the nonce is structured:
+\begin{equation}\label{S-eq:nonce}
+N=\langle \mathit{cluster}\,(1)\,\|\,\mathit{src}\,(2)\,\|\,\mathit{dir}\,(1)\,\|\,E\,(4)\,\|\,\mathit{seq}\,(4)\,\|\,0^{4}\rangle .
+\end{equation}
+Replay protection is a 64-frame bitmap per epoch, kept for the current and the previous epoch. The receive path is \emph{precheck, open, commit}: the window advances only after the tag verifies, so a forged header with a high sequence number cannot shift it.
+
+\ssub{The aggregation round}{sec:design:agg}
+The round is that of \cref{sec:protocol:epoch}. Shares are Shamir shares over $\mathrm{GF}(2^8)$, with field arithmetic free of data-dependent branches and lookups, and the commitments are hashes, because a discrete-logarithm commitment would not survive the archive adversary. Unmasking obeys a complete-edge rule: it needs a self-mask seed for exactly the survivors and a pairwise seed for exactly every survivor--dropout pair, and reconstruction checks every surplus share against the interpolated polynomial. \emph{Naming a faulty dealer:} with $f=2t-n-1$, a holder that reports more than $f$ dealers is itself listed, and a dealer reported by more than $f$ of the remaining holders is named and can be quarantined. The rule has a gap: a dealer that corrupts the pairs of $k$ holders fails the epoch once $k\ge n-t+1$ and is named only if $k>f$, so at the normative profile ($k=f=11$) it can fail an epoch and stay unnamed. The complaints are claims the aggregator cannot verify.
+
+\ssub{The framed link and the sensor core}{sec:design:link}
+Every object of an epoch travels as frames (\supptab{tab:objects}). A full frame is \evMaxFrameBytes{} bytes and a fragment costs \evFrameOverheadBytes{} bytes beyond its payload. Each fragment is authenticated on its own and bound to sender, epoch, sequence, kind, offset and length, so the receiver stores nothing it has not authenticated, and a lost fragment is sealed again under a fresh sequence number. A sensor commits a new epoch to monotonic storage before it draws a secret or seals a frame, and the gateway does the same before it advertises; the gateway side of this rule was missing at first and was found by review.
+
+\begin{table}[!htb]
+\centering
+\caption{The objects of one epoch on a sensor's link at the normative profile ($n=32$, $t=22$, $d=4$, every sensor present), and the frames they need.}
+\label{S-tab:objects}
+\scriptsize
+\begin{tabular}{@{}llrrlrr@{}}
+\toprule
+Round & Down & Bytes & Frames & Up & Bytes & Frames \\
+\midrule
+1 & Epoch advertisement & \evAdvertBytes & 1 & Share deal & \evDealBytes & \evDealFrames \\
+2 & Participants and share deliveries & \evDeliveryBytes & \evDeliveryFrames & Masked input & \evMaskedInputBytes & 1 \\
+3 & Signed survivor roster & \evSignedRosterBytes & \evRosterFrames & Roster echoes & \evEchoBytes & \evEchoFrames \\
+4 & Relayed echoes & \evEchoBytes & \evEchoFrames & Share release & \evReleaseBytes & \evReleaseFrames \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The core holds the same state machine over fixed arrays, and the deal is built and sealed in place, so no second copy of a share exists. Link keys stay behind opaque handles, pairwise roots behind an interface whose only operation is a keyed derivation, and a roster cannot be constructed without verifying the gateway's signature. In key establishment every root is \emph{staged} until the last step, so a round cannot start on a partial set; an earlier state installed each root as derived, which an adversarial review found. The peer directory is supplied and not distributed by the protocol, and the bundle of the lowest-numbered sensor, \evKeySetupBundleBytes{} bytes at $n=32$, is not streamed.
+
+\ssub{Accumulator, rekeying and persistence}{sec:design:acc}
+The checksums of the counted submissions are the leaves of a Merkle tree with domain-separated hashes, and epoch digests chain as $\chi_E=\Hash(\text{``chain''}\,\|\,\chi_{E-1}\,\|\,E\,\|\,\rho_E\,\|\,b_E)$ over root $\rho_E$ and survivor bitmap $b_E$. Session keys are rekeyed by a complete fresh join with make-before-break semantics. The group key schedule is a derivation tree under a root that is static between recoveries, not a forward-secure ratchet; its approvals are identifiers and not signatures, and revocation is a lookup in local state and not a cryptographic exclusion. A key transition has five phases, \emph{prepared}, \emph{slot written}, \emph{counter advanced}, \emph{keys erased} and \emph{committed}, and the hardware counter alone decides which state recovery returns: once it names the candidate's epoch, recovery rolls forward (\supp{sec:results:mutation}).
+
+\ssub{Hash-based certificates and committed generation keys}{sec:design:merkle}
+A tree is complete, of fixed height $h\le 16$, with distinct labels for leaf, node and unused position. The leaf content of a certificate is exactly what the PA signs in the signature form, and the anchor stands in the code where the PA's key stood. Unlike the Merkle tree certificates specified for the web~\cite{benjamin2026mtc}, there is no public log: the tree compresses the PA's signatures and audits nothing.
+
+\begin{figure}[!htb]
+\centering
+\resizebox{0.46\textwidth}{!}{\input{figures/fig-keychain}}
+\caption{Committed generation keys: the chain of seeds, the key pair and the leaf of each generation, the root that the certificate carries, what an advertisement holds, and what is destroyed when a generation finishes.}
+\label{S-fig:skeychain}
+\end{figure}
+
+For committed keys (\suppfig{fig:skeychain}) a sensor draws a seed $s_0$ and derives a chain of $2^{m}$ seeds, $s_{i+1}=\mathrm{KDF}(s_i,\,\cdot\,)$ under the label \emph{mask-key-ratchet}; the key at position $i$ is FIPS~203 key generation on a second derivation from $s_i$, under the label \emph{mask-key-generation}. The certificate carries the first generation, $m$ and the root, and a peer recomputes the root with $m+1$ hash calls. A 16-byte value drawn per attempt enters the digest that every bundle signature covers, which closes the replay of an abandoned attempt. Three extensions (a CBOR and CoAP wire profile, an authenticated adaptive policy and attested range bounds) feed gates G15 to G17 and are described in the extended report. Committed keys give up recovery from an unnoticed copy of the seed, and their finite window can be used up by an active relay.

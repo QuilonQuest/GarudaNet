@@ -1,0 +1,18 @@
+% Supplementary section S6: limitations and threats to validity (condensed).
+\section{Limitations and Threats to Validity}\label{S-sec:limits}
+\Cref{sec:discussion} states the principal limitations. This section lists the rest.
+
+\ssub{Privacy and its proof}{sec:limits:privacy}
+Privacy does not include integrity of the sum: a sensor can add any offset through its own input or, as a dropout, through recovery hints that no commitment covers.
+
+\ssub{Cost, liveness and the host}{sec:limits:host}
+At the normative profile a sensor puts \evEpochUpAirBytes{} bytes on the air per epoch in \evEpochUpFrames{} frames and receives \evEpochDownAirBytes{} in \evEpochDownFrames{}; the figures assume a loss-free link and exclude physical and MAC headers. The whole sensor side is in the allocation-free core, and its evidence is from a host: the memory figures are sizes of data structures as the host compiler lays them out, and the protected stores, the signature service, the entropy source and the monotonic counter are host stand-ins. The static memory of a join, \evCoreJoinStaticBytes{} bytes, excludes the working memory of the lattice library. Liveness is weaker than the threshold suggests, since one dealer that seals garbage fails the epoch.
+
+\ssub{Unhardened choices}{sec:limits:hardening}
+The gateway applies no rate limit to M1, signing is deterministic, recorded traffic rests on ML-KEM-512 at category~1, echo tags are 128 bits, and erasure is checked structurally on the host, where compiler-introduced copies are outside its reach.
+
+\ssub{Evidence that is missing or partial}{sec:limits:evidence}
+No artefact carries \pendinghw{} evidence. Cycle counts, stack and flash sizes, calibrated energy, radio delivery and the leakage-assessment baseline~\cite{schneider2015tvla,welch1947} remain null, and their gates fail by construction. The primitive crates are not independently audited and not constant-time-verified for the lattice schemes. Three invariants and fourteen of the \evTamarinAll{} universal lemmas are targeted by no mutant. Three of the older fuzz harnesses are shallow.
+
+\ssub{Threats to validity}{sec:limits:validity}
+The classical baseline is the authors' implementation of a published protocol; the two per-epoch protocols differ in guarantees, so their cost ratio is not a ratio at equal function. The hash-based mechanisms are new code with less evidence behind it: no fuzz campaign, and key establishment in no symbolic theory.

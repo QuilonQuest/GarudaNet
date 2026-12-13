@@ -1,0 +1,134 @@
+% Supplementary section S5: results in detail (condensed). Table bodies are generated from the archived evidence.
+\section{Results in Detail}\label{S-sec:results}
+
+\ssub{Claim ledger}{sec:results:ledger}
+The ledger registers \GatesTotal{} gates (\supptab{tab:ledger}); \GatesPass{} pass and \GatesFail{} fail with named blockers.
+
+{\scriptsize\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{0.94}\setlength{\LTpre}{5pt}\setlength{\LTpost}{5pt}
+\begin{longtable}{@{}l>{\raggedright\arraybackslash}p{9.1cm}>{\raggedright\arraybackslash}p{5.0cm}@{}}
+\caption{Claim ledger of the \GatesTotal{} gates. \emph{Mock hardware}: exercised against a software secure element. \emph{Design-level}: a proved model whose exchange is not the implemented one. \emph{Call order}: holds on the receive paths as written and is not enforced by the type of the interface. \emph{Logic only}: the inputs of the mechanism are not authenticated. \emph{Written proof}: checked by no tool and by no outside reviewer. \emph{Host adapters}: obtained with host stand-ins for the sensor's protected services. \emph{Vectors, not a validation}: published known-answer vectors run on the host.}\label{S-tab:ledger}\\
+\toprule
+Gate & Sub-claim & Status; evidence class \\
+\midrule
+\endfirsthead
+\toprule
+Gate & Sub-claim & Status; evidence class \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+G1 & Mutual authenticated join M1--M4 with transcript binding & Pass; \hostverified \\
+G2 & Downgrade, revocation, role and validity-window rejection & Pass; \hostverified \\
+G3 & Single-use ephemeral ML-KEM key, erased before M3 and on abort & Pass; \hostverified \\
+G4 & Replay precheck mutates nothing; receive paths commit only after the AEAD tag verifies; header tamper rejected & Pass (call order); \hostverified \\
+G5 & Exact aggregate with and without dropouts through the four-round protocol & Pass; \hostverified \\
+G6 & Aggregator and unmasking arithmetic fail closed below $t$, on a roster mismatch and on a missing or surplus survivor--dropout edge; corrupted submission rejected by checksum & Pass; \hostverified \\
+G7 & Membership and adjacency witness soundness & Pass; \hostverified \\
+G8 & Gateway epoch, roster, dimension and chain policy & Pass; \hostverified \\
+G9 & Five-phase crash recovery and successor validation & Pass; \hostverified \\
+G10 & Rollback floors, journal chain and boot-recovery proof & Pass (mock hardware); \hostverified \\
+G11 & Group-root replacement requires a fresh secret, a later epoch, the normative suite and an approval count; revoked identifier refused & Pass (logic only); \hostverified \\
+G12 & Masking arithmetic correctness and timing, 5 to 64 members & Pass; \hostmeasured \\
+G13 & Aggregation epoch with dropouts at $n=32$, $t=22$: exactness, verification and reconstruction cost & Pass; \hostmeasured \\
+G14 & Exact sizes of the join and of every aggregation object; join cost & Pass; \hostmeasured \\
+G15 & Canonical CBOR/CoAP reduction against JSON & Pass; \hostmeasured \\
+G16 & Adaptive policy never crosses a security floor & Pass; \hostverified, \hostmodelled \\
+G17 & Packet-loss liveness at 0--30\,\% with budget 4 & Pass (model); \hostmodelled \\
+G18 & Join theory: \evTamarinMainCount{} lemmas on authentication, secrecy, suite and erasure & Pass; \symbolicproof \\
+G19 & Adversarial policy theory: \evTamarinAdvCount{} lemmas on downgrade, replay and revocation order & Pass; \symbolicproof \\
+G20 & Rekey theory: \evTamarinRekeyCount{} lemmas on rekey with the old link keys disclosed & Pass (design-level); \symbolicproof \\
+G21 & Sixteen invariants and four liveness properties on three finite profiles & Pass; \modelchecked{} (TLC, exhaustive) \\
+G22 & Sixteen invariants on the combined five-node model & Pass to length \evApalacheLength{}; \modelchecked{} (Apalache, bounded) \\
+G23 & Every seeded fault of the join and lifecycle models is rejected by a named property & Pass: \evMutantsKilled{} of \evMutantsTotal{} after the specification was strengthened; \modelchecked, \symbolicproof \\
+G24 & Models refine the Rust implementation & Fail: no refinement proof; one divergence \\
+G25 & Fuzz campaign over the ten targets: every process to its budget, no crash, timeout or violated harness property & Fail: no crash or violated property, but three of twenty processes stopped at timeouts when the host stalled; run at \code{\evFuzzCommit} and not repeated after later changes; \hostverified \\
+G26 & Cortex-M4/M33 cycles, stack and flash via pqm4 & Fail: needs hardware; \pendinghw \\
+G27 & Energy per join and epoch; leakage-assessment (TVLA) baseline & Fail: needs hardware; \pendinghw \\
+G28 & Independent audit of the code and dependencies; external review of the models and of the privacy proof & Fail: not performed \\
+G29 & Pairwise mask roots established between sensors by an authenticated post-quantum exchange; substitution by the relay rejected & Pass; \hostverified \\
+G30 & Every recoverable secret scoped to one epoch; a returning dropout not exposed by earlier recovery & Pass; \hostverified \\
+G31 & A forged recovery share is rejected and attributed; inconsistent dealing rejected & Pass; \hostverified \\
+G32 & Aggregation privacy stated as a game with a collusion bound, and proved & Pass (written proof); \writtenproof \\
+G33 & Embedded core holds the join objects and completes M1--M4 against the host gateway & Pass (host adapters); \hostverified \\
+G34 & Echo and release rules: three invariants on six finite profiles; six rule-removal mutants rejected & Pass; \modelchecked{} (TLC, exhaustive) \\
+G35 & Sensor side of the aggregation rounds in the allocation-free core, byte-compatible with the reference sensor, in fixed memory & Pass (host adapters); \hostverified \\
+G36 & Every aggregation object carried in authenticated, replay-protected fragments, bound to the sensor that sent it & Pass (host, no radio); \hostverified \\
+G37 & Sensor side of mask-key establishment in the allocation-free core & Pass (host adapters); \hostverified \\
+G38 & Published NIST known-answer vectors reproduced by the locked primitive crates: ML-KEM-512, ML-DSA-44, ML-DSA-65, Ascon & Pass (vectors, not a validation); \hostverified \\
+G39 & A dealer that seals unusable share pairs to more holders than may be faulty is named and can be excluded from later epochs; reports at or below that bound name nobody & Pass; \hostverified \\
+G40 & Join, key establishment and an epoch measured against their classical counterparts, X25519 and Ed25519 and the protocol of Bonawitz et al., in one process & Pass (host; the authors' implementation of the baseline); \hostmeasured \\
+G41 & Certificates in a Merkle batch: a core sensor joins the reference gateway under an anchor on one transcript, a device accepts only the evidence its anchor calls for, and the join's symbolic lemmas hold under an anchor & Pass (host adapters; hash assumed collision resistant; no fuzz campaign); \hostverified \\
+G42 & Generation keys committed in the certificate: core and reference sensors establish roots and aggregate on them, a committed sensor cannot advertise a signed key, and the key of a finished generation cannot be rebuilt & Pass (tests; not in the symbolic theories; no fuzz campaign); \hostverified \\
+G43 & A batch laid out by cluster: a core sensor joins under its cluster's anchor, a certificate of another cluster is refused under it, and a cluster given whole is verified without a proof & Pass (host adapters; not in the symbolic theories; no fuzz campaign); \hostverified \\
+\end{longtable}}
+
+
+\ssub{Symbolic proofs}{sec:results:tamarin}
+The prover verifies all \evTamarinLemmas{} lemmas of the first three theories, \evTamarinMainCount{} for the join, \evTamarinAdvCount{} for the policy theory and \evTamarinRekeyCount{} for the rekey, and the \evMcTamarinLemmas{} of the join under a Merkle anchor. Proof search takes \SI{\evTamarinSeconds}{\second} in total, which reflects the size of the theories and not assurance. Together the join lemmas say that each endpoint that completes the handshake has a peer that ran it on the same transcript and derived the same keys, exactly once, unless the signing key needed to impersonate that peer was revealed by then, and that later disclosure of every signing key reveals neither link key.
+
+\ssub{Model checking of the lifecycle}{sec:results:tla}
+TLC completes the three finite profiles without error; the three-node lifecycle profile has \evTlcLThreeDistinct{} distinct states at depth \evTlcLThreeDepth{}. Apalache reports no violation in the combined five-node model up to length \evApalacheLength{}.
+
+\ssub{Mutation analysis and what it changed}{sec:results:mutation}
+\evMutantsKilled{} of the \evMutantsTotal{} mutants are rejected: \evMutantsByInvariant{} by a named safety invariant, \evMutantsByLiveness{} by liveness properties and \evMutantsByLemma{} by an attack trace. The first run was not clean. \emph{A rollback at boot was invisible:} the mutant that restarts from the old slot once the counter has moved past it survived, because the specification recorded the booted versions and not the booted epoch. The specification was strengthened. \emph{Failing closed costs liveness:} a restart that rolls forward only after key erasure keeps all sixteen invariants and loses three liveness properties, and the implementation was changed to roll forward.
+
+\ssub{The release rules and the attack the model checker found}{sec:results:secagg}
+TLC completes the six safe profiles of the aggregation specification; the largest has \evSecaggMaxDistinct{} distinct states after symmetry reduction. \emph{The echo round is necessary, and we had concluded that it was not.} TLC refuted the removal after \evSecaggAttackDistinct{} distinct states,. With $n=5$, $t=3$ and no colluding sensor, the aggregator tells sensors 1 and 4 to mask against $\{1,2,3,4\}$, sensor 2 against $\{1,2,4\}$ and sensors 3 and 5 against all five, and shows rosters with survivors $\{1,2,3\}$, $\{2,3,4\}$ and $\{2,3,5\}$. Each sensor releases once, and together the releases strip every mask from sensor 2. A threshold with $2t=n+c$, or a sensor that may echo twice, violates \lem{NeverBoth}; letting dropouts release, or dropping the participant-set check, violates \lem{NoExposure} while \lem{NeverBoth} still holds. That the server never obtains both secrets of one party is thus necessary and not sufficient.
+
+\ssub{Fuzz campaign}{sec:results:fuzz}
+The campaign ran \evFuzzCpuHours{} processor-hours across the ten targets. \emph{It found no crash and no violated property, and it fails its gate.} The gate requires every process to run to its budget and admits no timeout. The host slowed for some five minutes, and \evFuzzProcessesStopped{} of the \evFuzzProcesses{} processes stopped at timeouts; every reported input, re-executed, completes in at most \SI{\evFuzzStallReexecMaxMs}{\milli\second}. The rounds target compared the core's sensor with the reference over \evFuzzRoundsExecsMillions{} million executions with no disagreement. This is evidence of panic-freedom and memory safety for the executions that ran, not of functional correctness.
+
+\ssub{Known-answer tests}{sec:results:kat}
+The sample vectors of NIST's ACVP server, vendored with checksums from a pinned commit, are run against the exact crate versions of the lockfile. \evKatMlKem{} cases cover ML-KEM-512 and \evKatMlDsa{} cover ML-DSA-44 and ML-DSA-65. Of the \evKatCases{} cases, \evKatRun{} are run and all \evKatPassed{} pass; \evKatSkipped{} are skipped. Ascon is covered by \evKatAsconReference{} reference vectors that ship with the crates, a weaker provenance. This is not a validation certificate.
+
+\ssub{Timings and memory}{sec:results:timings}
+\Supptab{tab:timings} gives the host cost of each primitive and of a join; decapsulate-and-erase is \SI{\evKemDecapsUs}{\micro\second}, so erasure has no measurable cost. \Supptab{tab:coremem} and \supptab{tab:keysetupmem} give the static memory of the core; at $n=32$ the rounds need \evCoreRoundsStaticBytes{} bytes.
+
+\begin{table}[!htb]
+\centering
+\caption{Host timings in microseconds (\hostmeasured{}; not microcontroller evidence): median, bootstrap \SI{95}{\percent} interval for the median, 95th percentile and the range of the three per-process medians.}
+\label{S-tab:timings}
+\scriptsize
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Operation & Median & 95\,\% CI & p95 & Per-process medians \\
+\midrule
+\evTimingRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+\par\medskip\noindent
+\begin{minipage}[t]{0.485\textwidth}\centering
+\captionof{table}{Static memory of one sensor's aggregation rounds in the allocation-free core, in bytes (\hostmeasured{}: \code{size\_of} on the host). Working memory of the Ascon and ML-DSA implementations is additional.}\label{S-tab:coremem}
+\scriptsize\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}rrrrrr@{}}
+\toprule
+$n$ & Driver & Roots & Reply & Frames & Total \\
+\midrule
+\evCoreMemRows
+\bottomrule
+\end{tabular}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.485\textwidth}\centering
+\captionof{table}{Static memory of one sensor's mask-key establishment in the core, in bytes (\hostmeasured{}). The bundle is that of the lowest-numbered sensor; the 800-byte keys of the peers are not stored. Working memory of ML-KEM and ML-DSA is additional.}\label{S-tab:keysetupmem}
+\scriptsize\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}rrrrrr@{}}
+\toprule
+$n$ & State & Bundle & Delivery & Advert. & Total \\
+\midrule
+\evKeySetupMemRows
+\bottomrule
+\end{tabular}
+\end{minipage}
+\par\medskip
+
+
+\ssub{An epoch with dropouts, and what the baseline found}{sec:results:dropout}
+Earlier revisions reported \SI{\evPrevFinalizeZeroMs}{\milli\second} for finalisation in the fault-free epoch and \SI{\evPrevFinalizeTenMs}{\milli\second} at ten dropouts. Measuring against the classical gateway showed that most of it recomputed interpolation coefficients that are the same for every secret.
+
+\ssub{The baseline and the hash-based mechanisms}{sec:results:baseline}
+The repository carries a crate of \evBlLines{} lines with a classical join, classical pairwise roots and the protocol of Bonawitz et al.~\cite{bonawitz2017} in its variant secure against an active adversary, on \gn{}'s symmetric layer and secret sharing. One program measures both sides, alternating them in one process, and where a choice affects cost it is made in the baseline's favour. For the hash-based mechanisms, a review in a separate AI-assisted session ran the reference and the core on the same random and mutated inputs and found the replay of an abandoned attempt.\label{S-sec:results:merkle}
+
+\ssub{Synthesis}{sec:results:synthesis}
+\emph{Review found what tests did not.} Besides the findings of \cref{sec:discussion}, the first five defects were found by reading the code against the design, and the errors in the first privacy reduction and the gateway's reuse of nonces by review in a separate AI-assisted session. \emph{The failing gates bound the contribution.} None of the \GatesFail{} is a defect found and left: G24 records that the proofs are about models, G26 and G27 need a board, G28 cannot be closed by the authors, and G25 needs an undisturbed repetition.

@@ -1,0 +1,31 @@
+% Supplementary section S1: system model, threat model and evidence classes (condensed).
+\section{System Model, Threat Model and Evidence Classes}\label{S-sec:model}
+
+\ssub{Parameters}{sec:model:roles}
+Validation, applied locally and to every parameter block received on the wire, enforces $16\le n\le 64$, $2t>n$, $1\le d\le 8$, $30\le\tau\le 900$, a rekey interval in $[1,65535]$ and $n\cdot q_{\max}<2^{32}$, so that an aggregate cannot wrap the modulus. The embedded core fixes the same bounds in a \code{const} assertion, so an inconsistent port fails to compile.
+
+\ssub{Assets and adversaries}{sec:model:adversaries}
+The threat model shipped with the implementation names twelve assets and six adversaries: a radio adversary (ADV-1); compromised sensors (ADV-2), up to $c$ with $2t>n+c$, colluding with a compromised aggregator or gateway (ADV-3); a physical attacker (ADV-4), the reason for the persistence layer; an archive adversary with a future quantum computer (ADV-5), the reason for a suite with no classical fallback; and denial of service (ADV-6). Eight non-goals are stated, among them ground truth of a reading, resistance to traffic analysis, a correct sum from a malicious aggregator and forward secrecy of the pairwise roots within a generation.
+
+\ssub{Evidence classes}{sec:model:classes}
+Every quantity carries one of the seven classes of \supptab{tab:classes}. The tooling enforces them at three points: the benchmark emits its physical-evidence fields as \code{null} with the name of the missing instrument; the proof runner accepts a theory only if every lemma of an expected-lemma manifest is verified and binds each proof log to a digest of its model; and the script that generates the numbers of this article asserts every exact quantity quoted in the text against the archived evidence.
+
+\begin{table}[!htb]
+\centering
+\caption{The seven evidence classes. Exact membership, not rank, decides whether a class satisfies a gate.}
+\label{S-tab:classes}
+\scriptsize
+\begin{tabularx}{\textwidth}{@{}lX@{}}
+\toprule
+Class & Meaning \\
+\midrule
+\hostverified{} & A property exercised by a deterministic test or negative case that executes the real code path, lattice and Ascon primitives included, on the host \\
+\hostmeasured{} & A timing, size or count measured on the host; not a microcontroller, radio or energy figure \\
+\hostmodelled{} & An analytic model evaluated by the benchmark, such as the packet-loss delivery probability; never a measurement \\
+\symbolicproof{} & A lemma machine-checked by Tamarin over a theory with perfect primitives; it says nothing about the arithmetic of the primitives or the Rust code \\
+\modelchecked{} & A property checked over a TLA\textsuperscript{+} specification, by TLC for a stated finite instance or by Apalache up to a stated length; it holds for that instance and bound only \\
+\writtenproof{} & A definition, theorem and proof by reduction given in this article; checked by no tool and by no reviewer outside the author team \\
+\pendinghw{} & A quantity that only a named board, radio or instrument can produce; its field stays \code{null} until captured from that hardware \\
+\bottomrule
+\end{tabularx}
+\end{table}

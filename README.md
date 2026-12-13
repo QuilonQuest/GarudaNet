@@ -7,9 +7,13 @@ ML-KEM-512/ML-DSA joins, Ascon-AEAD128 frames, double-masked secure
 aggregation with sensor-to-sensor ML-KEM key establishment and verifiable
 Shamir recovery, a chained Merkle accumulator, crash-consistent hardware-rooted
 persistence, a formal analysis in Tamarin and TLA+, and a fuzz campaign. The
-article is at revision 13, written against implementation commit `1e5830c` of
+article is at revision 14, written against implementation commit `1e5830c` of
 <https://github.com/Epiisteme/GarudaNet>. The fuzz campaign and most of the
 model-checking runs are those of commit `a2a192f`.
+
+Revision 14 brings the supplement into the article: one document of 35
+pages, with seven condensed supplementary sections after the declarations.
+The 82-page extended report they are condensed from stays in the sources.
 
 Revision 13 condenses the article from 34 pages to 28 without removing a
 result, a caveat or a reference: tables and a figure that the supplement
@@ -68,7 +72,8 @@ submitting.
 | Item | Location |
 | --- | --- |
 | Compiled article (PDF) | [`paper/GarudaNet-PQ-WSN-SecAgg.pdf`](paper/GarudaNet-PQ-WSN-SecAgg.pdf) |
-| Supplementary material (PDF) | Not tracked; the article is the only PDF in this repository. Build it with `make` in [`paper/`](paper/) |
+| Supplementary sections S1 to S7 | Inside the article PDF, pages 25 to 33; sources in [`paper/article/`](paper/article/) |
+| Extended technical report (82 pages) | [`paper/supplement.tex`](paper/supplement.tex); PDF not tracked, build it with `make report` in [`paper/`](paper/) |
 | LaTeX source | [`paper/main.tex`](paper/main.tex) with [`paper/article/`](paper/article/); [`paper/supplement.tex`](paper/supplement.tex) with [`paper/sections/`](paper/sections/) |
 | Figures (TikZ/pgfplots) | [`paper/figures/`](paper/figures/) |
 | Bibliography | [`paper/references.bib`](paper/references.bib) |

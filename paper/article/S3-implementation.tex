@@ -1,0 +1,11 @@
+% Supplementary section S3: implementation and measurement methodology (condensed).
+\section{Implementation and Measurement Methodology}\label{S-sec:impl}
+
+\ssub{Crates and the hardware boundary}{sec:impl:crates}
+The backend crate holds the protocol logic and the gateway. The core crate is \code{\#![no\_std]} and allocation-free, depends only on the Ascon and zeroisation crates, and holds the whole sensor side. It declares as traits what a host cannot honestly emulate: the radio, raw entropy behind health tests that fail closed, protected key and KEM stores with opaque handles, monotonic storage, atomic slots, a debug lifecycle, a fault monitor, a remote attestor in the manner of RFC~9334~\cite{rfc9334} and a trace trigger.
+
+\ssub{Tests}{sec:impl:tests}
+The workspace carries \evTestsTotal{} tests: \evTestsBackend{} in the backend, \evTestsCore{} in the core, \evTestsKat{} known-answer tests, and three suites that run the core against the host, for the join (\evTestsInteropJoin{}), key establishment (\evTestsInteropKeys{}) and the rounds (\evTestsInteropRounds{}). The aggregation layer is tested as an adversary would use it, with substituted and replayed messages, forged shares, a second roster and forged echoes.
+
+\ssub{Fuzzing and measurement}{sec:impl:fuzz}
+Ten libFuzzer targets drive the surfaces that parse attacker-controlled bytes. Five check properties, and four of those give the core and the reference the same input and require the same verdict. Each target runs as \evFuzzJobs{} processes, \SI{\evFuzzSecondsPerJob}{\second} each, under AddressSanitizer on the committed code and lockfile. For the measurements, every executable is built against the repository's lockfile under the release profile; ML-DSA signing is timed over a different message on every iteration; medians are over the pooled samples of three processes, with a bootstrap \SI{95}{\percent} interval~\cite{efron1979bootstrap}; and no number is typed by hand. The evidence is from one host at commit \code{\evCommit{}}; the fuzz campaign, the model-checking logs and the mutation analysis were taken earlier, at \code{\evFuzzCommit{}}.

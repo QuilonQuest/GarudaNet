@@ -1,16 +1,20 @@
 % GarudaNet research article -- main manuscript (single column).
-% Build: make   (runs scripts/make_evidence.py, builds supplement.tex, then this file)
+% One document: the article, then the supplementary sections S1 to S7.
+% Build: make   (or pdflatex, bibtex, pdflatex twice on this file alone)
 \documentclass[11pt,a4paper]{article}
 \input{preamble}
-% Cross-references into the supplementary material, which is a separate PDF.
-\usepackage{xr}
-% supplement-labels.aux holds the labels of the supplement and is kept in the
-% repository, so the article compiles on its own (make refreshes the file).
-\externaldocument[S-]{supplement-labels}
-\newcommand{\supp}[1]{Supplementary Section~\ref*{S-#1}}
-\newcommand{\supptab}[1]{Supplementary Table~\ref*{S-#1}}
-\newcommand{\suppfig}[1]{Supplementary Fig.~\ref*{S-#1}}
+% The supplementary sections S1 to S7 are part of this document (after the
+% declarations). Their labels carry the prefix S-.
+\newcommand{\supp}[1]{Supplementary Section~\ref{S-#1}}
+\newcommand{\supptab}[1]{Supplementary Table~\ref{S-#1}}
+\newcommand{\Supptab}[1]{Supplementary Table~\ref{S-#1}}
+\newcommand{\suppfig}[1]{Supplementary Fig.~\ref{S-#1}}
+% A numbered run-in subsection of the supplementary sections.
+\newcommand{\ssub}[2]{\par\addvspace{2.5pt plus 1pt minus 0.5pt}\refstepcounter{subsection}\label{S-#2}\noindent\textbf{\thesubsection\enspace #1.}\enspace\ignorespaces}
+\usepackage{multicol}
+\usepackage{longtable}
 \newtheorem{theorem}{Theorem}
+\ExecuteBibliographyOptions{maxbibnames=4,minbibnames=3}
 \renewcommand*{\bibfont}{\footnotesize}
 \setlength{\bibitemsep}{1pt plus 1pt}
 \input{titleblock}
@@ -30,6 +34,41 @@
 \input{article/09-conclusion}
 \input{sections/10-declarations}
 
-\printbibliography
+% ---------- Supplementary sections ----------
+\par\vspace{10pt plus 4pt}\noindent\rule{\textwidth}{0.4pt}\par\vspace{4pt}
+\pdfbookmark[1]{Supplementary Material}{supplementary}
+\setcounter{section}{0}\setcounter{table}{0}\setcounter{figure}{0}\setcounter{equation}{0}
+\renewcommand{\thesection}{S\arabic{section}}
+\renewcommand{\thetable}{S\arabic{table}}
+\renewcommand{\thefigure}{S\arabic{figure}}
+\renewcommand{\theequation}{S\arabic{equation}}
+\renewcommand{\theHsection}{S\arabic{section}}
+\renewcommand{\theHsubsection}{S\arabic{section}.\arabic{subsection}}
+\renewcommand{\theHtable}{S\arabic{table}}
+\renewcommand{\theHfigure}{S\arabic{figure}}
+\renewcommand{\theHequation}{S\arabic{equation}}
+\begingroup\footnotesize
+\makeatletter
+\renewcommand\section{\@startsection{section}{1}{\z@}{-1.4ex plus -.4ex minus -.2ex}{0.5ex plus .1ex}{\normalfont\small\bfseries}}
+\makeatother
+\captionsetup{font=footnotesize,skip=3pt}\setlength{\LTcapwidth}{\textwidth}
+\setlength{\textfloatsep}{8pt plus 2pt minus 2pt}\setlength{\floatsep}{6pt plus 2pt minus 2pt}\setlength{\intextsep}{6pt plus 2pt minus 2pt}
+\setlength{\abovedisplayskip}{4pt plus 1pt minus 1pt}\setlength{\belowdisplayskip}{4pt plus 1pt minus 1pt}
+\noindent{\large\bfseries Supplementary Material}\par\smallskip
+\noindent These sections condense the extended technical report kept with the sources of this article in the repository (the file \code{supplement.tex}). Their numbers are generated from the archived evidence by the same script as those of the article. The report also holds the lemma tables, the seeded model faults and the negative cases in full.
+\input{article/S1-model}
+\input{article/S2-protocol}
+\input{article/S3-implementation}
+\input{article/S4-formal}
+\input{article/S5-results}
+\input{article/S6-limitations}
+\input{article/S7-proof}
+\par\endgroup
+\normalsize
+
+\renewcommand*{\bibfont}{\scriptsize}\setlength{\bibitemsep}{0pt plus 0.5pt}
+\begin{multicols}{2}[\section*{References}]
+\printbibliography[heading=none]
+\end{multicols}
 
 \end{document}

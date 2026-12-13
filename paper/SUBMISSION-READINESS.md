@@ -1,4 +1,4 @@
-# Submission readiness (revision 13, 2026-12-08)
+# Submission readiness (revision 14, 2026-12-13)
 
 ## Verdict
 
@@ -225,6 +225,37 @@ Things to know before submitting:
   supplement.
 - **The fuzz rerun owed for G25** should now be made at `d795ee0`, and
   would ideally gain a target that feeds structured proofs and paths.
+
+## Revision 14: one document of 35 pages
+
+The article and its supplement are now one PDF of 35 pages, as asked.
+
+| Part | Pages | Words |
+| --- | --- | --- |
+| Article with declarations | 1 to 25 | about 13,800 as extracted from the PDF |
+| Supplementary sections S1 to S7 | 25 to 33 | about 6,800 |
+| References (63, two columns) | 33 to 35 | |
+
+The article's own text is that of revision 13, except for three sentences
+that pointed to a separate supplement. The supplementary sections condense
+the 82-page report by a factor of about five. They keep in full what the
+article points to: the ledger of 43 gates, the evidence classes, the table
+of an epoch's objects, the figure of the committed keys, the timings, the
+memory tables and the proof with its lemmas and games.
+
+Three things a reader should know:
+
+- **Not everything fits.** The lemma tables, the 21 seeded faults, the
+  negative cases, the model-checking and fuzz run tables and the three
+  extensions are only in the extended report (`supplement.tex`, built with
+  `make report`). The first paragraph of the supplementary sections says
+  so. If the journal takes a separate supplementary file, that report can
+  still be submitted as one.
+- **The supplementary sections are set in 9-point type** and the ledger in
+  8-point. A journal template will change this, and the page count with it.
+- **The page count is tight.** The last page has about a quarter of a page
+  free. An engine with other fonts or hyphenation may break pages
+  differently; check that a recompile still gives 35.
 
 ## Revision 13: the article condensed
 

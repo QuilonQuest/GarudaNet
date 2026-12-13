@@ -10,22 +10,20 @@ GarudaNet reference implementation (EPIC-PQ-WSN-2026-DD01). One compiled
 document is tracked in this directory, and it is the only PDF in the
 repository:
 
-- `GarudaNet-PQ-WSN-SecAgg.pdf`, the article (28 pages, about 13,000 words
-  with captions, tables and declarations).
+- `GarudaNet-PQ-WSN-SecAgg.pdf`, the article with its supplementary sections
+  in one document (35 pages: the article and declarations on pages 1 to 25,
+  supplementary sections S1 to S7 on pages 25 to 33, references on pages 33
+  to 35).
 
-Two more are built from the sources here and are not tracked (since
-2026-12-09; `.gitignore` keeps rebuilt copies out):
+`supplement.tex` is the extended technical report from which the
+supplementary sections are condensed (82 pages when built with
+`make report`: the full design, the methodology, every result table, the
+lemma tables, the mutants, the negative cases and three design
+extensions). Its PDF is not tracked; `.gitignore` keeps a rebuilt copy out.
 
-- `GarudaNet-PQ-WSN-SecAgg-combined.pdf`, the article followed by the
-  supplement in one file (110 pages, with bookmarks and working links),
-  built by `python3 scripts/make_combined.py` after `make`;
-- `GarudaNet-PQ-WSN-SecAgg-supplement.pdf`, the supplementary material,
-  built by `make`
-  (82 pages: the full design, the methodology, every result table, the
-  complete claim ledger, the limitations in detail, and appendices with the
-  lemma tables, the mutants, the negative cases, the privacy definition and
-  proof, and three design extensions).
-
+Revision 14 (2026-12-13) brings the supplement into the article as seven
+condensed sections, in 35 pages, and changes no result; see "What changed
+in revision 14" below.
 Revision 13 (2026-12-08) condenses the article from 34 pages to 28 and
 changes no result. Revision 12 is written against implementation commit `1e5830c`
 of <https://github.com/Epiisteme/GarudaNet>, the commit of every measurement,
@@ -61,7 +59,7 @@ also "What changed in revision 13" and the sections after it below.
 | `figures/*.tex` | TikZ and pgfplots sources: architecture, join sequence, epoch state machine, lifecycle model, scaling, aggregation epoch, wire costs |
 | `references.bib` | 71 references; every DOI was checked against Crossref before inclusion |
 | `scripts/make_evidence.py` | Regenerates every evidence-derived number, table body and plot table from `data/`, and asserts the exact quantities quoted in the text |
-| `scripts/make_combined.py` | Joins the article and the supplement into `GarudaNet-PQ-WSN-SecAgg-combined.pdf`, keeping bookmarks and every link (needs PyMuPDF) |
+| `article/S1-model.tex` to `article/S7-proof.tex` | The supplementary sections S1 to S7, input by `main.tex` after the declarations |
 | `data/hardening/test-summary.txt` | Test log of implementation commit `1787b41`, which closes what the second review found; no measurement was taken at it |
 | `scripts/mutation_analysis.py` | Builds 21 single-guard mutants of the TLA+ and Tamarin models in a scratch directory and runs them; reads the list of invariants from the specification |
 | `scripts/run_fuzz_campaign.sh`, `scripts/fuzz_summary.py` | Run the fuzz campaign on a scratch clone and reduce its output to the archived summary |
@@ -94,14 +92,10 @@ Requirements: TeX Live 2023 or later with `biblatex`, `pgfplots`, `siunitx`,
 `booktabs`, `tabularx`, `authblk`, `cleveref` and `microtype`, and `python3`
 with `numpy` for the evidence generator. The bibliography uses the `bibtex`
 backend of `biblatex`; a residual "rerun BibTeX" notice from that backend is
-benign (all references resolve in citation order). The article reads
-`supplement-labels.aux` for its cross-references into the supplement. That
-file is tracked, so `main.tex` compiles on its own in any LaTeX engine
-(pdflatex, bibtex, pdflatex twice). `make` builds `supplement.tex` first and
-refreshes the labels file from `supplement.aux`; commit it when it changes.
-
-The combined file is not built by `make`. After `make`, run
-`python3 scripts/make_combined.py`.
+benign (all references resolve in citation order). `main.tex` is one
+self-contained document and compiles on its own in any LaTeX engine
+(pdflatex, bibtex, pdflatex twice); it reads nothing from the build of
+`supplement.tex`. `make report` builds the extended report.
 
 ## Reproducing the evidence
 
@@ -147,6 +141,34 @@ every reported slow or timed-out input against the fuzz binaries.
 if a reported slow input does not re-execute quickly. It computes whether
 the gate passes (every process to its budget, no timeout) and requires the
 ledger row of G25 to say the same.
+
+## What changed in revision 14
+
+The article and the supplement are now one document of 35 pages. Nothing
+was measured and no result changed.
+
+- **Seven supplementary sections** follow the declarations, in smaller
+  type: S1 system model, threat model and evidence classes; S2 protocol
+  design in detail; S3 implementation and measurement methodology; S4
+  formal models; S5 results in detail, with the complete ledger of 43
+  gates; S6 limitations; S7 the definition and proof of sum privacy, with
+  its three lemmas and the sequence of games. They are about 6,800 words,
+  condensed from the 82-page report.
+- **Every pointer resolves inside the document.** "Supplementary Section",
+  "Supplementary Table" and "Supplementary Fig." are now ordinary
+  cross-references, so `main.tex` needs neither `xr` nor
+  `supplement-labels.aux`, and both are gone.
+- **What the condensed sections carry in full:** the claim ledger, the
+  evidence classes, the table of an epoch's objects, the figure of the
+  committed keys, the host timings, the two memory tables and the proof.
+- **What stays only in the extended report:** the lemma tables of the four
+  theories, the list of 21 seeded faults, the list of negative cases, the
+  tables of model-checking and fuzz runs, the baseline tables beyond those
+  of the article, and the three extensions. The supplementary sections say
+  so in their first paragraph.
+- **References** are set in two columns and list at most four authors;
+  there are 63, five of them cited only from the supplementary sections.
+- `scripts/make_combined.py` is removed; there is nothing left to join.
 
 ## What changed in revision 13
 
